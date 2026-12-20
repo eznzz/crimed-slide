@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -29,6 +30,8 @@ function boot(){
   const scene=new T.Scene();scene.background=new T.Color(0x9ca9ad);scene.fog=new T.FogExp2(0x9ca9ad,0.008);
   const camera=new T.PerspectiveCamera(55,1,0.1,300);
   const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1));
+  const ktx2=new KTX2Loader().setTranscoderPath(import.meta.env.BASE_URL+'basis/').setWorkerLimit(2).detectSupport(renderer);
+  const loader=()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.shadowMap.enabled=false;app.prepend(renderer.domElement);
   const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env).texture;env.dispose();pmrem.dispose();
   scene.add(new T.HemisphereLight(0xe4efff,0x51594b,1.5));
@@ -46,10 +49,10 @@ function boot(){
   window.addEventListener('pointerdown',()=>audio.unlock());
   window.addEventListener('keydown',()=>audio.unlock());
   window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=(mode+1)%3;orbit.enabled=mode===2;camera.fov=mode===1?75:55;camera.updateProjectionMatrix();if(orbit.enabled){orbit.target.copy(rig.root.position);orbit.update();}}});
-  void cacheReady.then(()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(modelUrl,async ({scene:model})=>{
+  void cacheReady.then(()=>loader().load(modelUrl,async ({scene:model})=>{
     try{await textures.share(model);bindVehicle(model,rig);optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();if(import.meta.env.PROD)lod.prepare(async level=>{
  const url=modelUrl.replace('-optimized.glb','-optimized-lod'+level+'.glb');
- const {scene:body}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+ const {scene:body}=await loader().loadAsync(url);
  await textures.share(body);alignVehicleBody(body);optimizeBody(body);setEconomyMaterials(body,economy);return body;
  });}
     catch(e){status.textContent='Rig binding failed: '+String(e);}
