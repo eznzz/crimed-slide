@@ -56,3 +56,6 @@ KTX2/Basis Universal, LOD с отдельным салоном, упрощени
 
 ## Update: manifest v1
 assets/vehicles/nissan-240sx.json now stores source/output, protected node names, optimization parameters and wheel calibration. Run node scripts/optimize-car.mjs assets/vehicles/<id>.json for another asset. Runtime still selects Nissan explicitly; arbitrary rig topology and vehicle physics selection remain future work. Build now checks decoded protected positions, indices and world matrices against source (1e-6 tolerance, exact indices). CI pending.
+
+## Offline LOD prototype
+Build generates body-only LOD1/2 GLBs from optimized source (ratios 0.45/0.15, error 0.01). Protected wheel subtrees removed; live wheel rig retained. Runtime loads asynchronously and falls back to original body if unavailable. Combined hash versions all three GLBs; Pages build checks their presence. No browser simplification in production or development (development uses original). Extra network and texture memory costs require measurement; shared texture resources and on-demand loading are follow-up work. CI and visual validation pending.
