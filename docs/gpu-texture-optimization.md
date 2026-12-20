@@ -1,0 +1,5 @@
+# GPU texture optimization — experimental
+Baseline CI #65: 33 tests passed, WebP production build successful.
+Run npm run assets:optimize, install Khronos KTX-Software (toktx on PATH), then npm run assets:ktx2. TOKTX may override executable path. Run npm run build to package public assets. Generated KTX2 GLBs are experimental and not required by CI. Use ?textures=ktx2 in production preview; default WebP remains unchanged. Missing or unsupported KTX2 falls back to WebP.
+UASTC with mipmaps is used for recognized core material slots; mixed color/data and unrecognized slots remain WebP. Extension material usage, normal map mip quality, wheel geometry after re-encoding, file size and actual GPU format must be verified before promotion. KTX2 variants currently share WebP version key; do not publish independently updated variants without changing versioning.
+Record cold/warm load, FPS, 1% low, P95, draw calls, triangles, renderer texture/geometry counts for same camera and resolution. Counts are not VRAM bytes. Compare screenshots of paint, glass, dashboard, wheels and normal maps. No browser benchmark or toktx execution has been performed yet.

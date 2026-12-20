@@ -8,3 +8,5 @@ public/models/nissan-240sx-optimized.glb
 public/models/*-optimized-lod*.glb
 
 public/basis/
+
+public/models/*-ktx2.glb
