@@ -39,10 +39,7 @@ export function bindVehicle(model:T.Group, rig:VehicleRig) {
     if(!tire) throw new Error('Expected tire missing');
     for(const right of [false,true]) {
       const id:WheelId=axle===0?(right?'FR':'FL'):(right?'RR':'RL');
-      const tireWorld=tire.geometry.clone().applyMatrix4(tire.matrixWorld);
-      const side=splitSide(tireWorld,right); tireWorld.dispose();
       const pivot=wheelCalibration(id).center.multiplyScalar(scale).add(offset);
-      side.dispose();
       for(const m of meshes) {
         const world=m.geometry.clone().applyMatrix4(m.matrixWorld);
         const part=splitSide(world,right); world.dispose();

@@ -1,0 +1,40 @@
+import * as T from 'three';
+import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+// Only merge rigid, opaque, single-material meshes. Preserve transparent sorting and wheel pivots.
+export function optimizeBody(body:T.Group){
+ body.updateWorldMatrix(true,true);
+ const inverse=body.matrixWorld.clone().invert();
+ const buckets=new Map<T.Material,T.Mesh[]>();
+ body.traverse(o=>{
+  if(!(o instanceof T.Mesh)||o instanceof T.SkinnedMesh||Array.isArray(o.material)||o.material.transparent||(o.material instanceof T.MeshPhysicalMaterial&&o.material.transmission>0)||o.geometry.morphAttributes.position?.length||!o.visible)return;
+  const list=buckets.get(o.material)??[];list.push(o);buckets.set(o.material,list);
+ });
+ for(const [material,meshes] of buckets){
+  if(meshes.length<2)continue;
+  const parts=meshes.map(m=>{const g=m.geometry.clone();g.applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,m.matrixWorld));return g;});
+  // Normalize indexed/nonindexed layouts only when needed.
+  const mixed=parts.some(g=>!g.index)&&parts.some(g=>!!g.index);
+  const normalized=mixed?parts.map(g=>g.index?g.toNonIndexed():g):parts;
+  const merged=mergeGeometries(normalized,false);
+  for(const g of new Set([...parts,...normalized]))g.dispose();
+  if(!merged)continue;
+  const compact=mergeVertices(merged,1e-6);merged.dispose();
+  compact.computeBoundingBox();compact.computeBoundingSphere();
+  const mesh=new T.Mesh(compact,material);mesh.name='Merged rigid body';body.add(mesh);
+  for(const m of meshes)m.removeFromParent();
+ }
+}
+const originals=new WeakMap<T.Mesh,T.Material|T.Material[]>();
+const simplified=new WeakMap<T.Material,T.Material>();
+function economyMaterial(m:T.Material):T.Material{
+ if(!(m instanceof T.MeshPhysicalMaterial)||m.transparent||m.transmission>0)return m;
+ const cached=simplified.get(m);if(cached)return cached;
+ const n=new T.MeshStandardMaterial({color:m.color,map:m.map,normalMap:m.normalMap,normalScale:m.normalScale,roughness:m.roughness,roughnessMap:m.roughnessMap,metalness:m.metalness,metalnessMap:m.metalnessMap,aoMap:m.aoMap,emissive:m.emissive,emissiveMap:m.emissiveMap,emissiveIntensity:m.emissiveIntensity,side:m.side,alphaTest:m.alphaTest,vertexColors:m.vertexColors});
+ simplified.set(m,n);return n;
+}
+export function setEconomyMaterials(root:T.Object3D,enabled:boolean){
+ root.traverse(o=>{if(!(o instanceof T.Mesh))return;
+ if(!originals.has(o))originals.set(o,o.material);
+ const m=originals.get(o)!;o.material=enabled?(Array.isArray(m)?m.map(economyMaterial):economyMaterial(m)):m;
+ });
+}
