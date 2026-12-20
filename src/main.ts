@@ -11,6 +11,9 @@ import { VehiclePhysics } from './physics/VehiclePhysics';
 import { KeyboardInput } from './core/KeyboardInput';
 import { sampleTrack } from './world/TrackSurface';
 import { WaterSpray } from './rendering/WaterSpray';
+import { DrivingAudio } from './audio/DrivingAudio';
+import { DrivingHud } from './ui/DrivingHud';
+import { CockpitCamera } from './rendering/CockpitCamera';
 import './style.css';
 const app=document.querySelector<HTMLElement>('#app')!;
 const status=document.createElement('div');status.className='status';app.append(status);
@@ -29,10 +32,14 @@ function boot(){
   const chase=new ChaseCamera();chase.update(camera,rig.root,0);
   const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,0.8,0);orbit.enableDamping=true;orbit.enabled=false;
   const physics=new VehiclePhysics(); const input=new KeyboardInput();
-  let loaded=false;
-  window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){orbit.enabled=!orbit.enabled;if(orbit.enabled){orbit.target.copy(rig.root.position);orbit.update();}}});
+  const audio=new DrivingAudio();const hud=new DrivingHud(app);const cockpit=new CockpitCamera();
+  let mode=0,loaded=false;
+  window.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat)audio.toggle();});
+  window.addEventListener('pointerdown',()=>audio.unlock());
+  window.addEventListener('keydown',()=>audio.unlock());
+  window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=(mode+1)%3;orbit.enabled=mode===2;camera.fov=mode===1?75:55;camera.updateProjectionMatrix();if(orbit.enabled){orbit.target.copy(rig.root.position);orbit.update();}}});
   new GLTFLoader().load(import.meta.env.BASE_URL+'models/nissan-240sx.glb',({scene:model})=>{
-    try{bindVehicle(model,rig);rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});loaded=true;status.textContent='CRIMED SLIDE / WASD / Space / R / C / T';}
+    try{bindVehicle(model,rig);rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});loaded=true;status.hidden=true;hud.show();}
     catch(e){status.textContent='Rig binding failed: '+String(e);}
   },undefined,()=>{status.textContent='Vehicle load failed';});
   let test=false;window.addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat)test=!test;});
@@ -46,10 +53,10 @@ function boot(){
     const p=physics.interpolate(alpha);
     rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;
     rig.body.rotation.x=physics.suspension.pitch;rig.body.rotation.z=physics.suspension.roll;
-    if(loaded)status.textContent='CRIMED SLIDE / '+Math.round(Math.hypot(p.vx,p.vz)*3.6)+' km/h / '+Math.round(physics.drivetrain.rpm)+' rpm / G'+physics.drivetrain.gear+' / slip '+(Math.atan2(-Math.cos(p.yaw)*p.vx+Math.sin(p.yaw)*p.vz,Math.max(0.1,Math.abs(-Math.sin(p.yaw)*p.vx-Math.cos(p.yaw)*p.vz)))*180/Math.PI).toFixed(1)+'° / WASD · Space · R · C · T';
+    if(loaded){hud.update(physics,mode,audio.muted);audio.update(physics,input.read().throttle,sampleTrack(p.x,p.z),!test);}
     if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:physics.steeringFor(id),test?time*2:physics.wheels[id].angle);
     spray.update(dt,physics,loaded&&!test);
-    if(orbit.enabled)orbit.update();else chase.update(camera,rig.root,dt);
+    if(orbit.enabled)orbit.update();else if(mode===1)cockpit.update(camera,rig.body);else chase.update(camera,rig.root,dt);
     renderer.render(scene,camera);
   });
 }
