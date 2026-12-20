@@ -16,6 +16,7 @@ import { DrivingAudio } from './audio/DrivingAudio';
 import { DrivingHud } from './ui/DrivingHud';
 import { CockpitCamera } from './rendering/CockpitCamera';
 import './style.css';
+import { VehicleTexturePool } from './vehicle/VehicleTexturePool';
 import { VehicleLod } from './vehicle/VehicleLod';
 import { optimizeBody, setEconomyMaterials } from './vehicle/OptimizeBody';
 import { registerCache } from './core/AssetCache';
@@ -39,17 +40,17 @@ function boot(){
   const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,0.8,0);orbit.enableDamping=true;orbit.enabled=false;
   const physics=new VehiclePhysics(); const input=new KeyboardInput();
   const audio=new DrivingAudio();const hud=new DrivingHud(app);const cockpit=new CockpitCamera();
-  let mode=0,loaded=false,economy=true;const lod=new VehicleLod(rig.body);
+  let mode=0,loaded=false,economy=true;const lod=new VehicleLod(rig.body);const textures=new VehicleTexturePool();
   window.addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat){economy=!economy;setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;}});
   window.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat)audio.toggle();});
   window.addEventListener('pointerdown',()=>audio.unlock());
   window.addEventListener('keydown',()=>audio.unlock());
   window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=(mode+1)%3;orbit.enabled=mode===2;camera.fov=mode===1?75:55;camera.updateProjectionMatrix();if(orbit.enabled){orbit.target.copy(rig.root.position);orbit.update();}}});
-  void cacheReady.then(()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(modelUrl,({scene:model})=>{
-    try{bindVehicle(model,rig);optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();if(import.meta.env.PROD)lod.prepare(async level=>{
+  void cacheReady.then(()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(modelUrl,async ({scene:model})=>{
+    try{await textures.share(model);bindVehicle(model,rig);optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();if(import.meta.env.PROD)lod.prepare(async level=>{
  const url=modelUrl.replace('-optimized.glb','-optimized-lod'+level+'.glb');
  const {scene:body}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
- alignVehicleBody(body);optimizeBody(body);setEconomyMaterials(body,economy);return body;
+ await textures.share(body);alignVehicleBody(body);optimizeBody(body);setEconomyMaterials(body,economy);return body;
  });}
     catch(e){status.textContent='Rig binding failed: '+String(e);}
   },undefined,()=>{status.textContent='Vehicle load failed';}));
