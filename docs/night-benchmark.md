@@ -1,0 +1,2 @@
+# Night parking benchmark
+Dry summer night, four local lights, no shadows. Query cars=1,5,10,20 selects total vehicles (default 5). Parked vehicles are static Nissan copies, not distinct assets; no collision simulation. Original vehicle remains default. Compare FPS, p95, 1% low, draw calls, triangles and render scale at same camera position. New models require licensed GLB files and individual alignment. Visual validation pending.
