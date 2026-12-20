@@ -16,7 +16,7 @@ export class VehiclePhysics {
  reset(){this.suspension.reset();this.drivetrain.reset();this.state=initial();this.previous=initial();this.steer=this.ax=this.lateral=0;for(const w of Object.values(this.wheels)){w.omega=w.angle=w.slip=w.slipAngle=w.load=0;}}
  steeringFor(id:WheelId){return id.startsWith('F')?this.steer:0;}
  interpolate(a:number){const p=this.previous,q=this.state;return {x:p.x+(q.x-p.x)*a,z:p.z+(q.z-p.z)*a,yaw:p.yaw+(q.yaw-p.yaw)*a,vx:q.vx,vz:q.vz};}
- step(dt:number,input:DriverInput,surface:SurfaceSample,gripScale=1){
+ step(dt:number,input:DriverInput,surface:SurfaceSample,gripScale=1,sampleAt?:(x:number,z:number)=>SurfaceSample){
   if(!(dt>0&&dt<=0.02))return;
   const q=this.state;this.previous={...q};
   const c=Math.cos(q.yaw),n=Math.sin(q.yaw);
@@ -36,7 +36,8 @@ export class VehiclePhysics {
    w.slip=relaxSlip(w.slip,slip,dt,Math.abs(longitudinal),0.18);
    w.slipAngle=relaxSlip(w.slipAngle,Math.atan2(lateral,Math.max(1.5,Math.abs(longitudinal))),dt,Math.abs(longitudinal),0.24);
    w.load=load;
-   const f=tireForces(w.slip,w.slipAngle,load,surface.friction*gripScale,surface.wetness);
+   const contact=sampleAt?.(q.x+c*m.x+n*m.z,q.z-n*m.x+c*m.z)??surface;
+   const f=tireForces(w.slip,w.slipAngle,load,contact.friction*gripScale,contact.wetness);
    const free=w.omega+(drive-f.longitudinal*s.wheelRadius)*dt/1.8;
    w.omega=Math.sign(free)*Math.max(0,Math.abs(free)-brake*dt/1.8);
    w.angle-=w.omega*dt;

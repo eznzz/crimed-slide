@@ -9,7 +9,8 @@ import { ChaseCamera } from './rendering/ChaseCamera';
 import { createTestTrack } from './world/TestTrack';
 import { VehiclePhysics } from './physics/VehiclePhysics';
 import { KeyboardInput } from './core/KeyboardInput';
-import { sampleAsphalt } from './physics/SurfaceModel';
+import { sampleTrack } from './world/TrackSurface';
+import { WaterSpray } from './rendering/WaterSpray';
 import './style.css';
 const app=document.querySelector<HTMLElement>('#app')!;
 const status=document.createElement('div');status.className='status';app.append(status);
@@ -23,6 +24,7 @@ function boot(){
   scene.add(new T.HemisphereLight(0xe4efff,0x51594b,1.5));
   const sun=new T.DirectionalLight(0xfff5df,1.5);sun.position.set(8,15,5);sun.castShadow=true;scene.add(sun);
   scene.add(createTestTrack());
+  const spray=new WaterSpray();scene.add(spray.points);
   const rig=new VehicleRig();scene.add(rig.root);
   const chase=new ChaseCamera();chase.update(camera,rig.root,0);
   const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,0.8,0);orbit.enableDamping=true;orbit.enabled=false;
@@ -40,12 +42,13 @@ function boot(){
   renderer.setAnimationLoop(now=>{
     const dt=Math.max(0,Math.min((now-last)/1000,0.1));last=now;
     if(input.consumeReset()){physics.reset();time=0;}
-    const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded)physics.step(step,input.read(),sampleAsphalt(Math.abs(physics.state.x)<=50&&Math.abs(physics.state.z)<=80?0.8:0),Math.abs(physics.state.x)<=50&&Math.abs(physics.state.z)<=80?1:0.55);});
+    const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded)physics.step(step,input.read(),sampleTrack(physics.state.x,physics.state.z),1,sampleTrack);});
     const p=physics.interpolate(alpha);
     rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;
     rig.body.rotation.x=physics.suspension.pitch;rig.body.rotation.z=physics.suspension.roll;
     if(loaded)status.textContent='CRIMED SLIDE / '+Math.round(Math.hypot(p.vx,p.vz)*3.6)+' km/h / '+Math.round(physics.drivetrain.rpm)+' rpm / G'+physics.drivetrain.gear+' / slip '+(Math.atan2(-Math.cos(p.yaw)*p.vx+Math.sin(p.yaw)*p.vz,Math.max(0.1,Math.abs(-Math.sin(p.yaw)*p.vx-Math.cos(p.yaw)*p.vz)))*180/Math.PI).toFixed(1)+'° / WASD · Space · R · C · T';
     if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:physics.steeringFor(id),test?time*2:physics.wheels[id].angle);
+    spray.update(dt,physics,loaded&&!test);
     if(orbit.enabled)orbit.update();else chase.update(camera,rig.root,dt);
     renderer.render(scene,camera);
   });
