@@ -2,3 +2,5 @@ node_modules/
 dist/
 coverage/
 *.local
+
+public/models/nissan-240sx-optimized.glb

@@ -9,6 +9,7 @@ export function optimizeBody(body:T.Group){
   if(!(o instanceof T.Mesh)||o instanceof T.SkinnedMesh||Array.isArray(o.material)||o.material.transparent||(o.material instanceof T.MeshPhysicalMaterial&&o.material.transmission>0)||o.geometry.morphAttributes.position?.length||!o.visible)return;
   const list=buckets.get(o.material)??[];list.push(o);buckets.set(o.material,list);
  });
+ const retired=new Set<T.BufferGeometry>();
  for(const [material,meshes] of buckets){
   if(meshes.length<2)continue;
   const parts=meshes.map(m=>{const g=m.geometry.clone();g.applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,m.matrixWorld));return g;});
@@ -21,8 +22,9 @@ export function optimizeBody(body:T.Group){
   const compact=mergeVertices(merged,1e-6);merged.dispose();
   compact.computeBoundingBox();compact.computeBoundingSphere();
   const mesh=new T.Mesh(compact,material);mesh.name='Merged rigid body';body.add(mesh);
-  for(const m of meshes)m.removeFromParent();
+  for(const m of meshes){retired.add(m.geometry);m.removeFromParent();}
  }
+ const live=new Set<T.BufferGeometry>();body.parent?.traverse(o=>{if(o instanceof T.Mesh)live.add(o.geometry);});body.traverse(o=>{if(o instanceof T.Mesh)live.add(o.geometry);});for(const g of retired)if(!live.has(g))g.dispose();
 }
 const originals=new WeakMap<T.Mesh,T.Material|T.Material[]>();
 const simplified=new WeakMap<T.Material,T.Material>();

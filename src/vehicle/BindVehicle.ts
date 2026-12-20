@@ -49,7 +49,10 @@ export function bindVehicle(model:T.Group, rig:VehicleRig) {
       }
     }
   }
-  for(const g of groups) g!.removeFromParent();
+  const retired=new Set<T.BufferGeometry>();
+  for(const g of groups){g!.traverse(o=>{if(o instanceof T.Mesh)retired.add(o.geometry);});g!.removeFromParent();}
+  model.traverse(o=>{if(o instanceof T.Mesh)retired.delete(o.geometry);});
+  for(const g of retired)g.dispose();
   model.scale.multiplyScalar(scale); model.position.multiplyScalar(scale).add(offset);
   rig.body.add(model);
   for(const p of pending) {

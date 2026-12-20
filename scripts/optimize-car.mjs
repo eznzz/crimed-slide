@@ -24,5 +24,9 @@ for(const mesh of doc.getRoot().listMeshes()){
  }
 }
 for(const [m,c] of protectedCounts)if(m.listPrimitives().map(p=>p.getIndices()?.getCount()??p.getAttribute('POSITION').getCount()).join(',')!==c)throw new Error('Wheel geometry changed');
+// Limit texture dimensions without changing UVs or material assignments.
+const {textureCompress}=await import('@gltf-transform/functions');
+const {default:sharp}=await import('sharp');
+await doc.transform(textureCompress({encoder:sharp,resize:[1024,1024],targetFormat:'webp'}));
 await io.write(output,doc);
 console.log(JSON.stringify({trianglesBefore:before,trianglesAfter:count(),sourceBytes:(await stat(source)).size,outputBytes:(await stat(output)).size,protectedMeshes:protectedMeshes.size},null,2));
