@@ -65,3 +65,28 @@ for(const [name,parts] of original){
 }
 console.log('Decoded protected wheel geometry verified');
 console.log(JSON.stringify({trianglesBefore:before,trianglesAfter:count(),sourceBytes:(await stat(source)).size,outputBytes:(await stat(output)).size,protectedMeshes:protectedMeshes.size},null,2));
+
+// Offline body LODs, independent of the live wheel rig.
+for(const [level,ratio] of [[1,.45],[2,.15]]){
+ const lod=await io.read(output);
+ const removed=new Set();
+ for(const node of lod.getRoot().listNodes().filter(n=>protectedNodes.includes(n.getName())))node.traverse(n=>removed.add(n));
+ for(const node of removed)node.dispose();
+ const meshes=new Set(lod.getRoot().listNodes().map(n=>n.getMesh()).filter(Boolean));
+ let triangles=0;
+ for(const mesh of meshes)for(const primitive of mesh.listPrimitives()){
+  if(primitive.getMode()!==4)continue;
+  const mat=primitive.getMaterial();
+  if(!mat||mat.getAlphaMode()==='OPAQUE'&&!mat.getExtension('KHR_materials_transmission')){
+   weldPrimitive(primitive);
+   simplifyPrimitive(primitive,{simplifier:MeshoptSimplifier,ratio,error:.01,lockBorder:true});
+  }
+  triangles+=(primitive.getIndices()?.getCount()??primitive.getAttribute('POSITION').getCount())/3;
+ }
+ const {prune}=await import('@gltf-transform/functions');
+ await lod.transform(prune({keepAttributes:true,keepLeaves:true}));
+ const path=output.replace(/\.glb$/,'-lod'+level+'.glb');
+ await io.write(path,lod);
+ await io.read(path);
+ console.log(JSON.stringify({lod:level,triangles,bytes:(await stat(path)).size}));
+}
