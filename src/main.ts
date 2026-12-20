@@ -15,6 +15,9 @@ import { DrivingAudio } from './audio/DrivingAudio';
 import { DrivingHud } from './ui/DrivingHud';
 import { CockpitCamera } from './rendering/CockpitCamera';
 import './style.css';
+import { registerCache } from './core/AssetCache';
+void registerCache();
+const MODEL_VERSION='b0075c7052d55c47a62a208934b8104f3899286c';
 const app=document.querySelector<HTMLElement>('#app')!;
 const status=document.createElement('div');status.className='status';app.append(status);
 status.textContent='CRIMED SLIDE / Loading vehicle';
@@ -38,7 +41,7 @@ function boot(){
   window.addEventListener('pointerdown',()=>audio.unlock());
   window.addEventListener('keydown',()=>audio.unlock());
   window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=(mode+1)%3;orbit.enabled=mode===2;camera.fov=mode===1?75:55;camera.updateProjectionMatrix();if(orbit.enabled){orbit.target.copy(rig.root.position);orbit.update();}}});
-  new GLTFLoader().load(import.meta.env.BASE_URL+'models/nissan-240sx.glb',({scene:model})=>{
+  new GLTFLoader().load(import.meta.env.BASE_URL+'models/nissan-240sx.glb?v='+MODEL_VERSION,({scene:model})=>{
     try{bindVehicle(model,rig);rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();}
     catch(e){status.textContent='Rig binding failed: '+String(e);}
   },undefined,()=>{status.textContent='Vehicle load failed';});
