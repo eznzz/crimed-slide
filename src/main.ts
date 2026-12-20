@@ -4,6 +4,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createNightReflection } from './rendering/NightReflection';
 import { AdaptiveQuality } from './rendering/AdaptiveQuality';
 import { FixedClock } from './core/GameLoop';
 import { VehicleRig } from './vehicle/VehicleRig';
@@ -42,11 +43,13 @@ function boot(){
   const loader=()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);
   const loadVehicle=async(url:string)=>{if(useKtx2){try{return await loader().loadAsync(variantUrl(url));}catch(e){console.warn('KTX2 unavailable, using WebP',e);}}if(!originalModel&&import.meta.env.PROD&&textureProfile!=='full'){try{return await loader().loadAsync(url.replace(/\.glb(?=\?|$)/,'-'+textureProfile+'.glb'));}catch(e){console.warn('Texture profile unavailable, using FULL',e);}}return loader().loadAsync(url);};
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.shadowMap.enabled=false;app.prepend(renderer.domElement);
-  const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env).texture;scene.environmentIntensity=.22;env.dispose();pmrem.dispose();
+  const legacyReflections=new URLSearchParams(location.search).get('reflections')==='legacy';
   scene.add(new T.HemisphereLight(0x819bcf,0x252b36,.45));
   const sun=new T.DirectionalLight(0x9cbaff,.35);sun.position.set(8,15,5);sun.castShadow=false;scene.add(sun);
   scene.add(createTestTrack());
   for(const x of [-18,18])for(const z of [-18,18]){const pole=new T.Mesh(new T.CylinderGeometry(.12,.16,8,8),new T.MeshStandardMaterial({color:0x555963}));pole.position.set(x,4,z);scene.add(pole);const lamp=new T.Mesh(new T.BoxGeometry(1,.15,.45),new T.MeshBasicMaterial({color:0xffe6bc}));lamp.position.set(x,8,z);scene.add(lamp);const light=new T.PointLight(0xffe6bc,2200,45,2);light.position.set(x,7.8,z);scene.add(light);}
+  if(legacyReflections){const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env).texture;scene.environmentIntensity=.22;env.dispose();pmrem.dispose();}
+  else {scene.environment=createNightReflection(renderer,scene).texture;scene.environmentIntensity=.75;}
   const spray=new WaterSpray();scene.add(spray.points);
   const rig=new VehicleRig();scene.add(rig.root);
   const requestedCars=Number(new URLSearchParams(location.search).get('cars')??'4');
