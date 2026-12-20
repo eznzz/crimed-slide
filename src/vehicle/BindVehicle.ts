@@ -1,12 +1,13 @@
 import * as T from 'three';
+import manifest from '../../assets/vehicles/nissan-240sx.json';
 import { wheelCalibration } from './WheelCalibration';
 import { VehicleRig } from './VehicleRig';
 import { vehicleSpec, type WheelId } from './VehicleSpec';
 
 // Asset-specific calibration from the original GLB world-space geometry.
-const scale = vehicleSpec.wheelbase / (1.41659478 + 1.58786842);
-const cgZ = -1.58786842 + (1.41659478 + 1.58786842) * (1-vehicleSpec.frontWeightFraction);
-const offset = new T.Vector3(0, 0.69212*scale-vehicleSpec.cgHeight, -cgZ*scale);
+const scale = vehicleSpec.wheelbase / manifest.calibration.sourceWheelbase;
+const cgZ = manifest.calibration.frontAxleZ + manifest.calibration.sourceWheelbase * (1-vehicleSpec.frontWeightFraction);
+const offset = new T.Vector3(0, -manifest.calibration.groundY*scale-vehicleSpec.cgHeight, -cgZ*scale);
 export function splitSide(source: T.BufferGeometry, right: boolean): T.BufferGeometry {
   const g = source.index ? source.toNonIndexed() : source.clone();
   const p = g.getAttribute('position');
@@ -29,7 +30,7 @@ export function splitSide(source: T.BufferGeometry, right: boolean): T.BufferGeo
 }
 export function bindVehicle(model:T.Group, rig:VehicleRig) {
   model.updateMatrixWorld(true);
-  const groups=['wheel','wheel2'].map(n=>model.getObjectByName(n));
+  const groups=manifest.protectedNodes.map(n=>model.getObjectByName(n));
   if(groups.some(g=>!g)) throw new Error('Expected wheel groups missing');
   const pending:{id:WheelId; mesh:T.Mesh; pivot:T.Vector3; brake:boolean}[]=[];
   for(let axle=0;axle<2;axle++) {

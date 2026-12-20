@@ -53,3 +53,6 @@ OptimizeBody.ts объединяет жёсткие непрозрачные м�
 
 ## 7. Следующие работы
 KTX2/Basis Universal, LOD с отдельным салоном, упрощение колёс с контролем осей, автоматический manifest и тест декодированных координат, реальное GPU/CPU профилирование. Не объявлять выполненными до проверки. Не использовать текущую калибровку Nissan как универсальный шаблон чисел.
+
+## Update: manifest v1
+assets/vehicles/nissan-240sx.json now stores source/output, protected node names, optimization parameters and wheel calibration. Run node scripts/optimize-car.mjs assets/vehicles/<id>.json for another asset. Runtime still selects Nissan explicitly; arbitrary rig topology and vehicle physics selection remain future work. Build now checks decoded protected positions, indices and world matrices against source (1e-6 tolerance, exact indices). CI pending.
