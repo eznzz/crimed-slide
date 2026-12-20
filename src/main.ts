@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -43,24 +44,25 @@ function boot(){
   window.addEventListener('pointerdown',()=>audio.unlock());
   window.addEventListener('keydown',()=>audio.unlock());
   window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=(mode+1)%3;orbit.enabled=mode===2;camera.fov=mode===1?75:55;camera.updateProjectionMatrix();if(orbit.enabled){orbit.target.copy(rig.root.position);orbit.update();}}});
-  new GLTFLoader().load(modelUrl,({scene:model})=>{
+  new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(modelUrl,({scene:model})=>{
     try{bindVehicle(model,rig);optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();}
     catch(e){status.textContent='Rig binding failed: '+String(e);}
   },undefined,()=>{status.textContent='Vehicle load failed';});
   let test=false;window.addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat)test=!test;});
   const resize=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();};
   window.addEventListener('resize',resize);resize();
-  const clock=new FixedClock();let last=performance.now(),time=0,uiTime=0,perfTime=0,frames=0;let fps=0,quality=Math.min(devicePixelRatio,1);
+  const clock=new FixedClock();let last=performance.now(),time=0,uiTime=0,perfTime=0,frames=0;let fps=0;const frameTimes=new Float64Array(240);let frameIndex=0,frameCount=0;let low=0,p95=0;let quality=Math.min(devicePixelRatio,1);
   renderer.setAnimationLoop(now=>{
     const elapsed=Math.max(0,(now-last)/1000);const dt=Math.min(elapsed,.1);last=now;
+    if(loaded&&elapsed>0&&elapsed<1){frameTimes[frameIndex]=elapsed*1000;frameIndex=(frameIndex+1)%frameTimes.length;frameCount=Math.min(frameCount+1,frameTimes.length);}
     perfTime+=elapsed;frames++;uiTime+=elapsed;
-    if(perfTime>=2){fps=frames/perfTime;const next=fps<48?Math.max(.5,quality-.15):fps>58?Math.min(1,devicePixelRatio,quality+.05):quality;if(next!==quality){quality=next;renderer.setPixelRatio(quality);}perfTime=0;frames=0;}
+    if(perfTime>=2){fps=frames/perfTime;if(frameCount){const sorted=Array.from(frameTimes.subarray(0,frameCount)).sort((a,b)=>a-b);p95=sorted[Math.ceil(frameCount*.95)-1];const tail=sorted.slice(-Math.max(1,Math.ceil(frameCount*.01)));low=1000/(tail.reduce((a,b)=>a+b,0)/tail.length);}const next=fps<48?Math.max(.5,quality-.15):fps>58?Math.min(1,devicePixelRatio,quality+.05):quality;if(next!==quality){quality=next;renderer.setPixelRatio(quality);}perfTime=0;frames=0;}
     if(input.consumeReset()){physics.reset();time=0;}
     const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded)physics.step(step,input.read(),sampleTrack(physics.state.x,physics.state.z),1,sampleTrack);});
     const p=physics.interpolate(alpha);
     rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;
     rig.body.rotation.x=physics.suspension.pitch;rig.body.rotation.z=physics.suspension.roll;
-    if(loaded&&uiTime>=.1){hud.update(physics,mode,audio.muted);hud.performance(fps,renderer.info.render.calls,renderer.info.render.triangles,quality,economy);audio.update(physics,input.read().throttle,sampleTrack(p.x,p.z),!test);uiTime=0;}
+    if(loaded&&uiTime>=.1){hud.update(physics,mode,audio.muted);hud.performance(fps,renderer.info.render.calls,renderer.info.render.triangles,quality,economy,low,p95);audio.update(physics,input.read().throttle,sampleTrack(p.x,p.z),!test);uiTime=0;}
     if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:physics.steeringFor(id),test?time*2:physics.wheels[id].angle);
     if(!economy)spray.update(dt,physics,loaded&&!test);
     if(orbit.enabled)orbit.update();else if(mode===1)cockpit.update(camera,rig.body);else {camera.up.set(0,1,0);chase.update(camera,rig.root,dt);}

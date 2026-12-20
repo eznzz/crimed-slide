@@ -1,12 +1,12 @@
 import {NodeIO} from '@gltf-transform/core';
-import {MeshoptSimplifier} from 'meshoptimizer';
+import {MeshoptEncoder,MeshoptSimplifier} from 'meshoptimizer';
 import {stat} from 'node:fs/promises';
 const source='public/models/nissan-240sx.glb',output='public/models/nissan-240sx-optimized.glb';
-await MeshoptSimplifier.ready;
+await Promise.all([MeshoptSimplifier.ready,MeshoptEncoder.ready]);
 const io=new NodeIO();
 // Preserve material extensions from the original asset.
 const {ALL_EXTENSIONS}=await import('@gltf-transform/extensions');
-io.registerExtensions(ALL_EXTENSIONS);
+io.registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder});
 const doc=await io.read(source);
 const protectedMeshes=new Set();
 for(const node of doc.getRoot().listNodes())if(['wheel','wheel2'].includes(node.getName()))node.traverse(n=>{if(n.getMesh())protectedMeshes.add(n.getMesh());});
@@ -28,5 +28,8 @@ for(const [m,c] of protectedCounts)if(m.listPrimitives().map(p=>p.getIndices()?.
 const {textureCompress}=await import('@gltf-transform/functions');
 const {default:sharp}=await import('sharp');
 await doc.transform(textureCompress({encoder:sharp,resize:[1024,1024],targetFormat:'webp'}));
+// Lossless buffer compression: no additional quantization of calibrated hubs.
+const {EXTMeshoptCompression}=await import('@gltf-transform/extensions');
+doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({method:EXTMeshoptCompression.EncoderMethod.QUANTIZE});
 await io.write(output,doc);
 console.log(JSON.stringify({trianglesBefore:before,trianglesAfter:count(),sourceBytes:(await stat(source)).size,outputBytes:(await stat(output)).size,protectedMeshes:protectedMeshes.size},null,2));
