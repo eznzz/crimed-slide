@@ -48,8 +48,8 @@ function boot(){
   for(const x of [-18,18])for(const z of [-18,18]){const pole=new T.Mesh(new T.CylinderGeometry(.12,.16,8,8),new T.MeshStandardMaterial({color:0x555963}));pole.position.set(x,4,z);scene.add(pole);const lamp=new T.Mesh(new T.BoxGeometry(1,.15,.45),new T.MeshBasicMaterial({color:0xffe6bc}));lamp.position.set(x,8,z);scene.add(lamp);const light=new T.PointLight(0xffe6bc,2200,45,2);light.position.set(x,7.8,z);scene.add(light);}
   const spray=new WaterSpray();scene.add(spray.points);
   const rig=new VehicleRig();scene.add(rig.root);
-  const requestedCars=Number(new URLSearchParams(location.search).get('cars')??'5');
-  const carCount=Number.isFinite(requestedCars)?Math.max(1,Math.min(20,Math.floor(requestedCars))):5;
+  const requestedCars=Number(new URLSearchParams(location.search).get('cars')??'4');
+  const carCount=Number.isFinite(requestedCars)?Math.max(1,Math.min(20,Math.floor(requestedCars))):4;
   const chase=new ChaseCamera();chase.update(camera,rig.root,0);
   const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,0.8,0);orbit.enableDamping=true;orbit.enabled=false;
   const physics=new VehiclePhysics(); const input=new KeyboardInput();
@@ -61,7 +61,22 @@ function boot(){
   window.addEventListener('keydown',()=>audio.unlock());
   window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=(mode+1)%3;orbit.enabled=mode===2;camera.fov=mode===1?75:55;camera.updateProjectionMatrix();if(orbit.enabled){orbit.target.copy(rig.root.position);orbit.update();}}});
   void cacheReady.then(()=>loadVehicle(modelUrl)).then(async ({scene:model})=>{
-    try{if(carCount>1){for(let i=1;i<carCount;i++){const parked=model.clone(true);parked.traverse(o=>{if(o instanceof T.Mesh)o.geometry=o.geometry.clone();});alignVehicleBody(parked);const holder=new T.Group();holder.position.set((i%5-2)*3.2,0.52,-12-Math.floor(i/5)*7);holder.add(parked);scene.add(holder);}}if(!originalModel)await textures.share(model);bindVehicle(model,rig);if(!originalModel)optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();if(!originalModel&&import.meta.env.PROD)lod.prepare(async level=>{
+    try{if(carCount>1){
+ const assets=[{file:'nissan_180sx.glb',length:4.52},{file:'nissan_s15_drift.glb',length:4.45},{file:'porsche_911_rauh-welt.glb',length:4.3}];
+ const parkedAssets=await Promise.allSettled(assets.slice(0,Math.min(3,carCount-1)).map(async a=>{
+ const {scene:car}=await loader().loadAsync(import.meta.env.BASE_URL+'models/'+a.file+'?v='+__CAR_VERSION__);
+ const holder=new T.Group();holder.add(car);holder.updateMatrixWorld(true);
+ let box=new T.Box3().setFromObject(holder);const size=box.getSize(new T.Vector3());
+ if(size.x>size.z)car.rotation.y=Math.PI/2;
+ holder.updateMatrixWorld(true);box=new T.Box3().setFromObject(holder);
+ const length=box.getSize(new T.Vector3()).z;if(!Number.isFinite(length)||length<=0)throw new Error('Invalid vehicle bounds '+a.file);
+ car.scale.multiplyScalar(a.length/length);holder.updateMatrixWorld(true);box=new T.Box3().setFromObject(holder);
+ const center=box.getCenter(new T.Vector3());car.position.add(new T.Vector3(-center.x,-box.min.y,-center.z));return holder;
+ }));
+ const available=parkedAssets.flatMap(a=>a.status==='fulfilled'?[a.value]:[]);
+ for(const a of parkedAssets)if(a.status==='rejected')console.warn('Parked vehicle unavailable',a.reason);
+ for(let i=1;i<carCount;i++){if(!available.length)break;const parked=available[(i-1)%available.length].clone(true);parked.position.set(((i-1)%5-2)*3.5,0,-12-Math.floor((i-1)/5)*7);scene.add(parked);}
+ }if(!originalModel)await textures.share(model);bindVehicle(model,rig);if(!originalModel)optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();if(!originalModel&&import.meta.env.PROD)lod.prepare(async level=>{
  const url=modelUrl.replace('-optimized.glb','-optimized-lod'+level+'.glb');
  const {scene:body}=await loadVehicle(url);
  await textures.share(body);alignVehicleBody(body);optimizeBody(body);setEconomyMaterials(body,economy);return body;
