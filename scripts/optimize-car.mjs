@@ -1,3 +1,4 @@
+import {canonicalTriangles} from './protected-geometry.mjs';
 import {NodeIO} from '@gltf-transform/core';
 import {MeshoptDecoder,MeshoptEncoder,MeshoptSimplifier} from 'meshoptimizer';
 import {readFile,stat} from 'node:fs/promises';
@@ -22,8 +23,9 @@ const snapshot=d=>{
   roots[0].traverse(n=>{
    const mesh=n.getMesh();if(!mesh)return;
    for(const primitive of mesh.listPrimitives()){
+    if(primitive.getMode()!==4)throw new Error('Unsupported protected primitive mode');
     const a=primitive.getAttribute('POSITION');
-    values.push({positions:Array.from(a.getArray()),indices:Array.from(primitive.getIndices()?.getArray()??[]),matrix:Array.from(n.getWorldMatrix())});
+    values.push({triangles:canonicalTriangles(a.getArray(),primitive.getIndices()?.getArray()),matrix:Array.from(n.getWorldMatrix())});
    }
   });
   result.set(name,values);
@@ -56,10 +58,9 @@ for(const [name,parts] of original){
  const after=decoded.get(name);
  if(after.length!==parts.length)throw new Error('Protected primitive count changed: '+name);
  for(let i=0;i<parts.length;i++){
-  for(const key of ['positions','indices','matrix']){
-   const a=parts[i][key],b=after[i][key];
-   if(a.length!==b.length||a.some((v,j)=>Math.abs(v-b[j])>(key==='indices'?0:1e-6)))throw new Error('Protected '+key+' changed: '+name);
-  }
+  const a=parts[i],b=after[i];
+  if(a.triangles.length!==b.triangles.length||a.triangles.some((v,j)=>v!==b.triangles[j]))throw new Error('Protected oriented triangles changed: '+name);
+  if(a.matrix.some((v,j)=>Math.abs(v-b.matrix[j])>1e-6))throw new Error('Protected matrix changed: '+name);
  }
 }
 console.log('Decoded protected wheel geometry verified');

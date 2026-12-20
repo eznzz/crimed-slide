@@ -5,3 +5,5 @@ Next build caps textures at 1024 pixels per axis and encodes WebP; inspect visua
 CI #31: 24 tests passed; production build succeeded; WebP GLB 9211004 bytes. Pages build and artifact upload succeeded, deploy failed before recorded steps. Next: meshopt buffer encoding without quantization transform, decoder integration, rolling 240-frame p95 and 1% low telemetry. KTX2 and LOD remain pending.
 
 CI #33: 24 tests passed, production build succeeded, Meshopt GLB 5985520 bytes, 232416 triangles. See [vehicle optimization standard](vehicle-optimization-standard.md).
+
+CI #37/#39: tests passed (24/26), build blocked by exact protected index ordering check. Replace with canonical oriented triangle multiset (positions rounded to 1e-6 source units), preserving multiplicity and winding, plus world matrix comparison. This allows cyclic index rotations and vertex renumbering but rejects geometric changes. CI pending. Runtime LOD prototype added in 20d5d6e; measured LOD counts pending.
