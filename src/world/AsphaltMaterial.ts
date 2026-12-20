@@ -13,5 +13,5 @@ export function asphaltMaterial(){
  const map=new T.DataTexture(colors,size,size),roughnessMap=new T.DataTexture(rough,size,size);
  map.colorSpace=T.SRGBColorSpace;
  for(const t of [map,roughnessMap]){t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;}
- return new T.MeshPhysicalMaterial({map,roughnessMap,roughness:1,metalness:0,clearcoat:.35,clearcoatRoughness:.22,envMapIntensity:.7});
+ return new T.MeshPhysicalMaterial({map,roughnessMap,roughness:1,metalness:0,clearcoat:0,clearcoatRoughness:.22,envMapIntensity:.25});
 }

@@ -33,7 +33,7 @@ const app=document.querySelector<HTMLElement>('#app')!;
 const status=document.createElement('div');status.className='status';app.append(status);
 status.textContent='CRIMED SLIDE / Loading vehicle';
 function boot(){
-  const scene=new T.Scene();scene.background=new T.Color(0x9ca9ad);scene.fog=new T.FogExp2(0x9ca9ad,0.008);
+  const scene=new T.Scene();scene.background=new T.Color(0x080e1c);scene.fog=new T.FogExp2(0x080e1c,0.008);
   const camera=new T.PerspectiveCamera(55,1,0.1,300);
   const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1));
   const basisManager=new T.LoadingManager();basisManager.setURLModifier(url=>/basis_transcoder\.(js|wasm)$/.test(url)?url+'?v='+T.REVISION:url);
@@ -41,10 +41,11 @@ function boot(){
   const loader=()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);
   const loadVehicle=async(url:string)=>{if(useKtx2){try{return await loader().loadAsync(variantUrl(url));}catch(e){console.warn('KTX2 unavailable, using WebP',e);}}if(!originalModel&&import.meta.env.PROD&&textureProfile!=='full'){try{return await loader().loadAsync(url.replace(/\.glb(?=\?|$)/,'-'+textureProfile+'.glb'));}catch(e){console.warn('Texture profile unavailable, using FULL',e);}}return loader().loadAsync(url);};
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.shadowMap.enabled=false;app.prepend(renderer.domElement);
-  const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env).texture;env.dispose();pmrem.dispose();
-  scene.add(new T.HemisphereLight(0xe4efff,0x51594b,1.5));
-  const sun=new T.DirectionalLight(0xfff5df,1.5);sun.position.set(8,15,5);sun.castShadow=false;scene.add(sun);
+  const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env).texture;scene.environmentIntensity=.22;env.dispose();pmrem.dispose();
+  scene.add(new T.HemisphereLight(0x819bcf,0x252b36,.45));
+  const sun=new T.DirectionalLight(0x9cbaff,.35);sun.position.set(8,15,5);sun.castShadow=false;scene.add(sun);
   scene.add(createTestTrack());
+  for(const x of [-18,18])for(const z of [-18,18]){const pole=new T.Mesh(new T.CylinderGeometry(.12,.16,8,8),new T.MeshStandardMaterial({color:0x555963}));pole.position.set(x,4,z);scene.add(pole);const lamp=new T.Mesh(new T.BoxGeometry(1,.15,.45),new T.MeshBasicMaterial({color:0xffe6bc}));lamp.position.set(x,8,z);scene.add(lamp);const light=new T.PointLight(0xffe6bc,2200,45,2);light.position.set(x,7.8,z);scene.add(light);}
   const spray=new WaterSpray();scene.add(spray.points);
   const rig=new VehicleRig();scene.add(rig.root);
   const chase=new ChaseCamera();chase.update(camera,rig.root,0);
@@ -81,7 +82,7 @@ function boot(){
     rig.body.rotation.x=physics.suspension.pitch;rig.body.rotation.z=physics.suspension.roll;
     if(loaded&&uiTime>=.1){hud.update(physics,mode,audio.muted);hud.performance(fps,renderer.info.render.calls,renderer.info.render.triangles,quality,economy,low,p95,renderer.info.memory.textures,renderer.info.memory.geometries);audio.update(physics,input.read().throttle,sampleTrack(p.x,p.z),!test);uiTime=0;}
     if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:physics.steeringFor(id),test?time*2:physics.wheels[id].angle);
-    if(!economy)spray.update(dt,physics,loaded&&!test);
+    spray.points.visible=false;
     if(orbit.enabled){camera.up.set(0,1,0);orbit.update();}else if(mode===1)cockpit.update(camera,rig.body);else {camera.up.set(0,1,0);chase.update(camera,rig.root,dt);}
     if(loaded&&!originalModel)lod.update(economy,mode,camera.position.distanceTo(rig.root.position));
     
