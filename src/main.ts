@@ -57,8 +57,8 @@ function boot(){
     const elapsed=Math.max(0,(now-last)/1000);const dt=Math.min(elapsed,.1);last=now;
     if(loaded&&elapsed>0&&elapsed<1){frameTimes[frameIndex]=elapsed*1000;frameIndex=(frameIndex+1)%frameTimes.length;frameCount=Math.min(frameCount+1,frameTimes.length);}
     perfTime+=elapsed;frames++;uiTime+=elapsed;
-    if(perfTime>=2){fps=frames/perfTime;if(frameCount){const sorted=Array.from(frameTimes.subarray(0,frameCount)).sort((a,b)=>a-b);p95=sorted[Math.ceil(frameCount*.95)-1];const tail=sorted.slice(-Math.max(1,Math.ceil(frameCount*.01)));low=1000/(tail.reduce((a,b)=>a+b,0)/tail.length);}const next=fps<48?Math.max(.5,quality-.15):fps>58?Math.min(1,devicePixelRatio,quality+.05):quality;if(next!==quality){quality=next;renderer.setPixelRatio(quality);}perfTime=0;frames=0;}
-    if(input.consumeReset()){physics.reset();time=0;}
+    if(!loaded){perfTime=0;frames=0;}else if(perfTime>=2){fps=frames/perfTime;if(frameCount){const sorted=Array.from(frameTimes.subarray(0,frameCount)).sort((a,b)=>a-b);p95=sorted[Math.ceil(frameCount*.95)-1];const tail=sorted.slice(-Math.max(1,Math.ceil(frameCount*.01)));low=1000/(tail.reduce((a,b)=>a+b,0)/tail.length);}const next=fps<48?Math.max(.5,quality-.15):fps>58?Math.min(1,devicePixelRatio,quality+.05):quality;if(next!==quality){quality=next;renderer.setPixelRatio(quality);}perfTime=0;frames=0;}
+    if(input.consumeReset()){physics.reset();time=0;frameCount=0;frameIndex=0;}
     const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded)physics.step(step,input.read(),sampleTrack(physics.state.x,physics.state.z),1,sampleTrack);});
     const p=physics.interpolate(alpha);
     rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;
@@ -66,7 +66,7 @@ function boot(){
     if(loaded&&uiTime>=.1){hud.update(physics,mode,audio.muted);hud.performance(fps,renderer.info.render.calls,renderer.info.render.triangles,quality,economy,low,p95);audio.update(physics,input.read().throttle,sampleTrack(p.x,p.z),!test);uiTime=0;}
     if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:physics.steeringFor(id),test?time*2:physics.wheels[id].angle);
     if(!economy)spray.update(dt,physics,loaded&&!test);
-    if(orbit.enabled)orbit.update();else if(mode===1)cockpit.update(camera,rig.body);else {camera.up.set(0,1,0);chase.update(camera,rig.root,dt);}
+    if(orbit.enabled){camera.up.set(0,1,0);orbit.update();}else if(mode===1)cockpit.update(camera,rig.body);else {camera.up.set(0,1,0);chase.update(camera,rig.root,dt);}
     if(loaded)lod.update(economy,mode,camera.position.distanceTo(rig.root.position));
     renderer.render(scene,camera);
   });

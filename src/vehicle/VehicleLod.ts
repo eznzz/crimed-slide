@@ -14,13 +14,14 @@ export class VehicleLod{
   this.body.traverse(o=>{if(o instanceof T.Mesh&&!(o instanceof T.SkinnedMesh)&&!Array.isArray(o.material)&&!o.material.transparent&&!(o.material instanceof T.MeshPhysicalMaterial&&o.material.transmission>0)&&!o.geometry.morphAttributes.position?.length)meshes.push(o);});
   for(const mesh of meshes){
    const g=mesh.geometry,p=g.getAttribute('position');
-   if(!g.index||g.index.count<300||g.groups.length>1||!p)continue;
+   if(!g.index||g.index.count<300||g.groups.length>1||!p||p.itemSize!==3||g.drawRange.start!==0||g.drawRange.count<g.index.count)continue;
    const indices=Uint32Array.from(g.index.array),vertices=new Float32Array(p.count*3);
    for(let i=0;i<p.count;i++){vertices[i*3]=p.getX(i);vertices[i*3+1]=p.getY(i);vertices[i*3+2]=p.getZ(i);}
    const levels=[g];
    try{
     for(const ratio of [.45,.15]){
      const [reduced]=MeshoptSimplifier.simplify(indices,vertices,3,Math.max(3,Math.floor(indices.length*ratio/3)*3),.01,['LockBorder']);
+     if(reduced.length<3||reduced.length%3!==0||reduced.length>indices.length)throw new Error('Invalid LOD indices');
      const next=new T.BufferGeometry();
      for(const name of Object.keys(g.attributes))next.setAttribute(name,g.getAttribute(name));
      next.setIndex(new T.BufferAttribute(reduced,1));next.boundingBox=g.boundingBox?.clone()??null;next.boundingSphere=g.boundingSphere?.clone()??null;levels.push(next);

@@ -5,8 +5,9 @@ export function optimizeBody(body:T.Group){
  body.updateWorldMatrix(true,true);
  const inverse=body.matrixWorld.clone().invert();
  const buckets=new Map<T.Material,T.Mesh[]>();
+ const visible=(o:T.Object3D)=>{for(let n:T.Object3D|null=o;n&&n!==body;n=n.parent)if(!n.visible)return false;return true;};
  body.traverse(o=>{
-  if(!(o instanceof T.Mesh)||o instanceof T.SkinnedMesh||Array.isArray(o.material)||o.material.transparent||(o.material instanceof T.MeshPhysicalMaterial&&o.material.transmission>0)||o.geometry.morphAttributes.position?.length||!o.visible)return;
+  if(!(o instanceof T.Mesh)||o instanceof T.SkinnedMesh||Array.isArray(o.material)||o.material.transparent||(o.material instanceof T.MeshPhysicalMaterial&&o.material.transmission>0)||o.geometry.morphAttributes.position?.length||!visible(o)||o.matrixWorld.determinant()<=0||o.children.length>0)return;
   const list=buckets.get(o.material)??[];list.push(o);buckets.set(o.material,list);
  });
  const retired=new Set<T.BufferGeometry>();

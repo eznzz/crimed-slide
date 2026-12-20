@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import manifest from '../../assets/vehicles/nissan-240sx.json';
 import { wheelCalibration } from './WheelCalibration';
 import { VehicleRig } from './VehicleRig';
@@ -25,8 +26,8 @@ export function splitSide(source: T.BufferGeometry, right: boolean): T.BufferGeo
     for(const i of indices) for(let j=0;j<a.itemSize;j++) values.push(a.getComponent(i,j));
     out.setAttribute(name,new T.Float32BufferAttribute(values,a.itemSize));
   }
-  out.computeBoundingBox(); out.computeBoundingSphere(); g.dispose();
-  return out;
+  const compact=mergeVertices(out,1e-6);out.dispose();g.dispose();
+  compact.computeBoundingBox();compact.computeBoundingSphere();return compact;
 }
 export function bindVehicle(model:T.Group, rig:VehicleRig) {
   model.updateMatrixWorld(true);
