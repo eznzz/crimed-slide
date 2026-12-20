@@ -19,7 +19,7 @@ import './style.css';
 import { VehicleLod } from './vehicle/VehicleLod';
 import { optimizeBody, setEconomyMaterials } from './vehicle/OptimizeBody';
 import { registerCache } from './core/AssetCache';
-void registerCache();
+const cacheReady=registerCache();
 const modelUrl=import.meta.env.PROD?import.meta.env.BASE_URL+'models/nissan-240sx-optimized.glb?v='+__CAR_VERSION__:import.meta.env.BASE_URL+'models/nissan-240sx.glb';
 const app=document.querySelector<HTMLElement>('#app')!;
 const status=document.createElement('div');status.className='status';app.append(status);
@@ -45,10 +45,10 @@ function boot(){
   window.addEventListener('pointerdown',()=>audio.unlock());
   window.addEventListener('keydown',()=>audio.unlock());
   window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=(mode+1)%3;orbit.enabled=mode===2;camera.fov=mode===1?75:55;camera.updateProjectionMatrix();if(orbit.enabled){orbit.target.copy(rig.root.position);orbit.update();}}});
-  new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(modelUrl,({scene:model})=>{
+  void cacheReady.then(()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(modelUrl,({scene:model})=>{
     try{bindVehicle(model,rig);optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();void lod.prepare().catch(e=>console.warn('LOD unavailable',e));}
     catch(e){status.textContent='Rig binding failed: '+String(e);}
-  },undefined,()=>{status.textContent='Vehicle load failed';});
+  },undefined,()=>{status.textContent='Vehicle load failed';}));
   let test=false;window.addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat)test=!test;});
   const resize=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();};
   window.addEventListener('resize',resize);resize();

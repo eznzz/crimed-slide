@@ -7,3 +7,5 @@ CI #31: 24 tests passed; production build succeeded; WebP GLB 9211004 bytes. Pag
 CI #33: 24 tests passed, production build succeeded, Meshopt GLB 5985520 bytes, 232416 triangles. See [vehicle optimization standard](vehicle-optimization-standard.md).
 
 CI #37/#39: tests passed (24/26), build blocked by exact protected index ordering check. Replace with canonical oriented triangle multiset (positions rounded to 1e-6 source units), preserving multiplicity and winding, plus world matrix comparison. This allows cyclic index rotations and vertex renumbering but rejects geometric changes. CI pending. Runtime LOD prototype added in 20d5d6e; measured LOD counts pending.
+
+CI #41: 30/30 tests, production build and decoded wheel validation passed; 5985520-byte GLB. Alpha artifact uploaded; deploy failed without accessible job logs. Feature pushes now build downloadable alpha only; deploy on main or explicit workflow_dispatch, with configure-pages diagnostic. First-load service worker registration now has a bounded wait before GLB fetch. Browser verification pending.

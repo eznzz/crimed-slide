@@ -19,3 +19,5 @@ The deployment workflow builds the development branch and main. If the github-pa
 
 ## Known limitations
 Planar vehicle physics, provisional tuning, simplified suspension and audio, no reverse or manual gearbox, no collision system, no real-time planar reflections, no animated steering wheel. CI success does not establish browser playability.
+
+Feature pushes produce crimed-slide-alpha artifact without automatic Pages deployment. Download from Actions, unzip, serve locally using npx serve . (not file://). For Pages enable GitHub Actions in repository settings, allow intended branch in github-pages environment, then manually dispatch Alpha deployment or merge reviewed PR to main. Deployment remains unverified.
