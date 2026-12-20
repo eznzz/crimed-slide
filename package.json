@@ -9,7 +9,8 @@
     "test": "vitest run",
     "preview": "vite preview",
     "assets:optimize": "node scripts/optimize-car.mjs",
-    "assets:basis": "node scripts/copy-basis.mjs"
+    "assets:basis": "node scripts/copy-basis.mjs",
+    "assets:ktx2": "node scripts/encode-ktx2.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
