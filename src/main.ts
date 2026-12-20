@@ -7,6 +7,9 @@ import { VehicleRig } from './vehicle/VehicleRig';
 import { bindVehicle } from './vehicle/BindVehicle';
 import { ChaseCamera } from './rendering/ChaseCamera';
 import { createTestTrack } from './world/TestTrack';
+import { VehiclePhysics } from './physics/VehiclePhysics';
+import { KeyboardInput } from './core/KeyboardInput';
+import { sampleAsphalt } from './physics/SurfaceModel';
 import './style.css';
 const app=document.querySelector<HTMLElement>('#app')!;
 const status=document.createElement('div');status.className='status';app.append(status);
@@ -23,10 +26,11 @@ function boot(){
   const rig=new VehicleRig();scene.add(rig.root);
   const chase=new ChaseCamera();chase.update(camera,rig.root,0);
   const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,0.8,0);orbit.enableDamping=true;orbit.enabled=false;
+  const physics=new VehiclePhysics(); const input=new KeyboardInput();
   let loaded=false;
   window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){orbit.enabled=!orbit.enabled;if(orbit.enabled){orbit.target.copy(rig.root.position);orbit.update();}}});
   new GLTFLoader().load(import.meta.env.BASE_URL+'models/nissan-240sx.glb',({scene:model})=>{
-    try{bindVehicle(model,rig);rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});loaded=true;status.textContent='CRIMED SLIDE / C: camera / T: wheel rig test';}
+    try{bindVehicle(model,rig);rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});loaded=true;status.textContent='CRIMED SLIDE / WASD / Space / R / C / T';}
     catch(e){status.textContent='Rig binding failed: '+String(e);}
   },undefined,()=>{status.textContent='Vehicle load failed';});
   let test=false;window.addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat)test=!test;});
@@ -35,8 +39,12 @@ function boot(){
   const clock=new FixedClock();let last=performance.now(),time=0;
   renderer.setAnimationLoop(now=>{
     const dt=Math.max(0,Math.min((now-last)/1000,0.1));last=now;
-    clock.advance(dt,step=>{if(test)time+=step;});
-    if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:0,test?time*2:0);
+    if(input.consumeReset()){physics.reset();time=0;}
+    const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded)physics.step(step,input.read(),sampleAsphalt(Math.abs(physics.state.x)<=50&&Math.abs(physics.state.z)<=80?0.8:0),Math.abs(physics.state.x)<=50&&Math.abs(physics.state.z)<=80?1:0.55);});
+    const p=physics.interpolate(alpha);
+    rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;
+    if(loaded)status.textContent='CRIMED SLIDE / '+Math.round(Math.hypot(p.vx,p.vz)*3.6)+' km/h / WASD · Space · R · C · T';
+    if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:physics.steeringFor(id),test?time*2:physics.wheels[id].angle);
     if(orbit.enabled)orbit.update();else chase.update(camera,rig.root,dt);
     renderer.render(scene,camera);
   });
