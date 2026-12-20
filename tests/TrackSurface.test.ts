@@ -1,4 +1,12 @@
-import {it,expect} from 'vitest';
-import {sampleTrack} from '../src/world/TrackSurface';
-it('is deterministic and bounded',()=>{for(let x=-50;x<=50;x+=3)for(let z=-80;z<=80;z+=3){const s=sampleTrack(x,z);expect(s).toEqual(sampleTrack(x,z));expect(s.wetness).toBeGreaterThanOrEqual(.35);expect(s.friction).toBeGreaterThan(0);expect(s.waterDepth).toBeGreaterThanOrEqual(0);}});
-it('uses distinct off-track grip',()=>{expect(sampleTrack(51,0).friction).toBe(.42);expect(sampleTrack(0,0).friction).toBeGreaterThan(.42);});
+import {expect,test} from 'vitest';
+import {sampleTrack,TRACK_WIDTH,TRACK_LENGTH} from '../src/world/TrackSurface';
+test('dry asphalt is deterministic and has no standing water',()=>{
+ for(const x of [-50,0,50])for(const z of [-80,0,80]){
+ const s=sampleTrack(x,z);expect(s).toEqual(sampleTrack(x,z));expect(s.wetness).toBe(0);expect(s.waterDepth).toBe(0);expect(s.friction).toBeCloseTo(.95);expect(s.roughness).toBeCloseTo(.85);
+ }
+});
+test('dry off-track surface has lower grip',()=>{
+ for(const [x,z] of [[TRACK_WIDTH/2+.01,0],[0,TRACK_LENGTH/2+.01],[-TRACK_WIDTH/2-.01,0]]){
+ const s=sampleTrack(x,z);expect(s.friction).toBe(.55);expect(s.friction).toBeLessThan(sampleTrack(0,0).friction);expect(s.wetness).toBe(0);expect(s.waterDepth).toBe(0);
+ }
+});
