@@ -19,6 +19,7 @@ import { DrivingHud } from './ui/DrivingHud';
 import { CockpitCamera } from './rendering/CockpitCamera';
 import './style.css';
 import { VehicleTexturePool } from './vehicle/VehicleTexturePool';
+import { alignParkedVehicle } from './vehicle/AlignParkedVehicle';
 import { VehicleLod } from './vehicle/VehicleLod';
 import { optimizeBody, setEconomyMaterials } from './vehicle/OptimizeBody';
 import { registerCache } from './core/AssetCache';
@@ -65,16 +66,11 @@ function boot(){
  const assets=[{file:'nissan_180sx.glb',length:4.52},{file:'nissan_s15_drift.glb',length:4.45},{file:'porsche_911_rauh-welt.glb',length:4.3}];
  const parkedAssets=await Promise.allSettled(assets.slice(0,Math.min(3,carCount-1)).map(async a=>{
  const {scene:car}=await loader().loadAsync(import.meta.env.BASE_URL+'models/'+a.file+'?v='+__CAR_VERSION__);
- const holder=new T.Group();holder.add(car);holder.updateMatrixWorld(true);
- let box=new T.Box3().setFromObject(holder);const size=box.getSize(new T.Vector3());
- if(size.x>size.z)car.rotation.y=Math.PI/2;
- holder.updateMatrixWorld(true);box=new T.Box3().setFromObject(holder);
- const length=box.getSize(new T.Vector3()).z;if(!Number.isFinite(length)||length<=0)throw new Error('Invalid vehicle bounds '+a.file);
- car.scale.multiplyScalar(a.length/length);holder.updateMatrixWorld(true);box=new T.Box3().setFromObject(holder);
- const center=box.getCenter(new T.Vector3());car.position.add(new T.Vector3(-center.x,-box.min.y,-center.z));return holder;
+ return alignParkedVehicle(car,a.length);
  }));
  const available=parkedAssets.flatMap(a=>a.status==='fulfilled'?[a.value]:[]);
  for(const a of parkedAssets)if(a.status==='rejected')console.warn('Parked vehicle unavailable',a.reason);
+ if(available.length<Math.min(3,carCount-1))console.warn('Benchmark fleet incomplete',available.length);
  for(let i=1;i<carCount;i++){if(!available.length)break;const parked=available[(i-1)%available.length].clone(true);parked.position.set(((i-1)%5-2)*3.5,0,-12-Math.floor((i-1)/5)*7);scene.add(parked);}
  }if(!originalModel)await textures.share(model);bindVehicle(model,rig);if(!originalModel)optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();if(!originalModel&&import.meta.env.PROD)lod.prepare(async level=>{
  const url=modelUrl.replace('-optimized.glb','-optimized-lod'+level+'.glb');
@@ -91,7 +87,7 @@ function boot(){
     const elapsed=Math.max(0,(now-last)/1000);const dt=Math.min(elapsed,.1);last=now;
     if(loaded&&elapsed>0&&elapsed<1){frameTimes[frameIndex]=elapsed*1000;frameIndex=(frameIndex+1)%frameTimes.length;frameCount=Math.min(frameCount+1,frameTimes.length);}
     perfTime+=elapsed;frames++;uiTime+=elapsed;
-    if(!loaded){perfTime=0;frames=0;}else if(perfTime>=2){fps=frames/perfTime;if(frameCount){const sorted=Array.from(frameTimes.subarray(0,frameCount)).sort((a,b)=>a-b);p95=sorted[Math.ceil(frameCount*.95)-1];const tail=sorted.slice(-Math.max(1,Math.ceil(frameCount*.01)));low=1000/(tail.reduce((a,b)=>a+b,0)/tail.length);}const next=adaptive.update(fps,p95);if(next!==quality){quality=next;renderer.setPixelRatio(quality);}perfTime=0;frames=0;}
+    if(!loaded){perfTime=0;frames=0;}else if(perfTime>=2){fps=frames/perfTime;if(frameCount){const sorted=Array.from(frameTimes.subarray(0,frameCount)).sort((a,b)=>a-b);p95=sorted[Math.ceil(frameCount*.95)-1];const tail=sorted.slice(-Math.max(1,Math.ceil(frameCount*.01)));low=1000/(tail.reduce((a,b)=>a+b,0)/tail.length);}const next=new URLSearchParams(location.search).get('fixedScale')==='1'?Math.min(devicePixelRatio,1):adaptive.update(fps,p95);if(next!==quality){quality=next;renderer.setPixelRatio(quality);}perfTime=0;frames=0;}
     if(input.consumeReset()){physics.reset();time=0;frameCount=0;frameIndex=0;}
     const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded)physics.step(step,input.read(),sampleTrack(physics.state.x,physics.state.z),1,sampleTrack);});
     const p=physics.interpolate(alpha);
