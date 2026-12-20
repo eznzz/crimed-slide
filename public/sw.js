@@ -11,7 +11,7 @@ self.addEventListener('activate',event=>{event.waitUntil((async()=>{
 self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url);
  if(req.method!=='GET'||url.origin!==scope.origin||!url.pathname.startsWith(scope.pathname)||req.headers.has('range'))return;
- const versionedModel=url.pathname===new URL(model).pathname&&url.searchParams.has('v');
+ const versionedModel=/\/models\/nissan-240sx(?:-optimized)?\.glb$/.test(url.pathname)&&url.searchParams.has('v');
  const immutable=versionedModel||/\/assets\/[^/]+-[\w-]+\.(js|css|png|webp|woff2)$/.test(url.pathname);
  if(req.mode==='navigate'||url.href===model){
   event.respondWith((async()=>{
