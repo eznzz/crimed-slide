@@ -25,8 +25,9 @@ import { registerCache } from './core/AssetCache';
 const cacheReady=registerCache();
 const requestedProfile=new URLSearchParams(location.search).get('quality');
 const textureProfile=requestedProfile==='low'||requestedProfile==='full'?requestedProfile:'eco';
-const useKtx2=import.meta.env.PROD&&new URLSearchParams(location.search).get('textures')==='ktx2';
-const modelUrl=import.meta.env.PROD?import.meta.env.BASE_URL+'models/nissan-240sx-optimized.glb?v='+__CAR_VERSION__:import.meta.env.BASE_URL+'models/nissan-240sx.glb';
+const originalModel=new URLSearchParams(location.search).get('model')!=='optimized';
+const useKtx2=!originalModel&&import.meta.env.PROD&&new URLSearchParams(location.search).get('textures')==='ktx2';
+const modelUrl=originalModel?import.meta.env.BASE_URL+'models/nissan-240sx.glb?v='+__CAR_VERSION__:import.meta.env.PROD?import.meta.env.BASE_URL+'models/nissan-240sx-optimized.glb?v='+__CAR_VERSION__:import.meta.env.BASE_URL+'models/nissan-240sx.glb';
 const variantUrl=(url:string)=>url.replace(/\.glb(?=\?|$)/,'-ktx2.glb');
 const app=document.querySelector<HTMLElement>('#app')!;
 const status=document.createElement('div');status.className='status';app.append(status);
@@ -38,7 +39,7 @@ function boot(){
   const basisManager=new T.LoadingManager();basisManager.setURLModifier(url=>/basis_transcoder\.(js|wasm)$/.test(url)?url+'?v='+T.REVISION:url);
   const ktx2=new KTX2Loader(basisManager).setTranscoderPath(import.meta.env.BASE_URL+'basis/').setWorkerLimit(2).detectSupport(renderer);
   const loader=()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);
-  const loadVehicle=async(url:string)=>{if(useKtx2){try{return await loader().loadAsync(variantUrl(url));}catch(e){console.warn('KTX2 unavailable, using WebP',e);}}if(import.meta.env.PROD&&textureProfile!=='full'){try{return await loader().loadAsync(url.replace(/\.glb(?=\?|$)/,'-'+textureProfile+'.glb'));}catch(e){console.warn('Texture profile unavailable, using FULL',e);}}return loader().loadAsync(url);};
+  const loadVehicle=async(url:string)=>{if(useKtx2){try{return await loader().loadAsync(variantUrl(url));}catch(e){console.warn('KTX2 unavailable, using WebP',e);}}if(!originalModel&&import.meta.env.PROD&&textureProfile!=='full'){try{return await loader().loadAsync(url.replace(/\.glb(?=\?|$)/,'-'+textureProfile+'.glb'));}catch(e){console.warn('Texture profile unavailable, using FULL',e);}}return loader().loadAsync(url);};
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.shadowMap.enabled=false;app.prepend(renderer.domElement);
   const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env).texture;env.dispose();pmrem.dispose();
   scene.add(new T.HemisphereLight(0xe4efff,0x51594b,1.5));
@@ -50,14 +51,14 @@ function boot(){
   const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,0.8,0);orbit.enableDamping=true;orbit.enabled=false;
   const physics=new VehiclePhysics(); const input=new KeyboardInput();
   const audio=new DrivingAudio();const hud=new DrivingHud(app);const cockpit=new CockpitCamera();
-  let mode=0,loaded=false,economy=textureProfile!=='full';const lod=new VehicleLod(rig.body);const textures=new VehicleTexturePool();
+  let mode=0,loaded=false,economy=!originalModel&&textureProfile!=='full';const lod=new VehicleLod(rig.body);const textures=new VehicleTexturePool();
   window.addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat){economy=!economy;setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;}});
   window.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat)audio.toggle();});
   window.addEventListener('pointerdown',()=>audio.unlock());
   window.addEventListener('keydown',()=>audio.unlock());
   window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=(mode+1)%3;orbit.enabled=mode===2;camera.fov=mode===1?75:55;camera.updateProjectionMatrix();if(orbit.enabled){orbit.target.copy(rig.root.position);orbit.update();}}});
   void cacheReady.then(()=>loadVehicle(modelUrl)).then(async ({scene:model})=>{
-    try{await textures.share(model);bindVehicle(model,rig);optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();if(import.meta.env.PROD)lod.prepare(async level=>{
+    try{if(!originalModel)await textures.share(model);bindVehicle(model,rig);if(!originalModel)optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();if(!originalModel&&import.meta.env.PROD)lod.prepare(async level=>{
  const url=modelUrl.replace('-optimized.glb','-optimized-lod'+level+'.glb');
  const {scene:body}=await loadVehicle(url);
  await textures.share(body);alignVehicleBody(body);optimizeBody(body);setEconomyMaterials(body,economy);return body;
@@ -82,7 +83,7 @@ function boot(){
     if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:physics.steeringFor(id),test?time*2:physics.wheels[id].angle);
     if(!economy)spray.update(dt,physics,loaded&&!test);
     if(orbit.enabled){camera.up.set(0,1,0);orbit.update();}else if(mode===1)cockpit.update(camera,rig.body);else {camera.up.set(0,1,0);chase.update(camera,rig.root,dt);}
-    if(loaded)lod.update(economy,mode,camera.position.distanceTo(rig.root.position));
+    if(loaded&&!originalModel)lod.update(economy,mode,camera.position.distanceTo(rig.root.position));
     
     renderer.render(scene,camera);
   });
