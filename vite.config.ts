@@ -1,5 +1,8 @@
 import {defineConfig} from 'vite';
 import {readFileSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-const file='public/models/nissan-240sx-optimized.glb';
-export default defineConfig({base:'./',define:{__CAR_VERSION__:JSON.stringify(existsSync(file)?[file,file.replace('.glb','-lod1.glb'),file.replace('.glb','-lod2.glb')].reduce((hash,path)=>existsSync(path)?hash.update(readFileSync(path)):hash,createHash('sha256')).digest('hex').slice(0,20):'dev')}});
+const base='public/models/nissan-240sx-optimized';
+const paths=['','-lod1','-lod2'].flatMap(s=>[base+s+'.glb',base+s+'-ktx2.glb']);
+const hash=createHash('sha256');
+for(const path of paths){hash.update(path);if(existsSync(path))hash.update(readFileSync(path));else hash.update('missing');}
+export default defineConfig({base:'./',define:{__CAR_VERSION__:JSON.stringify(hash.digest('hex').slice(0,20))}});
