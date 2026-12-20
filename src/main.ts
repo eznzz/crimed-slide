@@ -75,7 +75,7 @@ function boot(){
     const p=physics.interpolate(alpha);
     rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;
     rig.body.rotation.x=physics.suspension.pitch;rig.body.rotation.z=physics.suspension.roll;
-    if(loaded&&uiTime>=.1){hud.update(physics,mode,audio.muted);hud.performance(fps,renderer.info.render.calls,renderer.info.render.triangles,quality,economy,low,p95);audio.update(physics,input.read().throttle,sampleTrack(p.x,p.z),!test);uiTime=0;}
+    if(loaded&&uiTime>=.1){hud.update(physics,mode,audio.muted);hud.performance(fps,renderer.info.render.calls,renderer.info.render.triangles,quality,economy,low,p95,renderer.info.memory.textures,renderer.info.memory.geometries);audio.update(physics,input.read().throttle,sampleTrack(p.x,p.z),!test);uiTime=0;}
     if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:physics.steeringFor(id),test?time*2:physics.wheels[id].angle);
     if(!economy)spray.update(dt,physics,loaded&&!test);
     if(orbit.enabled){camera.up.set(0,1,0);orbit.update();}else if(mode===1)cockpit.update(camera,rig.body);else {camera.up.set(0,1,0);chase.update(camera,rig.root,dt);}
