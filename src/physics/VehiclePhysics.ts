@@ -5,6 +5,7 @@ import { Drivetrain } from './Drivetrain';
 import { steeringTarget, relaxSlip } from './Handling';
 import { tireForces } from './TireModel';
 export interface DriverInput {throttle:number;brake:number;steer:number;handbrake:number}
+const mounts=wheelMounts();
 const initial=()=>({x:0,z:0,yaw:0,vx:0,vz:0,yawRate:0});
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 export class VehiclePhysics {
@@ -25,7 +26,7 @@ export class VehiclePhysics {
   this.suspension.step(dt,this.ax,this.lateral);
   const torque=this.drivetrain.step(dt,input.throttle,this.wheels.RL.omega,this.wheels.RR.omega,input.handbrake);
   let forwardForce=0,rightForce=0,moment=0;
-  for(const m of wheelMounts()){
+  for(const m of mounts){
    const w=this.wheels[m.id],delta=m.steer?this.steer:0,cd=Math.cos(delta),sd=Math.sin(delta);
    const wu=u+q.yawRate*m.x,wv=v+q.yawRate*m.z;
    const longitudinal=wu*cd-wv*sd,lateral=wu*sd+wv*cd;

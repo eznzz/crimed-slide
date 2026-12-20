@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { wheelCalibration } from './WheelCalibration';
 import { VehicleRig } from './VehicleRig';
 import { vehicleSpec, type WheelId } from './VehicleSpec';
 
@@ -40,7 +41,7 @@ export function bindVehicle(model:T.Group, rig:VehicleRig) {
       const id:WheelId=axle===0?(right?'FR':'FL'):(right?'RR':'RL');
       const tireWorld=tire.geometry.clone().applyMatrix4(tire.matrixWorld);
       const side=splitSide(tireWorld,right); tireWorld.dispose();
-      const pivot=side.boundingBox!.getCenter(new T.Vector3()).multiplyScalar(scale).add(offset);
+      const pivot=wheelCalibration(id).center.multiplyScalar(scale).add(offset);
       side.dispose();
       for(const m of meshes) {
         const world=m.geometry.clone().applyMatrix4(m.matrixWorld);
@@ -57,6 +58,7 @@ export function bindVehicle(model:T.Group, rig:VehicleRig) {
   for(const p of pending) {
     const w=rig.wheels.get(p.id)!;
     w.steer.position.copy(p.pivot);
+    w.axis.copy(wheelCalibration(p.id).axis);
     (p.brake?w.steer:w.spin).add(p.mesh);
   }
 }
