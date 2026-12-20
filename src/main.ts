@@ -43,6 +43,7 @@ function boot(){
     const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded)physics.step(step,input.read(),sampleAsphalt(Math.abs(physics.state.x)<=50&&Math.abs(physics.state.z)<=80?0.8:0),Math.abs(physics.state.x)<=50&&Math.abs(physics.state.z)<=80?1:0.55);});
     const p=physics.interpolate(alpha);
     rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;
+    rig.body.rotation.x=physics.suspension.pitch;rig.body.rotation.z=physics.suspension.roll;
     if(loaded)status.textContent='CRIMED SLIDE / '+Math.round(Math.hypot(p.vx,p.vz)*3.6)+' km/h / '+Math.round(physics.drivetrain.rpm)+' rpm / G'+physics.drivetrain.gear+' / slip '+(Math.atan2(-Math.cos(p.yaw)*p.vx+Math.sin(p.yaw)*p.vz,Math.max(0.1,Math.abs(-Math.sin(p.yaw)*p.vx-Math.cos(p.yaw)*p.vz)))*180/Math.PI).toFixed(1)+'° / WASD · Space · R · C · T';
     if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:physics.steeringFor(id),test?time*2:physics.wheels[id].angle);
     if(orbit.enabled)orbit.update();else chase.update(camera,rig.root,dt);
