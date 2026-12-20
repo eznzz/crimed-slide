@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { FixedClock } from './core/GameLoop';
 import { VehicleRig } from './vehicle/VehicleRig';
-import { bindVehicle } from './vehicle/BindVehicle';
+import { bindVehicle, alignVehicleBody } from './vehicle/BindVehicle';
 import { ChaseCamera } from './rendering/ChaseCamera';
 import { createTestTrack } from './world/TestTrack';
 import { VehiclePhysics } from './physics/VehiclePhysics';
@@ -46,7 +46,11 @@ function boot(){
   window.addEventListener('keydown',()=>audio.unlock());
   window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=(mode+1)%3;orbit.enabled=mode===2;camera.fov=mode===1?75:55;camera.updateProjectionMatrix();if(orbit.enabled){orbit.target.copy(rig.root.position);orbit.update();}}});
   void cacheReady.then(()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(modelUrl,({scene:model})=>{
-    try{bindVehicle(model,rig);optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();void lod.prepare().catch(e=>console.warn('LOD unavailable',e));}
+    try{bindVehicle(model,rig);optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();if(import.meta.env.PROD)void lod.prepare(async level=>{
+ const url=modelUrl.replace('-optimized.glb','-optimized-lod'+level+'.glb');
+ const {scene:body}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
+ alignVehicleBody(body);optimizeBody(body);setEconomyMaterials(body,economy);return body;
+ }).catch(e=>console.warn('Offline LOD unavailable',e));}
     catch(e){status.textContent='Rig binding failed: '+String(e);}
   },undefined,()=>{status.textContent='Vehicle load failed';}));
   let test=false;window.addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat)test=!test;});

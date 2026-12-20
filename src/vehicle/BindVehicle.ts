@@ -29,6 +29,9 @@ export function splitSide(source: T.BufferGeometry, right: boolean): T.BufferGeo
   const compact=mergeVertices(out,1e-6);out.dispose();g.dispose();
   compact.computeBoundingBox();compact.computeBoundingSphere();return compact;
 }
+export function alignVehicleBody(model:T.Group){
+ model.scale.multiplyScalar(scale);model.position.multiplyScalar(scale).add(offset);
+}
 export function bindVehicle(model:T.Group, rig:VehicleRig) {
   model.updateMatrixWorld(true);
   const groups=manifest.protectedNodes.map(n=>model.getObjectByName(n));
@@ -55,7 +58,7 @@ export function bindVehicle(model:T.Group, rig:VehicleRig) {
   for(const g of groups){g!.traverse(o=>{if(o instanceof T.Mesh)retired.add(o.geometry);});g!.removeFromParent();}
   model.traverse(o=>{if(o instanceof T.Mesh)retired.delete(o.geometry);});
   for(const g of retired)g.dispose();
-  model.scale.multiplyScalar(scale); model.position.multiplyScalar(scale).add(offset);
+  alignVehicleBody(model);
   rig.body.add(model);
   for(const p of pending) {
     const w=rig.wheels.get(p.id)!;
