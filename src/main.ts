@@ -16,6 +16,7 @@ import { DrivingAudio } from './audio/DrivingAudio';
 import { DrivingHud } from './ui/DrivingHud';
 import { CockpitCamera } from './rendering/CockpitCamera';
 import './style.css';
+import { VehicleLod } from './vehicle/VehicleLod';
 import { optimizeBody, setEconomyMaterials } from './vehicle/OptimizeBody';
 import { registerCache } from './core/AssetCache';
 void registerCache();
@@ -38,14 +39,14 @@ function boot(){
   const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,0.8,0);orbit.enableDamping=true;orbit.enabled=false;
   const physics=new VehiclePhysics(); const input=new KeyboardInput();
   const audio=new DrivingAudio();const hud=new DrivingHud(app);const cockpit=new CockpitCamera();
-  let mode=0,loaded=false,economy=true;
+  let mode=0,loaded=false,economy=true;const lod=new VehicleLod(rig.body);
   window.addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat){economy=!economy;setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;}});
   window.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat)audio.toggle();});
   window.addEventListener('pointerdown',()=>audio.unlock());
   window.addEventListener('keydown',()=>audio.unlock());
   window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=(mode+1)%3;orbit.enabled=mode===2;camera.fov=mode===1?75:55;camera.updateProjectionMatrix();if(orbit.enabled){orbit.target.copy(rig.root.position);orbit.update();}}});
   new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(modelUrl,({scene:model})=>{
-    try{bindVehicle(model,rig);optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();}
+    try{bindVehicle(model,rig);optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();void lod.prepare().catch(e=>console.warn('LOD unavailable',e));}
     catch(e){status.textContent='Rig binding failed: '+String(e);}
   },undefined,()=>{status.textContent='Vehicle load failed';});
   let test=false;window.addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat)test=!test;});
@@ -66,6 +67,7 @@ function boot(){
     if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:physics.steeringFor(id),test?time*2:physics.wheels[id].angle);
     if(!economy)spray.update(dt,physics,loaded&&!test);
     if(orbit.enabled)orbit.update();else if(mode===1)cockpit.update(camera,rig.body);else {camera.up.set(0,1,0);chase.update(camera,rig.root,dt);}
+    if(loaded)lod.update(economy,mode,camera.position.distanceTo(rig.root.position));
     renderer.render(scene,camera);
   });
 }
