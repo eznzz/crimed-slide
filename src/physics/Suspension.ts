@@ -1,7 +1,7 @@
 import {defaults,type Setup} from '../vehicle/Setup';
 import {vehicleSpec as s,wheelMounts,type WheelId,type WheelMount} from '../vehicle/VehicleSpec';
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
-export const springRate=35200, damperRate=3570;
+export const springRate=85000, damperRate=11000;
 
 export class Suspension {
  constructor(private setup:Setup=defaults()){}
