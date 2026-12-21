@@ -1,0 +1,2 @@
+# Audio v8 experimental
+Opt in with ?audioEngine=v8. Original v7.2 remains default. Independent synthesis of combustion, resonant exhaust, intake turbulence, mechanical noise and turbo spool; nine profiles preserve existing engine configuration. Additional tire slip, road texture, transmission tone, throttle-lift turbo burst and tunnel delay. No external audio copied. Parameters are provisional, not measured recordings. Listening and performance validation pending.

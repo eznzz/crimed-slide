@@ -1,0 +1,25 @@
+// Original layered combustion, intake, mechanical and exhaust synthesis.
+const profiles={
+ '240sx':[6,1,1,1,0.8], '180sx':[4,1.15,.85,1,.9],s15:[6,.9,1.15,1,.85],
+ ae86:[4,1.35,.8,0,.65],rx7:[4,1.5,1.1,1,.4],r34:[6,.85,1.2,1,.8],
+ lc500:[8,.7,1.4,0,.7],'911':[6,1.15,.9,0,1.1],gt3rs:[6,1.5,.85,0,1.3]
+};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+class Mode{constructor(hz,decay){const r=Math.exp(-1/(sampleRate*decay));this.a=2*r*Math.cos(2*Math.PI*hz/sampleRate);this.b=r*r;this.y=0;this.z=0;}step(x){const v=x+this.a*this.y-this.b*this.z;this.z=this.y;this.y=v;return v;}}
+class Motor8 extends AudioWorkletProcessor{
+ static get parameterDescriptors(){return [{name:'rpm',defaultValue:900,minValue:0,maxValue:10000},{name:'load',defaultValue:0,minValue:0,maxValue:1},{name:'cut',defaultValue:0,minValue:0,maxValue:1}];}
+ constructor(o){super();const id=o.processorOptions?.id||'240sx';this.p=profiles[id]||profiles['240sx'];this.rotary=id==='rx7';this.flat=id==='911'||id==='gt3rs';this.phase=0;this.crank=0;this.rpm=900;this.load=0;this.boost=0;this.seed=123456;this.air=0;this.slow=0;this.dc=0;this.turboPhase=0;this.port=0;this.pulse=0;this.intake=0;this.pipe=[new Mode(72/this.p[2],.025),new Mode(145/this.p[2],.014),new Mode(285/this.p[2],.008)];this.inlet=new Mode(420*this.p[1],.004);this.delay=new Float32Array(Math.max(1,Math.round(sampleRate*.009*this.p[2])));this.pos=0;}
+ process(_,out,p){const l=out[0][0],r=out[0][1]||l;if(!l)return true;const k=t=>1-Math.exp(-1/(sampleRate*t)),kr=k(.025),kl=k(.04),kb=k(.25),ka=k(.0005),ks=k(.005),kd=k(.025);const val=(a,i)=>a.length===1?a[0]:a[i];
+ for(let i=0;i<l.length;i++){this.rpm+=kr*(val(p.rpm,i)-this.rpm);const cut=val(p.cut,i);this.load+=kl*(val(p.load,i)-this.load);this.boost+=kb*(this.p[3]*this.load*clamp((this.rpm-1700)/3500,0,1)-this.boost);
+ const hz=this.rpm*(this.rotary?2:this.p[0]/2)/60;this.phase+=hz/sampleRate;let hit=0;if(this.phase>=1){this.phase-=1;this.port++;hit=cut>.5&&this.port%3!==0?0:(.25+.75*this.load)*(1+.12*Math.sin(this.port*2.39));}
+ this.crank=(this.crank+this.rpm/60/sampleRate)%1;this.seed=(Math.imul(this.seed,1664525)+1013904223)|0;const noise=this.seed/2147483648;this.air+=ka*(noise-this.air);this.slow+=ks*(noise-this.slow);
+ this.pulse=this.pulse*.92+hit;this.intake=this.intake*.85+hit;
+ const combustion=(Math.sin(2*Math.PI*this.phase)+.35*Math.sin(4*Math.PI*this.phase+.5)+.17*Math.sin(6*Math.PI*this.phase))* (.12+.19*this.load)*(1-.8*cut);
+ const exhaust=this.pipe[0].step(hit)*.009+this.pipe[1].step(hit)*.012+this.pipe[2].step(hit)*.013;
+ const intake=this.inlet.step(hit)*.008+(this.air-this.slow)*(.04+.12*this.load);
+ const mechanical=(Math.sin(2*Math.PI*this.crank*2)+.4*Math.sin(2*Math.PI*this.crank*4))*.025*this.p[4]+(noise-this.air)*.014*this.p[4];
+ this.turboPhase=(this.turboPhase+(650+2600*this.boost)/sampleRate)%1;const turbo=Math.sin(2*Math.PI*this.turboPhase)*.045*this.boost+(this.air-this.slow)*.06*this.boost;
+ const raw=combustion+exhaust*.7+intake+mechanical+turbo+this.pulse*.045;this.dc+=kd*(raw-this.dc);const dry=raw-this.dc,echo=this.delay[this.pos];this.delay[this.pos]=dry;this.pos=(this.pos+1)%this.delay.length;const soft=x=>x/(1+Math.abs(x));l[i]=soft(dry+.12*echo);r[i]=soft(dry+(this.flat?-.10:.07)*echo);
+ }return true;}
+}
+registerProcessor('crimed-motor-v8',Motor8);

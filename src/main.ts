@@ -122,7 +122,7 @@ async function boot(){
     const p=physics.interpolate(alpha);
     rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;lastPhase='streaming';if(route)route.update(project(p.x,p.z).s);lastPhase='vehicle';if(road){rig.root.position.y=cgHeight+height(p.x,p.z);const c=Math.cos(p.yaw),n=Math.sin(p.yaw);rig.root.rotation.x=Math.atan2(height(p.x-n,p.z-c)-height(p.x+n,p.z+c),2);rig.root.rotation.z=Math.atan2(height(p.x+c,p.z-n)-height(p.x-c,p.z+n),2);}
     if(loaded){const ground=road?height:undefined;shadows.set(0,p.x,p.z,p.yaw,1.8,selected.length,ground);let i=20;for(const w of rig.wheels.values()){const q=w.steer.getWorldPosition(new T.Vector3());shadows.set(i++,q.x,q.z,p.yaw,.28,.65,ground);}}
-    lights.update(input.read().brake>0);if(loaded)audio.update(physics,input.read().throttle,(road?routeSurface:sampleTrack)(p.x,p.z),!test,mode);
+    lights.update(input.read().brake>0);if(loaded)audio.update(physics,input.read().throttle,(road?routeSurface:sampleTrack)(p.x,p.z),!test,mode,expressway&&expresswayProfile.tunnel(project(p.x,p.z).s));
     exhaust.update(dt);rig.body.rotation.x=physics.suspension.pitch;rig.body.rotation.z=physics.suspension.roll;
     if(loaded&&uiTime>=.1){hud.update(physics,mode,audio.muted);hud.performance(fps,renderer.info.render.calls,renderer.info.render.triangles,quality,economy,low,p95,renderer.info.memory.textures,renderer.info.memory.geometries);uiTime=0;}
     if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:physics.steeringFor(id),test?time*2:physics.wheels[id].angle);
