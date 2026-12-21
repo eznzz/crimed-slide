@@ -11,7 +11,7 @@ export function prepareTrafficWheels(root:T.Group,id:string=''){
  separateWheelIslands(root,true);
  root.updateMatrixWorld(true);
  const candidates:T.Object3D[]=[];
- root.traverse(o=>{if(isBrake(o)||(!wheelName.test(o.name)&&!known(o,id))||/steering|spare|arch|cover|well/i.test(o.name))return;let p=o.parent;while(p&&p!==root){if(wheelName.test(p.name))return;p=p.parent;}candidates.push(o);});
+ root.traverse(o=>{if(!(o instanceof T.Mesh)||isBrake(o)||(!wheelName.test(o.name)&&!known(o,id))||/steering|spare|arch|cover|well/i.test(o.name))return;let p=o.parent;while(p&&p!==root){if(p instanceof T.Mesh&&wheelName.test(p.name))return;p=p.parent;}candidates.push(o);});
  const bounds=new T.Box3().setFromObject(root),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
  {root.traverse(o=>{if(!(o instanceof T.Mesh)||isBrake(o)||o.children.length||candidates.includes(o)||candidates.some(p=>{let q=o.parent;while(q){if(q===p)return true;q=q.parent;}return false;}))return;const b=new T.Box3().setFromObject(o),s=b.getSize(new T.Vector3()),p=b.getCenter(new T.Vector3());if(s.y>=.25&&s.y<=size.y*.75&&s.z>=.25&&s.z<=size.z*.32&&s.x<=s.y*(id==='gto'?1.15:.85)&&s.z/s.y>(id==='gto'?.5:.65)&&s.z/s.y<(id==='gto'?1.8:1.5)&&Math.abs(p.x-center.x)>size.x*(id==='gto'?.22:.28)&&p.y<bounds.min.y+size.y*(id==='gto'?.48:.38)&&Math.abs(p.z-center.z)>size.z*.16)candidates.push(o);});}
  const clusters:{center:T.Vector3;radius:number;objects:T.Object3D[]}[]=[];
