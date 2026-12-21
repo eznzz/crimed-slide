@@ -64,6 +64,7 @@ async function boot(){
   loading(35,'BAKING REFLECTIONS');
   if(!mountain)for(const x of [-47,47])for(const z of [-48,48]){const pole=new T.Mesh(new T.CylinderGeometry(.12,.16,8,8),new T.MeshStandardMaterial({color:0x555963}));pole.position.set(x,4,z);scene.add(pole);const lamp=new T.Mesh(new T.BoxGeometry(1,.15,.45),new T.MeshBasicMaterial({color:0xffe6bc}));lamp.position.set(x,8,z);scene.add(lamp);const light=new T.PointLight(0xffe6bc,1800,75,2);light.position.set(x,7.8,z);scene.add(light);}
   if(legacyReflections){const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env).texture;scene.environmentIntensity=.22;env.dispose();pmrem.dispose();}
+  else if(mountain){const pmrem=new T.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(scene.background as T.Texture).texture;pmrem.dispose();scene.environmentIntensity=.55;}
   else {scene.environment=createNightReflection(renderer,scene).texture;scene.environmentIntensity=.55;}
   const spray=new WaterSpray();scene.add(spray.points);
   const rig=new VehicleRig();scene.add(rig.root);const lights=new VehicleLights(rig.body);
