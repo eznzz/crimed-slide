@@ -40,8 +40,10 @@ for(const name of names){
   if(targeted)await doc.transform(normals());
   await doc.transform(textureCompress({encoder:sharp,resize:[size,size],targetFormat:'webp'}));
   const target='public/models/'+name+'-npc-lod'+level+'.glb';
+  // Preserve calibration inputs for offline wheel audit.
+  const wheelCandidates=doc.getRoot().listNodes().filter(n=>/wheel|tyre|tire|rim/i.test(n.getName())&&n.getMesh()).length;
   await io.write(target,doc);
-  const entry={name,level,budget,sourceNodes,nodes:doc.getRoot().listNodes().length,sourceTriangles:before,joinedTriangles,triangles:triangles(doc),budgetMet:triangles(doc)<=budget,sourceMaterials,mergedMaterials,materials:doc.getRoot().listMaterials().length,sourcePrimitives,beforeBatch,afterBatch:primitives(doc),bytes:(await stat(target)).size};
+  const entry={name,level,budget,sourceNodes,wheelCandidates,nodes:doc.getRoot().listNodes().length,sourceTriangles:before,joinedTriangles,triangles:triangles(doc),budgetMet:triangles(doc)<=budget,sourceMaterials,mergedMaterials,materials:doc.getRoot().listMaterials().length,sourcePrimitives,beforeBatch,afterBatch:primitives(doc),bytes:(await stat(target)).size};
   report.push(entry);console.log(JSON.stringify(entry));
  }
 }
