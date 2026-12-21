@@ -1,0 +1,2 @@
+# Mountain Pass v0.4
+Three deterministic cosine components (amplitude, longitudinal scale): (28,24), (13,15), (9,53) metres. Analytic slope and signed planar curvature. Bank bounded to 7.5% and driven by curvature. Mesh longitudinal step 1 m instead of 2 m. Width remains 7.2 m. Existing monotonic longitudinal coordinate prevents true reversing hairpins; width is the existing local tangent approximation. Tests cover derivatives, curvature, bank and chunk continuity. Visual and driving validation pending.
