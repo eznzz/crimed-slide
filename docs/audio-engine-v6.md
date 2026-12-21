@@ -1,2 +1,4 @@
 # Audio Engine v6
 Default replacement: continuous six-cylinder firing phase RPM/20, independent body/exhaust/intake filters, randomized overlapping short PCM texture grains from Supra bank. No repeating WAV sources in engine path. Existing event audio and exhaust callback retained. Original engine bank module remains unused for rollback/reference. Independent implementation inspired by the supplied architecture audit, not original code. Provisional mix and anchors; listening and performance validation pending.
+
+V6.1: Honda K20A default, four-cylinder firing RPM/30, seven provisional PCM regions from four original WAVs. Increased recorded texture contribution and retained more low-frequency content. Anchor RPM estimates from periodicity and assumed harmonic order, not measured engine telemetry. Vehicle physics and limiter unchanged.
