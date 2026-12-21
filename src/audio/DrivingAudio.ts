@@ -6,7 +6,7 @@ import {selectCar,type CarProfile} from '../vehicle/CarCatalog';
 type Band={filter:BiquadFilterNode;gain:GainNode};
 export class DrivingAudio{
  constructor(private profile:CarProfile=selectCar(null)){}
- muted=false;private ctx?:AudioContext;private master?:GainNode;private motor?:AudioWorkletNode;private fallback?:OscillatorNode;private motorGain?:GainNode;private fallbackGain?:GainNode;private motorFilter?:BiquadFilterNode;private roll?:Band;private tire?:Band;private roadHigh?:Band;private gearWhine?:OscillatorNode;private gearGain?:GainNode;private tunnelGain?:GainNode;private previousLoad=0;private lastShift=0;private lastGear=0;private readonly v8=new URLSearchParams(location.search).get('audioEngine')==='v8';private wind?:Band;private noise?:AudioBuffer;private lastImpact=-1;private cut=false;private nextPop=0;onBackfire?:()=>void;
+ muted=false;private ctx?:AudioContext;private master?:GainNode;private motor?:AudioWorkletNode;private fallback?:OscillatorNode;private motorGain?:GainNode;private fallbackGain?:GainNode;private motorFilter?:BiquadFilterNode;private roll?:Band;private tire?:Band;private roadHigh?:Band;private gearWhine?:OscillatorNode;private gearGain?:GainNode;private tunnelGain?:GainNode;private previousLoad=0;private readonly v8=new URLSearchParams(location.search).get('audioEngine')==='v8';private wind?:Band;private noise?:AudioBuffer;private lastImpact=-1;private cut=false;private nextPop=0;onBackfire?:()=>void;
  unlock(){
  if(this.ctx){void this.ctx.resume().catch(()=>{});return;}
  try{
@@ -33,7 +33,7 @@ export class DrivingAudio{
  const gain=(g:GainNode|undefined,v:number)=>param(g?.gain,active?v:0,.065);
  param((this.motor?.parameters as unknown as Map<string,AudioParam>|undefined)?.get('rpm'),rpm,.035);param((this.motor?.parameters as unknown as ReadonlyMap<string,AudioParam>|undefined)?.get('load'),load);param((this.motor?.parameters as unknown as ReadonlyMap<string,AudioParam>|undefined)?.get('cut'),this.cut?1:0,.008);
  param(this.fallback?.frequency,rpm*this.profile.cylinders/120,.035);param(this.motorFilter?.frequency,mode===0?4200:6500);gain(this.motorGain,(.25+.35*load)*(this.cut&&!this.motor? .75:1));
- if(this.v8){const slip=Math.max(...Object.values(p.wheels).map(w=>Math.abs(w.slipRatio)+Math.abs(w.slipAngle)));gain(this.tire?.gain,unit(slip*.8)*unit(speed/8)*.16);gain(this.roadHigh?.gain,unit(speed/35)*(.06+.08*_surface.roughness));param(this.tire?.filter.frequency,1000+unit(slip)*1600);param(this.gearWhine?.frequency,Math.max(40,rpm*.18));gain(this.gearGain,unit(speed/25)*(.008+.012*load));param(this.tunnelGain?.gain,tunnel?.34:0,.35);if(active&&this.previousLoad>.65&&load<.2&&rpm>2800&&['240sx','180sx','s15','rx7','r34'].includes(this.profile.id))this.burst(.19,1900,.14,.7);this.previousLoad=load;}
+ if(this.v8){const slip=Math.max(...Object.values(p.wheels).map(w=>Math.abs(w.slip)+Math.abs(w.slipAngle)));gain(this.tire?.gain,unit(slip*.8)*unit(speed/8)*.16);gain(this.roadHigh?.gain,unit(speed/35)*(.06+.08*_surface.roughness));param(this.tire?.filter.frequency,1000+unit(slip)*1600);param(this.gearWhine?.frequency,Math.max(40,rpm*.18));gain(this.gearGain,unit(speed/25)*(.008+.012*load));param(this.tunnelGain?.gain,tunnel?.34:0,.35);if(active&&this.previousLoad>.65&&load<.2&&rpm>2800&&['240sx','180sx','s15','rx7','r34'].includes(this.profile.id))this.burst(.19,1900,.14,.7);this.previousLoad=load;}
  gain(this.roll?.gain,unit(speed/30)*.22);gain(this.wind?.gain,.035+unit(speed/40)*.12);
  }
 }
