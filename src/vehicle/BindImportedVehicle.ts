@@ -16,7 +16,8 @@ function parts(mesh:T.Mesh,mid:number){
  g.dispose();return result;
 }
 export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile){
- const holder=alignParkedVehicle(model,car.length);holder.updateMatrixWorld(true);
+ const holder=alignParkedVehicle(model,car.length);if(car.id==='r35')holder.rotation.y=Math.PI;
+ holder.updateMatrixWorld(true);
  const candidates:{mesh:T.Mesh;tire:boolean;rim:boolean;brake:boolean}[]=[];
  holder.traverse(o=>{if(!(o instanceof T.Mesh))return;const mat=Array.isArray(o.material)?o.material[0]:o.material;const n=o.name.toLowerCase(),m=mat.name.toLowerCase();
  const rules:Partial<Record<CarProfile['id'],[RegExp,RegExp,RegExp]>>={r35:[/^auto_[23]$/,/^barrel$|^face1$|^cap[12]$|^lug_nuts$|^material_29$|^material_30$|^rotor_face1$|^wheel_bl$/,/^caliper_[12]$/],ae86:[/thick_tire/,/changea_rim|change_brake/,/caliper|sk_brake/],rx7:[/^ext_tyres$/,/^vs_rim_|^ext_ap_disc_/,/^ext_ap_caliper$/],lc500:[/^generic_tyre3$/,/^generic_tread2$|^wheel_bl$|^rotor_face$|^ln_1$/,/^caliper_[12]$/],r34:[/^ext_tyre$/,/^ext_thread$|^tc-iii$|^ext_wheel_lip_chrome$|^tciiicenter|^tciiinm|^rotor$/,/^endless_calpers$|^endless_logo$/],gt3rs:[/^ext_tyre$/,/^ext_rim_|^rim_chrome$|^ext_disc$|^wheel_paint_red_/ ,/^ext_wheel_brake_caliper$/]};const rule=rules[car.id];
@@ -35,7 +36,7 @@ export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile)
  const rearEngine=car.id==='911'||car.id==='gt3rs';const fraction=rearEngine?.39:car.id==='rx7'?.50:(car.id==='r34'||car.id==='r35')?.57:.54,cg=front+(rear-front)*(1-fraction),cgHeight=rearEngine?.48:.52;
  if(rear-front<1.8||rear-front>3.2)throw new Error('Invalid wheelbase');
  for(const c of candidates)c.mesh.removeFromParent();
- holder.position.y=-cgHeight;holder.position.z=-cg;rig.body.add(holder);rig.root.position.y=cgHeight;
+ holder.position.y-=cgHeight;holder.position.z-=cg;rig.body.add(holder);rig.root.position.y=cgHeight;
  const mounts:WheelMount[]=ids.map(id=>{const p=centers.get(id)!.clone();p.y-=cgHeight;p.z-=cg;const w=rig.wheels.get(id)!;w.steer.position.copy(p);w.axis.copy(axes.get(id)!);return {id,x:p.x,y:p.y,z:p.z,steer:id.startsWith('F'),driven:car.id==='r35'||car.id==='r34'||id.startsWith('R')};});
  for(const part of pending){const p=centers.get(part.id)!;part.g.translate(-p.x,-p.y,-p.z);part.g.computeBoundingSphere();const w=rig.wheels.get(part.id)!;(part.brake?w.steer:w.spin).add(new T.Mesh(part.g,part.material));}
  return {mounts,radii,cgHeight,mass:({ae86:970,rx7:1300,lc500:1935,r35:1750,r34:1560,gt3rs:1450,911:1320,s15:1240} as Record<string,number>)[car.id]??1220,frontWeightFraction:fraction};

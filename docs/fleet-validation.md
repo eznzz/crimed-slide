@@ -1,0 +1,2 @@
+# Fleet geometry validation
+CI reads the six original GLBs with NodeIO, reconstructs world-space position meshes, and exercises the production imported-vehicle binder. Tests verify four wheel assemblies, radii, normalized axes, left/right placement and driven-wheel count. This is geometry-only validation, not a rendered GLTFLoader or texture test. R35 front fascia is at the low source Y end, which becomes positive Z after the source root rotation; rotate the aligned holder by 180 degrees to face negative Z.
