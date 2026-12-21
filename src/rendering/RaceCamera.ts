@@ -1,36 +1,42 @@
 import * as T from 'three';
 export const CAMERA_PRESETS=[
  {height:.04,distance:-2.55,lookY:.10,lookZ:-18,fov:78},
- {height:2.4,distance:6.8,lookY:.5,lookZ:-2.5,fov:55},
- {height:1.35,distance:6.8,lookY:.5,lookZ:-2.5,fov:55},
- {height:1.8,distance:6.8,lookY:.5,lookZ:-2.5,fov:55}
+ {height:2.65,distance:7.1,lookY:.55,lookZ:-3.2,fov:62},
+ {height:1.45,distance:4.9,lookY:.4,lookZ:-2.8,fov:65},
+ {height:1.85,distance:6.2,lookY:.45,lookZ:-3.4,fov:65},
+ {height:.65,distance:-1.35,lookY:.55,lookZ:-20,fov:75}
 ] as const;
 export class RaceCamera{
- private desired=new T.Vector3();private target=new T.Vector3();private look=new T.Vector3();private velocity=new T.Vector3();private q=new T.Quaternion();private initialized=false;private offset=0;
+ private desired=new T.Vector3();private target=new T.Vector3();private look=new T.Vector3();private velocity=new T.Vector3();private q=new T.Quaternion();private initialized=false;private offset=0;private speed=0;private acceleration=0;private kick=0;private ground?:(x:number,z:number)=>number;private length=4.6;
+ setGround(fn?:(x:number,z:number)=>number){this.ground=fn;}
+ setLength(length:number){this.length=length;}
+ impact(speed:number){this.kick=Math.min(.35,this.kick+speed*.018);}
  private anchor=new T.Vector3();private ray=new T.Raycaster();private direction=new T.Vector3();private obstacles:T.Object3D[]=[];
  setObstacles(objects:T.Object3D[]){this.obstacles=objects;}
- reset(){this.initialized=false;this.offset=0;}
+ reset(){this.initialized=false;this.offset=0;this.speed=0;this.acceleration=0;this.kick=0;}
  update(camera:T.PerspectiveCamera,root:T.Object3D,mode:number,dt:number,vx:number,vz:number){
  const p=CAMERA_PRESETS[mode]??CAMERA_PRESETS[1],speed=Math.hypot(vx,vz);
  root.updateWorldMatrix(true,false);root.getWorldQuaternion(this.q);
  this.velocity.set(vx,0,vz).applyQuaternion(this.q.invert());
- const dynamic=mode===3;
- const lateral=dynamic&&speed>2?T.MathUtils.clamp(this.velocity.x/Math.max(speed,1)*1.1,-.9,.9):0;
+ const dynamic=mode===3,chase=mode>=1&&mode<=3;
+ const safeDt=Math.max(.001,Math.min(.1,dt));const accel=this.initialized?T.MathUtils.clamp((speed-this.speed)/safeDt,-12,12):0;this.speed=speed;this.acceleration=T.MathUtils.lerp(this.acceleration,accel,1-Math.exp(-4*safeDt));this.kick*=Math.exp(-9*safeDt);
+ const lateral=chase&&speed>2?T.MathUtils.clamp(this.velocity.x/Math.max(speed,1)*(dynamic?2.8:1.15),-2.1,2.1):0;
  const a=this.initialized?1-Math.exp(-5*Math.max(0,dt)):1;
  this.offset=T.MathUtils.lerp(this.offset,lateral,a);
- this.desired.set(this.offset,p.height,p.distance+(dynamic?0:0));root.localToWorld(this.desired);
- this.look.set(dynamic?-this.offset*.3:0,p.lookY,p.lookZ);root.localToWorld(this.look);
+ const distance=chase?p.distance+Math.min(1.4,speed*.035)+this.acceleration*.055:p.distance*this.length/4.6;
+ this.desired.set(this.offset,p.height+this.kick,distance);root.localToWorld(this.desired);
+ this.look.set(chase?-this.offset*.45:0,p.lookY,p.lookZ);root.localToWorld(this.look);
  // Follow fixed local poses exactly; only dynamic mode uses positional damping.
- const follow=dynamic?a:1;
+ const follow=chase?(this.initialized?1-Math.exp(-9*safeDt):1):1;
  camera.position.lerp(this.desired,follow);this.target.lerp(this.look,follow);
- if(mode!==0&&this.obstacles.length){
+ if(chase&&this.obstacles.length){
  root.getWorldPosition(this.anchor);this.anchor.y+=.45;
  this.direction.subVectors(camera.position,this.anchor);const distance=this.direction.length();
  if(distance>.3){this.ray.set(this.anchor,this.direction.normalize());this.ray.near=.15;this.ray.far=distance;
  const hit=this.ray.intersectObjects(this.obstacles,false)[0];if(hit)camera.position.copy(this.anchor).addScaledVector(this.direction,Math.max(.15,hit.distance-.25));}
  }
- camera.position.y=Math.max(.22,camera.position.y);camera.up.set(0,1,0);camera.lookAt(this.target);
- const fov=p.fov+(dynamic?0:0);
+ camera.position.y=Math.max((this.ground?.(camera.position.x,camera.position.z)??0)+.22,camera.position.y);camera.up.set(0,1,0);camera.lookAt(this.target);
+ const fov=p.fov+(chase?Math.min(12,speed*.27):Math.min(5,speed*.12));
  const next=T.MathUtils.lerp(camera.fov,fov,this.initialized?a:1);
  if(Math.abs(camera.fov-next)>.01){camera.fov=next;camera.updateProjectionMatrix();}
  this.initialized=true;

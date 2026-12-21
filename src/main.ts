@@ -72,10 +72,10 @@ async function boot(){
   else {scene.environment=createNightReflection(renderer,scene).texture;scene.environmentIntensity=.55;}
   const spray=new WaterSpray();scene.add(spray.points);
   let cgHeight:number=vehicleSpec.cgHeight;const rig=new VehicleRig();scene.add(rig.root);const lights=new VehicleLights(rig.body);
-  const shadows=new ContactShadows(20);scene.add(shadows.mesh);shadows.mesh.visible=new URLSearchParams(location.search).get('contactShadows')!=='0';
+  const shadows=new ContactShadows(100);scene.add(shadows.mesh);shadows.mesh.visible=new URLSearchParams(location.search).get('contactShadows')!=='0';
   const requestedCars=Number(new URLSearchParams(location.search).get('cars')??'4');
   const carCount=mountain?1:Number.isFinite(requestedCars)?Math.max(1,Math.min(20,Math.floor(requestedCars))):4;
-  const chase=new RaceCamera();const cameraObstacles:T.Object3D[]=[];track.traverse(o=>{if(o.name==='arena-concrete'||o.name==='arena-metal')cameraObstacles.push(o);});track.updateMatrixWorld(true);chase.setObstacles(cameraObstacles);chase.update(camera,rig.root,1,0,0,0);
+  const chase=new RaceCamera();chase.setLength(selected.length);chase.setGround(mountain?height:undefined);const cameraObstacles:T.Object3D[]=[];track.traverse(o=>{if(o.name==='arena-concrete'||o.name==='arena-metal')cameraObstacles.push(o);});track.updateMatrixWorld(true);chase.setObstacles(cameraObstacles);chase.update(camera,rig.root,1,0,0,0);
   const physics=new VehiclePhysics(); const input=new KeyboardInput();setupPanel(app,selected.id,physics.setup);
   const silent=new URLSearchParams(location.search).get('audio')==='off';const audio=new DrivingAudio(selected);const exhaust=new ExhaustFlame(rig.body);audio.onBackfire=()=>exhaust.fire();const hud=new DrivingHud(app);
   let mode=1,loaded=false,economy=!originalModel&&textureProfile!=='full';const lod=new VehicleLod(rig.body);const textures=new VehicleTexturePool();
@@ -83,7 +83,7 @@ async function boot(){
   window.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat)audio.toggle();});
   window.addEventListener('pointerdown',()=>{if(!silent)audio.unlock();});
   window.addEventListener('keydown',()=>{if(!silent)audio.unlock();});
-  window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=(mode+1)%4;chase.reset();}});
+  window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=(mode+1)%5;chase.reset();}});
   loading(45,'LOADING DRIVER VEHICLE');
   void cacheReady.then(()=>loadVehicle(modelUrl)).then(async ({scene:model})=>{
     try{loading(65,'PREPARING VEHICLE FLEET');if(carCount>1){
@@ -115,10 +115,10 @@ async function boot(){
     perfTime+=elapsed;frames++;uiTime+=elapsed;
     if(!loaded){perfTime=0;frames=0;}else if(perfTime>=2){fps=frames/perfTime;if(frameCount){const sorted=Array.from(frameTimes.subarray(0,frameCount)).sort((a,b)=>a-b);p95=sorted[Math.ceil(frameCount*.95)-1];const tail=sorted.slice(-Math.max(1,Math.ceil(frameCount*.01)));low=1000/(tail.reduce((a,b)=>a+b,0)/tail.length);}const next=new URLSearchParams(location.search).get('fixedScale')==='1'?Math.min(devicePixelRatio,1):adaptive.update(fps,p95);if(next!==quality){quality=next;renderer.setPixelRatio(quality);}perfTime=0;frames=0;}
     if(input.consumeReset()){chase.reset();physics.reset();time=0;frameCount=0;frameIndex=0;}
-    const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded){const sample=mountain?mountainSurface:sampleHandlingTrack;physics.step(step,input.read(),sample(physics.state.x,physics.state.z),1,sample,mountain?height:undefined);if(mountain){const q=physics.state,o=offset(q.x,q.z);if(Math.abs(o)>HALF_WIDTH-.4){q.x=roadX(-q.z)+Math.sign(o)*(HALF_WIDTH-.4)*Math.hypot(1,slope(-q.z));const n=new T.Vector2(1,slope(-q.z)).normalize(),v=q.vx*n.x+q.vz*n.y;if(v*o>0){q.vx-=1.2*v*n.x;q.vz-=1.2*v*n.y;audio.impact(Math.abs(v));}}}else audio.impact(physics.resolveArenaBoundary());}});
+    const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded){const sample=mountain?mountainSurface:sampleHandlingTrack;physics.step(step,input.read(),sample(physics.state.x,physics.state.z),1,sample,mountain?height:undefined);if(mountain){const q=physics.state,o=offset(q.x,q.z);if(Math.abs(o)>HALF_WIDTH-.4){q.x=roadX(-q.z)+Math.sign(o)*(HALF_WIDTH-.4)*Math.hypot(1,slope(-q.z));const n=new T.Vector2(1,slope(-q.z)).normalize(),v=q.vx*n.x+q.vz*n.y;if(v*o>0){q.vx-=1.2*v*n.x;q.vz-=1.2*v*n.y;audio.impact(Math.abs(v));chase.impact(Math.abs(v));}}}else{const hit=physics.resolveArenaBoundary();audio.impact(hit);chase.impact(hit);}}});
     const p=physics.interpolate(alpha);
     rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;lastPhase='streaming';route?.update(p.z);lastPhase='vehicle';if(mountain){rig.root.position.y=cgHeight+height(p.x,p.z);const c=Math.cos(p.yaw),n=Math.sin(p.yaw);rig.root.rotation.x=Math.atan2(height(p.x-n,p.z-c)-height(p.x+n,p.z+c),2);rig.root.rotation.z=Math.atan2(height(p.x+c,p.z-n)-height(p.x-c,p.z+n),2);}
-    if(mountain)shadows.mesh.visible=false;if(loaded&&!mountain)shadows.set(0,p.x,p.z,p.yaw,1.8,4.6);
+    if(loaded){const ground=mountain?height:undefined;shadows.set(0,p.x,p.z,p.yaw,1.8,selected.length,ground);let i=20;for(const w of rig.wheels.values()){const q=w.steer.getWorldPosition(new T.Vector3());shadows.set(i++,q.x,q.z,p.yaw,.28,.65,ground);}}
     lights.update(input.read().brake>0);if(loaded)audio.update(physics,input.read().throttle,sampleTrack(p.x,p.z),!test,mode);
     exhaust.update(dt);rig.body.rotation.x=physics.suspension.pitch;rig.body.rotation.z=physics.suspension.roll;
     if(loaded&&uiTime>=.1){hud.update(physics,mode,audio.muted);hud.performance(fps,renderer.info.render.calls,renderer.info.render.triangles,quality,economy,low,p95,renderer.info.memory.textures,renderer.info.memory.geometries);uiTime=0;}

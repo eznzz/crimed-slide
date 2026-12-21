@@ -1,0 +1,2 @@
+# Camera and shadows
+Five modes via C: bumper, chase far, chase near, action, hood. Independent Heat-inspired behavior: speed FOV, acceleration distance, lateral velocity offset, damped follow, impact kick, terrain floor and existing obstacle ray. Contact shadows use one instanced mesh, body and four wheel patches, slope-aligned on mountain. No shadow maps. Camera settings UI and visual verification pending.

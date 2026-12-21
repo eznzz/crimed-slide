@@ -13,7 +13,7 @@ export class DrivingHud{
   const q=p.state,c=Math.cos(q.yaw),n=Math.sin(q.yaw),speed=Math.hypot(q.vx,q.vz);
   const slip=speed<.5?0:Math.atan2(-c*q.vx+n*q.vz,Math.max(.1,Math.abs(-n*q.vx-c*q.vz)))*180/Math.PI;
   this.set('speed',Math.round(speed*3.6).toString().padStart(3,'0'));this.set('gear',String(p.drivetrain.gear));this.set('slip',slip.toFixed(0)+'°');
-  this.set('rpm',Math.round(p.drivetrain.rpm)+' RPM');this.set('camera',['BUMPER','REAR HIGH','REAR LOW','DYNAMIC'][mode]);this.set('audio',muted?'SOUND OFF':'SOUND ON');
+  this.set('rpm',Math.round(p.drivetrain.rpm)+' RPM');this.set('camera',['BUMPER','CHASE FAR','CHASE NEAR','ACTION','HOOD'][mode]);this.set('audio',muted?'SOUND OFF':'SOUND ON');
   const bar=this.root.querySelector<HTMLElement>('.rpm-fill')!;bar.style.width=Math.min(100,p.drivetrain.rpm/7600*100)+'%';bar.classList.toggle('red',p.drivetrain.rpm>6900);
  }
 }

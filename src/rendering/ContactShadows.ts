@@ -11,8 +11,8 @@ export class ContactShadows{
  this.mesh=new T.InstancedMesh(geometry,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false}),capacity);
  this.mesh.frustumCulled=false;this.mesh.count=0;this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
  }
- set(i:number,x:number,z:number,yaw:number,width:number,length:number){
+ set(i:number,x:number,z:number,yaw:number,width:number,length:number,heightAt?:(x:number,z:number)=>number){
  if(i<0||i>=this.mesh.instanceMatrix.count)return;
- const o=this.transform;o.position.set(x,.012,z);o.rotation.y=yaw;o.scale.set(width*1.25,1,length*1.12);o.updateMatrix();this.mesh.setMatrixAt(i,o.matrix);this.mesh.count=Math.max(this.mesh.count,i+1);this.mesh.instanceMatrix.needsUpdate=true;
+ const o=this.transform;o.position.set(x,(heightAt?.(x,z)??0)+.025,z);o.rotation.set(0,yaw,0,'YXZ');if(heightAt){const c=Math.cos(yaw),n=Math.sin(yaw);o.rotation.x=Math.atan2(heightAt(x-n,z-c)-heightAt(x+n,z+c),2);o.rotation.z=Math.atan2(heightAt(x+c,z-n)-heightAt(x-c,z+n),2);}o.scale.set(width*1.25,1,length*1.12);o.updateMatrix();this.mesh.setMatrixAt(i,o.matrix);this.mesh.count=Math.max(this.mesh.count,i+1);this.mesh.instanceMatrix.needsUpdate=true;
  }
 }
