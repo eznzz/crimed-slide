@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run assets:environment && npm run assets:basis && npm run assets:optimize && npm run assets:profiles && npm run assets:fleet && tsc --noEmit && vite build",
+    "build": "npm run assets:environment && npm run assets:basis && npm run assets:optimize && npm run assets:profiles && npm run assets:fleet && npm run assets:npc && tsc --noEmit && vite build",
     "test": "vitest run",
     "preview": "vite preview",
     "assets:optimize": "node scripts/optimize-car.mjs",
@@ -13,7 +13,8 @@
     "assets:ktx2": "node scripts/encode-ktx2.mjs",
     "assets:profiles": "node scripts/texture-profiles.mjs",
     "assets:environment": "node scripts/import-environment.mjs",
-    "assets:fleet": "node scripts/optimize-fleet.mjs"
+    "assets:fleet": "node scripts/optimize-fleet.mjs",
+    "assets:npc": "node scripts/optimize-npc.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
