@@ -3,3 +3,6 @@ Opt in with ?map=mountain. Independent analytic centerline, height and bank, nin
 
 ## Stability patch
 Skip chunk bookkeeping until station changes; reject non-finite station; compute bounds during chunk creation; use sky-only PMREM in mountain mode rather than arena reflection capture. Freeze root cause not yet reproduced.
+
+## Freeze diagnostics
+?map=mountain&audio=off prevents AudioContext startup. Frame exceptions display the last phase, GPU context loss displays an explicit error. These diagnostics cannot catch a blocked browser process. Station guard prevents unsafe integer iteration at extreme coordinates.
