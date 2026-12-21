@@ -10,6 +10,7 @@ import { FixedClock } from './core/GameLoop';
 import { VehicleRig } from './vehicle/VehicleRig';
 import { bindVehicle, alignVehicleBody } from './vehicle/BindVehicle';
 import { ChaseCamera } from './rendering/ChaseCamera';
+import { nightSky } from './world/NightSky';
 import { createTestTrack } from './world/TestTrack';
 import { VehiclePhysics } from './physics/VehiclePhysics';
 import { KeyboardInput } from './core/KeyboardInput';
@@ -35,7 +36,7 @@ const app=document.querySelector<HTMLElement>('#app')!;
 const status=document.createElement('div');status.className='status';app.append(status);
 status.textContent='CRIMED SLIDE / Loading vehicle';
 function boot(){
-  const scene=new T.Scene();scene.background=new T.Color(0x080e1c);scene.fog=new T.FogExp2(0x080e1c,0.008);
+  const scene=new T.Scene();scene.background=nightSky();scene.fog=new T.FogExp2(0x263448,0.004);
   const camera=new T.PerspectiveCamera(55,1,0.1,300);
   const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1));
   const basisManager=new T.LoadingManager();basisManager.setURLModifier(url=>/basis_transcoder\.(js|wasm)$/.test(url)?url+'?v='+T.REVISION:url);
