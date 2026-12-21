@@ -11,6 +11,8 @@ export class ExpresswayDetail{
  private amberLamp=new T.MeshBasicMaterial({color:0xffb35b});
  private underConcrete=new T.MeshStandardMaterial({color:0x858e89,roughness:.96,emissive:0x304b39,emissiveIntensity:.23});
  private underLamp=new T.MeshBasicMaterial({color:0xc9f2d4});
+ private signTexture(kind:'left'|'right'|'route'){const canvas=document.createElement('canvas');canvas.width=512;canvas.height=kind==='route'?160:128;const ctx=canvas.getContext('2d')!;ctx.fillStyle=kind==='route'?'#145e45':'#202326';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#f5e8bc';if(kind==='route'){ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.strokeRect(5,5,502,150);ctx.font='bold 34px sans-serif';ctx.fillText('B  湾岸線  Bayshore Route',18,55);ctx.font='28px sans-serif';ctx.fillText('直進  THROUGH TRAFFIC  ↑',18,115);}else{for(let x=30;x<480;x+=120){ctx.beginPath();const k=kind==='right'?1:-1;ctx.moveTo(x+60-k*35,12);ctx.lineTo(x+60+k*35,64);ctx.lineTo(x+60-k*35,116);ctx.lineTo(x+60-k*35,86);ctx.lineTo(x+60+k*5,64);ctx.lineTo(x+60-k*35,42);ctx.closePath();ctx.fill();}}const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:t});}
+ private leftSign=this.signTexture('left');private rightSign=this.signTexture('right');private routeSign=this.signTexture('route');
  private box=new T.BoxGeometry(1,1,1);
  private rubber=new T.MeshStandardMaterial({color:0x25282b,roughness:.96,transparent:true,opacity:.22,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
  private seam=new T.MeshStandardMaterial({color:0x36383a,roughness:1});
@@ -22,6 +24,9 @@ export class ExpresswayDetail{
  const batch=(mat:T.Material,items:{s:number;o:number;y:number;x:number;h:number;z:number;angle?:number}[])=>{if(!items.length)return;const mesh=new T.InstancedMesh(this.box,mat,items.length);items.forEach((v,i)=>{const p=point(v.s,v.o),q=point(v.s+1,v.o);d.position.set(p.x,p.y+v.y,p.z);d.rotation.set(0,Math.atan2(p.x-q.x,p.z-q.z)+(v.angle??0),0);d.scale.set(v.x,v.h,v.z);d.updateMatrix();mesh.setMatrixAt(i,d.matrix);});mesh.computeBoundingSphere();g.add(mesh);};
  type Item={s:number;o:number;y:number;x:number;h:number;z:number;angle?:number};const tracks:Item[]=[],seams:Item[]=[],rails:Item[]=[],reflectors:Item[]=[],beams:Item[]=[],markings:Item[]=[],panels:Item[]=[],frames:Item[]=[],amberLights:Item[]=[];
  const zone=((id%12)+12)%12,amber=zone<=2,underpass=zone===3||zone===4;
+ const urban=zone>=8;const gantry:Item[]=[],leftBoards:Item[]=[],rightBoards:Item[]=[],routeBoards:Item[]=[];
+ if(urban&&!inside){for(let s=a+12;s<a+CHUNK-8;s+=16){const p=point(s),before=point(s-8),after=point(s+8),turn=after.x+before.x-2*p.x;const side=turn>0?-1:1;if(Math.abs(turn)>.035){(turn>0?rightBoards:leftBoards).push({s,o:side*(HALF_WIDTH+.12),y:1.55,x:1.65,h:.48,z:.08});gantry.push({s,o:side*(HALF_WIDTH+.12),y:1.05,x:.09,h:1.5,z:.09});}for(let j=0;j<4;j++)markings.push({s:s+j*.65,o:side*(HALF_WIDTH-.38),y:.028,x:.09,h:.012,z:.66,angle:side*Math.PI/3});}if(id%2===0){const s=a+80;for(const side of [-1,1])gantry.push({s,o:side*6.35,y:3.5,x:.25,h:7,z:.25});gantry.push({s,o:0,y:7,x:13,h:.32,z:.4});routeBoards.push({s,o:0,y:6.25,x:6.5,h:1.5,z:.12});}}
+ batch(this.steel,gantry);batch(this.leftSign,leftBoards);batch(this.rightSign,rightBoards);batch(this.routeSign,routeBoards);
  const deck:Item[]=[],columns:Item[]=[],utilities:Item[]=[],greenLights:Item[]=[];
  if(underpass&&!inside){for(let s=a+2;s<a+CHUNK;s+=4){deck.push({s,o:0,y:7.25,x:15.6,h:.65,z:4.08});for(const side of [-1,1])utilities.push({s,o:side*4.8,y:6.78,x:.16,h:.18,z:4.08});}for(let s=a+4;s<a+CHUNK;s+=8){deck.push({s,o:0,y:6.55,x:15.4,h:.65,z:.55});for(const side of [-1,1]){greenLights.push({s,o:side*3.8,y:6.14,x:.22,h:.12,z:2.1});if((s-a-4)%16===0){columns.push({s,o:side*7.0,y:3.35,x:1.05,h:6.7,z:1.3},{s,o:side*7.0,y:.35,x:1.65,h:.7,z:1.9},{s,o:side*7.0,y:6.35,x:1.7,h:.6,z:2.1});}}}}
  batch(this.underConcrete,deck.concat(columns));batch(this.steel,utilities);batch(this.underLamp,greenLights);
@@ -35,5 +40,5 @@ export class ExpresswayDetail{
  if(inside)for(let s=a+8;s<a+CHUNK;s+=16)beams.push({s,o:0,y:5.55,x:HALF_WIDTH*2,h:.35,z:.42});
  batch(this.rubber,tracks);batch(this.seam,seams);batch(this.steel,rails);batch(this.reflector,reflectors);batch(this.concrete,beams);
  }
- dispose(){this.box.dispose();for(const m of [this.rubber,this.seam,this.steel,this.reflector,this.concrete,this.marking,this.amberPanel,this.amberLamp,this.underConcrete,this.underLamp])m.dispose();}
+ dispose(){this.box.dispose();for(const m of [this.rubber,this.seam,this.steel,this.reflector,this.concrete,this.marking,this.amberPanel,this.amberLamp,this.underConcrete,this.underLamp,this.leftSign,this.rightSign,this.routeSign]){if(m instanceof T.MeshBasicMaterial)m.map?.dispose();m.dispose();}}
 }
