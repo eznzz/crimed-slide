@@ -3,6 +3,7 @@ import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
 import {simplify,weld,textureCompress,join,flatten,dedup,normals,prune} from '@gltf-transform/functions';
 import {MeshoptSimplifier} from 'meshoptimizer';
 import sharp from 'sharp';
+import {calibrate} from './calibrate-npc-wheels.mjs';
 import {stat,writeFile} from 'node:fs/promises';
 const names=['2006_isuzu_elf','traffic-mitsubishi_gto_twin_turbo','traffic-nissan_laurel_club_s_c35','traffic-subaru_impreza_wrx_sti_hatchback_grf-b','traffic-toyota_altezza_sxe10','traffic-toyota_aristo_v300_rs_limited','traffic-toyota_vellfire'];
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);
@@ -39,11 +40,12 @@ for(const name of names){
   if(level>0&&triangles(doc)>budget*1.25)await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,budget/Math.max(1,triangles(doc))),error:targeted?.65:level===2?.35:.15,lockBorder:false}));
   if(targeted)await doc.transform(normals());
   await doc.transform(textureCompress({encoder:sharp,resize:[size,size],targetFormat:'webp'}));
+  const calibratedWheels=animated?calibrate(doc,names.indexOf(name)):0;if(calibratedWheels===4)await doc.transform(prune());
   const target='public/models/'+name+'-npc-lod'+level+'.glb';
   // Preserve calibration inputs for offline wheel audit.
   const wheelCandidates=doc.getRoot().listNodes().filter(n=>/wheel|tyre|tire|rim/i.test(n.getName())&&n.getMesh()).length;
   await io.write(target,doc);
-  const entry={name,level,budget,sourceNodes,wheelCandidates,nodes:doc.getRoot().listNodes().length,sourceTriangles:before,joinedTriangles,triangles:triangles(doc),budgetMet:triangles(doc)<=budget,sourceMaterials,mergedMaterials,materials:doc.getRoot().listMaterials().length,sourcePrimitives,beforeBatch,afterBatch:primitives(doc),bytes:(await stat(target)).size};
+  const entry={name,level,budget,sourceNodes,calibratedWheels,wheelCandidates,nodes:doc.getRoot().listNodes().length,sourceTriangles:before,joinedTriangles,triangles:triangles(doc),budgetMet:triangles(doc)<=budget,sourceMaterials,mergedMaterials,materials:doc.getRoot().listMaterials().length,sourcePrimitives,beforeBatch,afterBatch:primitives(doc),bytes:(await stat(target)).size};
   report.push(entry);console.log(JSON.stringify(entry));
  }
 }
