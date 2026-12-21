@@ -35,8 +35,14 @@ const useKtx2=!originalModel&&import.meta.env.PROD&&new URLSearchParams(location
 const modelUrl=originalModel?import.meta.env.BASE_URL+'models/nissan-240sx.glb?v='+__CAR_VERSION__:import.meta.env.PROD?import.meta.env.BASE_URL+'models/nissan-240sx-optimized.glb?v='+__CAR_VERSION__:import.meta.env.BASE_URL+'models/nissan-240sx.glb';
 const variantUrl=(url:string)=>url.replace(/\.glb(?=\?|$)/,'-ktx2.glb');
 const app=document.querySelector<HTMLElement>('#app')!;
-const status=document.createElement('div');status.className='status';app.append(status);
-status.textContent='CRIMED SLIDE / Loading vehicle';
+const status=document.querySelector<HTMLElement>('#loading-screen')!;
+const stage=document.querySelector<HTMLElement>('#loading-stage')!;
+const progress=document.querySelector<HTMLProgressElement>('#loading-progress')!;
+const percent=document.querySelector<HTMLElement>('#loading-percent')!;
+function loading(value:number,label:string){progress.value=Math.max(progress.value,value);percent.textContent=Math.round(progress.value)+'%';stage.textContent=label;}
+function fail(label:string){stage.textContent=label;status.classList.add('failed');document.querySelector<HTMLElement>('#loading-retry')!.hidden=false;}
+document.querySelector('#loading-retry')!.addEventListener('click',()=>location.reload());
+loading(5,'INITIALIZING ENGINE');
 async function boot(){
   const scene=new T.Scene();scene.background=nightSky();scene.fog=new T.FogExp2(0x263448,0.004);
   const camera=new T.PerspectiveCamera(55,1,0.1,300);
@@ -49,8 +55,10 @@ async function boot(){
   const legacyReflections=new URLSearchParams(location.search).get('reflections')==='legacy';
   scene.add(new T.HemisphereLight(0x819bcf,0x252b36,.45));
   const sun=new T.DirectionalLight(0x9cbaff,.35);sun.position.set(8,15,5);sun.castShadow=false;scene.add(sun);
+  loading(15,'BUILDING ARENA');
   const track=createTestTrack();scene.add(track);
   if(new URLSearchParams(location.search).get('environment')!=='procedural')await loadPhotographicArena(track,scene);
+  loading(35,'BAKING REFLECTIONS');
   for(const x of [-18,18])for(const z of [-18,18]){const pole=new T.Mesh(new T.CylinderGeometry(.12,.16,8,8),new T.MeshStandardMaterial({color:0x555963}));pole.position.set(x,4,z);scene.add(pole);const lamp=new T.Mesh(new T.BoxGeometry(1,.15,.45),new T.MeshBasicMaterial({color:0xffe6bc}));lamp.position.set(x,8,z);scene.add(lamp);const light=new T.PointLight(0xffe6bc,2200,45,2);light.position.set(x,7.8,z);scene.add(light);}
   if(legacyReflections){const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env).texture;scene.environmentIntensity=.22;env.dispose();pmrem.dispose();}
   else {scene.environment=createNightReflection(renderer,scene).texture;scene.environmentIntensity=.75;}
@@ -69,8 +77,9 @@ async function boot(){
   window.addEventListener('pointerdown',()=>audio.unlock());
   window.addEventListener('keydown',()=>audio.unlock());
   window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=(mode+1)%3;orbit.enabled=mode===2;camera.fov=mode===1?75:55;camera.updateProjectionMatrix();if(orbit.enabled){orbit.target.copy(rig.root.position);orbit.update();}}});
+  loading(45,'LOADING DRIVER VEHICLE');
   void cacheReady.then(()=>loadVehicle(modelUrl)).then(async ({scene:model})=>{
-    try{if(carCount>1){
+    try{loading(65,'PREPARING VEHICLE FLEET');if(carCount>1){
  const assets=[{file:'nissan_180sx.glb',length:4.52},{file:'nissan_s15_drift.glb',length:4.45},{file:'porsche_911_rauh-welt.glb',length:4.3}];
  const parkedAssets=await Promise.allSettled(assets.slice(0,Math.min(3,carCount-1)).map(async a=>{
  const {scene:car}=await loader().loadAsync(import.meta.env.BASE_URL+'models/'+a.file+'?v='+__CAR_VERSION__);
@@ -80,13 +89,13 @@ async function boot(){
  for(const a of parkedAssets)if(a.status==='rejected')console.warn('Parked vehicle unavailable',a.reason);
  if(available.length<Math.min(3,carCount-1))console.warn('Benchmark fleet incomplete',available.length);
  for(let i=1;i<carCount;i++){if(!available.length)break;const parked=available[(i-1)%available.length].clone(true);parked.position.set(((i-1)%5-2)*3.5,0,-12-Math.floor((i-1)/5)*7);scene.add(parked);const bounds=new T.Box3().setFromObject(parked);const size=bounds.getSize(new T.Vector3());shadows.set(i,parked.position.x,parked.position.z,0,size.x,size.z);}
- }if(!originalModel)await textures.share(model);bindVehicle(model,rig);if(!originalModel)optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;status.hidden=true;hud.show();if(!originalModel&&import.meta.env.PROD)lod.prepare(async level=>{
+ }loading(85,'CALIBRATING VEHICLE');if(!originalModel)await textures.share(model);bindVehicle(model,rig);if(!originalModel)optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;loading(95,'PREPARING FIRST FRAME');if(!originalModel&&import.meta.env.PROD)lod.prepare(async level=>{
  const url=modelUrl.replace('-optimized.glb','-optimized-lod'+level+'.glb');
  const {scene:body}=await loadVehicle(url);
  await textures.share(body);alignVehicleBody(body);optimizeBody(body);setEconomyMaterials(body,economy);return body;
  });}
-    catch(e){status.textContent='Rig binding failed: '+String(e);}
-  }).catch(()=>{status.textContent='Vehicle load failed';});
+    catch(e){fail('Vehicle setup failed: '+String(e));}
+  }).catch(()=>{fail('Vehicle load failed');});
   let test=false;window.addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat)test=!test;});
   const resize=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();};
   window.addEventListener('resize',resize);resize();
@@ -109,6 +118,7 @@ async function boot(){
     if(loaded&&!originalModel)lod.update(economy,mode,camera.position.distanceTo(rig.root.position));
     
     renderer.render(scene,camera);
+    if(loaded&&!status.hidden){loading(100,'READY');status.hidden=true;hud.show();}
   });
 }
-void boot().catch(e=>{status.textContent='WebGL initialization failed: '+String(e);});
+void boot().catch(e=>{fail('Initialization failed: '+String(e));});
