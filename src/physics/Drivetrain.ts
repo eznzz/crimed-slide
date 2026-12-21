@@ -34,7 +34,7 @@ export class Drivetrain {
   const idle=clamp((900-this.rpm)*0.4,0,90);
   const drag=12+0.018*omega;
   if(this.shiftTime>0){const target=clamp(shaft*ratio,900*2*Math.PI/60,7400*2*Math.PI/60);omega+=(target-omega)*(1-Math.exp(-18*dt));}
-  const clutchTorque=this.shiftTime>0?0:clamp((omega-shaft*ratio)*2.5,-420,420)*this.clutch;
+  const clutchTorque=this.shiftTime>0?0:clamp((omega-shaft*ratio)*2.5,-420*Math.max(1,this.setup.power),420*Math.max(1,this.setup.power))*this.clutch;
   omega+=(combustion+idle-drag-clutchTorque)*dt/0.32;
   this.rpm=clamp(omega*60/(2*Math.PI),850,7600);
   return splitLsd(clutchTorque*ratio*0.9,leftOmega,rightOmega,this.setup.lsd);

@@ -1,16 +1,16 @@
 export const fields=[
- ['power','Engine torque multiplier',.5,1.8,.05,1],
- ['grip','Tire grip multiplier',.5,1.5,.05,1],
- ['steering','Steering angle multiplier',.6,1.35,.05,1],
- ['steerRate','Steering speed multiplier',.5,2,.05,1],
- ['spring','Spring rate N/m',18000,65000,500,35200],
- ['damper','Damper rate N s/m',1500,6500,50,3570],
+ ['power','Engine power / torque multiplier',.25,5,.05,1],
+ ['grip','Tire grip multiplier',.25,2.5,.05,1],
+ ['steering','Steering angle multiplier',.35,1.8,.05,1],
+ ['steerRate','Steering speed multiplier',.25,4,.05,1],
+ ['spring','Spring rate N/m',8000,120000,100,35200],
+ ['damper','Damper rate N s/m',500,15000,10,3570],
  ['brake','Brake torque multiplier',.5,1.5,.05,1],
- ['handbrake','Handbrake torque Nm',800,3000,50,1800],
- ['finalDrive','Final drive ratio',3,5.5,.01,4.08],
- ['upshift','Upshift RPM',4500,7200,100,6800],
- ['downshift','Downshift RPM',1200,3500,100,2300],
- ['lsd','LSD coupling',5,35,1,18]
+ ['handbrake','Handbrake torque Nm',200,8000,50,1800],
+ ['finalDrive','Final drive ratio',2,7,.01,4.08],
+ ['upshift','Upshift RPM',3000,7400,100,6800],
+ ['downshift','Downshift RPM',900,4400,100,2300],
+ ['lsd','LSD coupling',0,100,1,18]
 ] as const;
 export type SetupKey=typeof fields[number][0];
 export type Setup=Record<SetupKey,number>;
