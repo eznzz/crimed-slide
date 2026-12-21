@@ -21,6 +21,6 @@ describe('real fleet geometry',()=>{
  expect(spec.mounts).toHaveLength(4);
  for(const m of spec.mounts){const w=rig.wheels.get(m.id)!;expect(w.spin.children.length).toBeGreaterThan(0);expect(w.axis.length()).toBeCloseTo(1,5);expect(spec.radii.get(m.id)).toBeGreaterThan(.15);expect(spec.radii.get(m.id)).toBeLessThan(.5);expect(Math.sign(m.x)).toBe(m.id.endsWith('L')?-1:1);}
  expect(spec.mounts[0].z).toBeLessThan(spec.mounts[2].z);
- expect(spec.mounts.filter(m=>m.driven)).toHaveLength(car.id==='r34'||car.id==='r35'?4:2);
+ expect(spec.mounts.filter(m=>m.driven)).toHaveLength(car.id==='r34'?4:2);
  },30000);
 });

@@ -9,8 +9,6 @@ export const cars=[
  {id:'lc500',name:'Lexus LC 500',file:'lexus_lc-500.glb',length:4.77,cylinders:8,tone:.8,exhaust:1.15,engine:'2UR-inspired V8'},
  {id:'r34',name:'Nissan Skyline GT-R R34',file:'nissan_skyline_gtr_r34_v-spec.glb',length:4.6,cylinders:6,tone:.85,exhaust:1.15,engine:'RB26-inspired I6'},
  {id:'gt3rs',name:'Porsche 911 GT3 RS',file:'porsche_911_gt3_rs_weissach.glb',length:4.57,cylinders:6,tone:1.3,exhaust:.92,engine:'GT3-inspired flat-six'}
-,
- {id:'r35',name:'Nissan GT-R R35 Custom',file:'custom_2017_nissan_gtr.glb',length:4.71,cylinders:6,tone:.9,exhaust:1.2,engine:'VR38-inspired V6'}
 ] as const;
 export type CarProfile=typeof cars[number];
 export function selectCar(id:string|null):CarProfile{return cars.find(c=>c.id===id)??cars[0];}

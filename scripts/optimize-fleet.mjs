@@ -3,7 +3,7 @@ import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
 import {textureCompress} from '@gltf-transform/functions';
 import sharp from 'sharp';
 import {stat,writeFile} from 'node:fs/promises';
-const names=['1985_toyota_sprinter_trueno_ae86','1997_veilside_fortune_mazda_rx-7_fd_tokyo_drift','custom_2017_nissan_gtr','lexus_lc-500','nissan_skyline_gtr_r34_v-spec','porsche_911_gt3_rs_weissach'];
+const names=['1985_toyota_sprinter_trueno_ae86','1997_veilside_fortune_mazda_rx-7_fd_tokyo_drift','lexus_lc-500','nissan_skyline_gtr_r34_v-spec','porsche_911_gt3_rs_weissach'];
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const report=[];
 function geometry(doc){return doc.getRoot().listMeshes().map(m=>m.listPrimitives().map(p=>({mode:p.getMode(),attrs:p.listSemantics().map(s=>{const a=p.getAttribute(s);return [s,a.getCount(),a.getElementSize(),Buffer.from(a.getArray().buffer,a.getArray().byteOffset,a.getArray().byteLength).toString('base64')]}),indices:p.getIndices()?Array.from(p.getIndices().getArray()):null})));}

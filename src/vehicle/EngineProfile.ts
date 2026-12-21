@@ -1,7 +1,6 @@
 export interface EngineProfile {curve:readonly (readonly [number,number])[];ratios:readonly number[];redline:number;inertia:number}
 const base:EngineProfile={curve:[[900,110],[2000,190],[3500,324],[4500,367],[6000,335],[7000,259],[7600,0]],ratios:[3.32,1.90,1.31,1,.76],redline:7600,inertia:.32};
 const profiles:Record<string,EngineProfile>={
- r35:{curve:[[900,150],[2500,430],[3500,637],[5800,637],[6800,590],[7200,0]],ratios:[4.06,2.30,1.60,1.25,1,.80],redline:7200,inertia:.38},
  ae86:{curve:[[900,65],[3000,105],[4800,145],[6600,135],[7600,0]],ratios:[3.59,2.02,1.38,1,.86],redline:7600,inertia:.22},
  rx7:{curve:[[900,90],[3000,230],[5000,314],[6500,300],[8000,220],[8500,0]],ratios:[3.48,2.02,1.39,1,.81],redline:8500,inertia:.24},
  lc500:{curve:[[900,180],[3000,410],[4800,540],[7100,470],[7500,0]],ratios:[4.92,3.15,2.35,1.94,1.53,1.19,1,.8,.66,.6],redline:7500,inertia:.44},
