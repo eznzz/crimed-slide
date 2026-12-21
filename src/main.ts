@@ -71,13 +71,13 @@ async function boot(){
   else if(mountain){const pmrem=new T.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(scene.background as T.Texture).texture;pmrem.dispose();scene.environmentIntensity=.55;}
   else {scene.environment=createNightReflection(renderer,scene).texture;scene.environmentIntensity=.55;}
   const spray=new WaterSpray();scene.add(spray.points);
-  let cgHeight:number=vehicleSpec.cgHeight;const rig=new VehicleRig();scene.add(rig.root);const lights=new VehicleLights(rig.body);
+  let cgHeight:number=vehicleSpec.cgHeight;const rig=new VehicleRig();scene.add(rig.root);const lights=new VehicleLights(rig.body,selected.id);
   const shadows=new ContactShadows(100);scene.add(shadows.mesh);shadows.mesh.visible=new URLSearchParams(location.search).get('contactShadows')!=='0';
   const requestedCars=Number(new URLSearchParams(location.search).get('cars')??'4');
   const carCount=mountain?1:Number.isFinite(requestedCars)?Math.max(1,Math.min(20,Math.floor(requestedCars))):4;
   const chase=new RaceCamera();chase.setLength(selected.length);chase.setGround(mountain?height:undefined);const cameraObstacles:T.Object3D[]=[];track.traverse(o=>{if(o.name==='arena-concrete'||o.name==='arena-metal')cameraObstacles.push(o);});track.updateMatrixWorld(true);chase.setObstacles(cameraObstacles);chase.update(camera,rig.root,1,0,0,0);
   const physics=new VehiclePhysics();physics.drivetrain.configureEngine(selected.id); const input=new KeyboardInput();setupPanel(app,selected.id,physics.setup);
-  const silent=new URLSearchParams(location.search).get('audio')==='off';const audio=new DrivingAudio(selected);const exhaust=new ExhaustFlame(rig.body);audio.onBackfire=()=>exhaust.fire();const hud=new DrivingHud(app);
+  const silent=new URLSearchParams(location.search).get('audio')==='off';const audio=new DrivingAudio(selected);const exhaust=new ExhaustFlame(rig.body,selected.id);audio.onBackfire=()=>exhaust.fire();const hud=new DrivingHud(app);
   let mode=1,loaded=false,economy=!originalModel&&textureProfile!=='full';const lod=new VehicleLod(rig.body);const textures=new VehicleTexturePool();
   window.addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat){economy=!economy;setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;}});
   window.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat)audio.toggle();});
