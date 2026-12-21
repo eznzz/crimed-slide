@@ -44,7 +44,7 @@ function fail(label:string){stage.textContent=label;status.classList.add('failed
 document.querySelector('#loading-retry')!.addEventListener('click',()=>location.reload());
 loading(5,'INITIALIZING ENGINE');
 async function boot(){
-  const scene=new T.Scene();scene.background=nightSky();scene.fog=new T.FogExp2(0x263448,0.004);
+  const scene=new T.Scene();scene.background=nightSky();scene.backgroundIntensity=.65;scene.fog=new T.FogExp2(0x111a28,0.003);
   const camera=new T.PerspectiveCamera(55,1,0.1,300);
   const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1));
   const basisManager=new T.LoadingManager();basisManager.setURLModifier(url=>/basis_transcoder\.(js|wasm)$/.test(url)?url+'?v='+T.REVISION:url);
