@@ -37,8 +37,8 @@ export class RaceCamera{
  }
  camera.position.y=Math.max((this.ground?.(camera.position.x,camera.position.z)??0)+.22,camera.position.y);camera.up.set(0,1,0);camera.lookAt(this.target);
  const fov=p.fov+(chase?Math.min(12,speed*.27):Math.min(5,speed*.12));
- const next=T.MathUtils.lerp(camera.fov,fov,this.initialized?a:1);
- if(Math.abs(camera.fov-next)>.01){camera.fov=next;camera.updateProjectionMatrix();}
+ const next=Math.abs(camera.fov-fov)<=.001?fov:T.MathUtils.lerp(camera.fov,fov,this.initialized?a:1);
+ if(camera.fov!==next){camera.fov=next;camera.updateProjectionMatrix();}
  this.initialized=true;
  }
 }
