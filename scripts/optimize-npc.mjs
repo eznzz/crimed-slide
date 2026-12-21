@@ -17,11 +17,12 @@ for(const name of names){
  const source='public/models/'+name+'.glb';
  for(const [level,budget,size,error] of [[0,25000,1024,.025],[1,8000,512,.05],[2,1500,256,.12]]){
   const doc=await io.read(source),before=triangles(doc),sourcePrimitives=primitives(doc);
+  const animated=level<2&&!name.includes('sprinter');
   // Flatten static NPC transforms before joining compatible material groups.
-  await doc.transform(flatten(),dedup({propertyTypes:['Accessor','Texture']}),weld());
+  if(!animated)await doc.transform(flatten());await doc.transform(dedup({propertyTypes:['Accessor','Texture']}),weld());
   const sourceMaterials=doc.getRoot().listMaterials().length;const mergedMaterials=batchMaterials(doc);
   const beforeBatch=primitives(doc);
-  await doc.transform(join({keepNamed:false}),weld());
+  await doc.transform(join({keepNamed:animated}),weld());
   // Distant Leaf do not need imported tangent seams; the renderer can derive tangent space from UVs.
   const targeted=level===2&&name.includes('nissan_leaf');
   if(targeted){for(const mesh of doc.getRoot().listMeshes())for(const p of mesh.listPrimitives()){p.setAttribute('TANGENT',null);p.setAttribute('NORMAL',null);}await doc.transform(weld());}
