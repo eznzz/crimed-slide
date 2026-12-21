@@ -27,9 +27,11 @@ for(const name of names){
   const beforeBatch=primitives(doc);
   // Laurel has 1762 source nodes and no named wheel nodes. Keep its wheel-material meshes separate in near LODs.
   if(animated&&(laurel||name.includes('isuzu_elf')||name.includes('altezza'))){for(const node of doc.getRoot().listNodes()){const mesh=node.getMesh();if(!mesh)continue;const brake=mesh.listPrimitives().some(p=>/call?iper/i.test(p.getMaterial()?.getName()??''));const wheel=mesh.listPrimitives().some(p=>/wheel|tyre|tire|rim|limitediiwh/i.test(p.getMaterial()?.getName()??''))||name.includes('isuzu_elf')&&/^Object_(36|37|38|39|41|42|43|44|46|47|48|49|56|57|58|59|61|62|63|64)$/i.test(node.getName());if(brake)node.setName('npc-caliper-'+node.getName());else if(wheel)node.setName('npc-wheel-part-'+node.getName());else if(laurel)node.setName('');}}
-  await doc.transform(join({keepNamed:animated}),weld(),prune());
+  // Laurel wheel islands are reconstructed at runtime from disconnected geometry.
+  // Joining by material avoids hundreds of named mesh draw calls; preserve material names.
+  await doc.transform(join({keepNamed:animated&&!laurel}),weld(),prune());
   // Distant Laurel can relax normal/tangent seams after static batching.
-  const targeted=level===2&&laurel;
+  const targeted=level===2&&(laurel||name.includes('isuzu_elf'));
   if(targeted){for(const mesh of doc.getRoot().listMeshes())for(const p of mesh.listPrimitives()){p.setAttribute('TANGENT',null);p.setAttribute('NORMAL',null);}await doc.transform(weld());}
   const joinedTriangles=triangles(doc);
   await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,budget/Math.max(1,joinedTriangles)),error,lockBorder:false}));
