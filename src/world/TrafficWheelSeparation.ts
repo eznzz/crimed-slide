@@ -7,6 +7,7 @@ export function separateWheelIslands(root:T.Group,relaxed=false){
  for(const mesh of meshes){
  const g=mesh.geometry as T.BufferGeometry,p=g.getAttribute('position');if(!p||p.count<12||g.groups.length>1)continue;
  const full=new T.Box3().setFromObject(mesh),extent=full.getSize(new T.Vector3());if(extent.z<size.z*.35&&extent.x<size.x*.6)continue;
+ if(/call?iper|brake.?cal/i.test(mesh.name+' '+(mesh.material as T.Material).name))continue;
  const parent=new Int32Array(p.count);for(let i=0;i<p.count;i++)parent[i]=i;
  const find=(i:number):number=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
  const union=(a:number,b:number)=>{parent[find(a)]=find(b);};
@@ -17,11 +18,11 @@ export function separateWheelIslands(root:T.Group,relaxed=false){
  const islands=new Map<number,number[]>();for(let i=0;i<count;i+=3){const k=find(at(i)),a=islands.get(k)??[];a.push(at(i),at(i+1),at(i+2));islands.set(k,a);}
  const rest:number[]=[],selected:number[][]=[];const v=new T.Vector3();
  for(const a of islands.values()){const b=new T.Box3();for(const i of a)b.expandByPoint(v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld));const s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());if(s.y>=.25&&s.y<=size.y*(relaxed?.78:.65)&&s.z>=.25&&s.z<=size.z*(relaxed?.34:.25)&&s.x<=s.y*(relaxed?1.15:.85)&&s.z/s.y>(relaxed?.5:.65)&&s.z/s.y<(relaxed?1.8:1.5)&&Math.abs(c.x-center.x)>size.x*(relaxed?.22:.28)&&c.y<bounds.min.y+size.y*(relaxed?.48:.38)&&Math.abs(c.z-center.z)>size.z*.16)selected.push(a);else for(const i of a)rest.push(i);}
- if(!selected.length||!rest.length)continue;
+ if(!selected.length)continue;
  // Share immutable vertex buffers; only index buffers are split. Original geometry stays intact.
  const make=(indices:number[])=>{const out=new T.BufferGeometry();for(const [name,attr] of Object.entries(g.attributes))out.setAttribute(name,attr);out.setIndex(indices);const box=new T.Box3(),point=new T.Vector3();for(const i of indices)box.expandByPoint(point.fromBufferAttribute(p,i));out.boundingBox=box;out.boundingSphere=box.getBoundingSphere(new T.Sphere());return out;};
- mesh.geometry=make(rest);
- for(const a of selected){const part=new T.Mesh(make(a),mesh.material);part.name='npc-extracted-wheel';part.position.copy(mesh.position);part.quaternion.copy(mesh.quaternion);part.scale.copy(mesh.scale);part.castShadow=mesh.castShadow;part.receiveShadow=mesh.receiveShadow;mesh.parent?.add(part);}
+ const container=mesh.parent;if(rest.length)mesh.geometry=make(rest);else mesh.removeFromParent();
+ for(const a of selected){const part=new T.Mesh(make(a),mesh.material);part.name='npc-extracted-wheel';part.position.copy(mesh.position);part.quaternion.copy(mesh.quaternion);part.scale.copy(mesh.scale);part.castShadow=mesh.castShadow;part.receiveShadow=mesh.receiveShadow;container?.add(part);}
  }
  root.updateMatrixWorld(true);
 }
