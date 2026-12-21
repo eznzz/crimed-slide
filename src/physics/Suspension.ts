@@ -1,3 +1,4 @@
+import {defaults,type Setup} from '../vehicle/Setup';
 import {vehicleSpec as s,wheelMounts,type WheelId} from '../vehicle/VehicleSpec';
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 export const springRate=35200, damperRate=3570;
@@ -5,6 +6,7 @@ const mounts=wheelMounts();
 const weight=s.mass*9.81;
 const staticLoad=(front:boolean)=>weight*(front?s.frontWeightFraction:1-s.frontWeightFraction)/2;
 export class Suspension {
+ constructor(private setup:Setup=defaults()){}
  pitch=0;roll=0;
  private pitchRate=0;private rollRate=0;
  loads=Object.fromEntries(mounts.map(m=>[m.id,staticLoad(m.steer)])) as Record<WheelId,number>;
@@ -12,6 +14,7 @@ export class Suspension {
  step(dt:number,forwardAcceleration:number,rightAcceleration:number){
   if(!(dt>0&&dt<=.02))return;
   // Flat-road sprung body: two angular degrees of freedom, no heave or unsprung masses.
+  const springRate=this.setup.spring,damperRate=this.setup.damper;
   const pitchK=mounts.reduce((sum,m)=>sum+springRate*m.z*m.z,0);
   const rollK=mounts.reduce((sum,m)=>sum+springRate*m.x*m.x,0);
   const pitchC=pitchK*damperRate/springRate,rollC=rollK*damperRate/springRate;
