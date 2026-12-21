@@ -5,8 +5,8 @@ export class ExpresswayRoad{
  readonly root=new T.Group();private chunks=new Map<number,T.Group>();private center=NaN;
  private asphalt=new T.MeshStandardMaterial({color:0xb8b8b8,roughness:.88,side:T.DoubleSide});
  private concrete=new T.MeshStandardMaterial({color:0x777a80,roughness:.9,side:T.DoubleSide});
- private tunnelWall=new T.MeshStandardMaterial({color:0xffffff,roughness:.94,side:T.DoubleSide});
- private tunnelRoof=new T.MeshStandardMaterial({color:0x92979a,roughness:.95,side:T.DoubleSide});
+ private tunnelWall=new T.MeshStandardMaterial({color:0xffffff,roughness:.94,side:T.DoubleSide,emissive:0x77705e,emissiveIntensity:.12});
+ private tunnelRoof=new T.MeshStandardMaterial({color:0x92979a,roughness:.95,side:T.DoubleSide,emissive:0x77705e,emissiveIntensity:.08});
  private roof=new T.MeshStandardMaterial({color:0x41464c,roughness:.9,side:T.DoubleSide});
  private paint=new T.MeshBasicMaterial({color:0xc9c9b8,side:T.DoubleSide});
  private lamp=new T.MeshBasicMaterial({color:0xffe6bb});
@@ -21,8 +21,8 @@ export class ExpresswayRoad{
  const batches=new Map<T.Material,T.Mesh[]>();for(const obj of g.children){if(!(obj instanceof T.Mesh)||obj instanceof T.InstancedMesh||obj.geometry===this.box||Array.isArray(obj.material)||obj.material===this.signMaterial)continue;const list=batches.get(obj.material)??[];list.push(obj);batches.set(obj.material,list);}for(const [mat,list] of batches){if(list.length<2)continue;const merged=mergeGeometries(list.map(m=>m.geometry));if(!merged)continue;for(const m of list){g.remove(m);m.geometry.dispose();}merged.computeBoundingSphere();g.add(new T.Mesh(merged,mat));}
  return g;}
  update(s:number){if(!Number.isFinite(s)||Math.abs(s)>1e8)return;const c=Math.floor(s/CHUNK),initial=!Number.isFinite(this.center),jump=Math.abs(c-this.center)>1;this.center=c;
- const wanted=[c,c+1,c-1,c+2,c-2,c+3,c-3,c+4,c+5];let budget=initial||jump?3:1;
- for(const i of wanted){if(this.chunks.has(i))continue;if(budget<=0)break;const g=this.make(i);this.chunks.set(i,g);this.root.add(g);budget--;}
+ const wanted=[c,c+1,c-1,c+2,c-2,c+3,c-3,c+4,c+5];let budget=initial||jump?3:1;const deadline=performance.now()+3;
+ for(const i of wanted){if(this.chunks.has(i))continue;if(budget<=0||(!initial&&!jump&&performance.now()>deadline))break;const g=this.make(i);this.chunks.set(i,g);this.root.add(g);budget--;}
  for(const [i,g] of this.chunks)if(i<c-3||i>c+5){this.root.remove(g);g.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();else if(o instanceof T.Mesh&&o.geometry!==this.box)o.geometry.dispose();});this.chunks.delete(i);}
  }
 }
