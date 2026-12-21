@@ -1,11 +1,19 @@
+import {rpmWeights,RPM_CENTERS,seamlessLoop} from './AudioDsp';
 import type {VehiclePhysics} from '../physics/VehiclePhysics';
 import type {SurfaceSample} from '../physics/SurfaceModel';
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 export class DrivingAudio{
  muted=false;private ambience?:HTMLAudioElement;private ctx?:AudioContext;private master?:GainNode;private engine?:OscillatorNode;private engineGain?:GainNode;private exhaust?:BiquadFilterNode;private turbo?:OscillatorNode;private turboGain?:GainNode;private tireGain?:GainNode;private tireFilter?:BiquadFilterNode;private rollGain?:GainNode;private noise?:AudioBuffer;private gear=0;private lastImpact=-1;
- private recordings=new Map<string,AudioBuffer>();private loops=new Map<string,{source:AudioBufferSourceNode,gain:GainNode}>();
- private async loadRecording(key:string,path:string,loop:boolean){const c=this.ctx;if(!c||!this.master)return;try{const response=await fetch(import.meta.env.BASE_URL+'audio/'+path);if(!response.ok)return;const buffer=await c.decodeAudioData(await response.arrayBuffer());this.recordings.set(key,buffer);if(loop){const source=c.createBufferSource(),gain=c.createGain();source.buffer=buffer;source.loop=true;gain.gain.value=0;source.connect(gain).connect(this.master);source.start();this.loops.set(key,{source,gain});}}catch{/* procedural fallback */}}
- private playRecording(key:string,volume:number,rate=1){const c=this.ctx,b=this.recordings.get(key);if(!c||!b||!this.master||c.state!=='running')return false;const source=c.createBufferSource(),gain=c.createGain();source.buffer=b;source.playbackRate.value=rate;gain.gain.value=volume;source.connect(gain).connect(this.master);source.onended=()=>{source.disconnect();gain.disconnect();};source.start();return true;}
+ private motorLayers:{source:AudioBufferSourceNode,gain:GainNode,filter:BiquadFilterNode,reference:number}[]=[];private exhaustLayer?:GainNode;private exhaustOsc?:OscillatorNode;private recordings=new Map<string,AudioBuffer>();private loops=new Map<string,{source:AudioBufferSourceNode,gain:GainNode}>();
+ private async loadRecording(key:string,path:string,loop:boolean){const c=this.ctx;if(!c||!this.master)return;try{const response=await fetch(import.meta.env.BASE_URL+'audio/'+path);if(!response.ok)return;const buffer=await c.decodeAudioData(await response.arrayBuffer());this.recordings.set(key,buffer);if(loop){
+ const overlap=Math.min(Math.floor(buffer.sampleRate*.065),Math.floor(buffer.length/3));
+ const clean=c.createBuffer(buffer.numberOfChannels,buffer.length-(overlap>=2?overlap:0),buffer.sampleRate);
+ for(let i=0;i<buffer.numberOfChannels;i++)clean.copyToChannel(seamlessLoop(buffer.getChannelData(i),overlap),i);
+ if(key==='engine'){
+ for(let i=0;i<3;i++){const source=c.createBufferSource(),gain=c.createGain(),filter=c.createBiquadFilter();source.buffer=clean;source.loop=true;gain.gain.value=0;filter.type='lowpass';filter.frequency.value=[700,1800,4200][i];source.connect(filter).connect(gain).connect(this.master);source.start(0,clean.duration*i/3);this.motorLayers.push({source,gain,filter,reference:RPM_CENTERS[i]});}
+ }else{const source=c.createBufferSource(),gain=c.createGain();source.buffer=clean;source.loop=true;gain.gain.value=0;source.connect(gain).connect(this.master);source.start();const exhaustOsc=c.createOscillator(),exhaustFilter=c.createBiquadFilter(),exhaustGain=this.exhaustLayer=c.createGain();exhaustOsc.type='triangle';exhaustOsc.frequency.value=45;exhaustFilter.type='lowpass';exhaustFilter.frequency.value=220;exhaustGain.gain.value=0;exhaustOsc.connect(exhaustFilter).connect(exhaustGain).connect(master);exhaustOsc.frequency.setValueAtTime(45,c.currentTime);exhaustOsc.start();this.exhaustOsc=exhaustOsc;this.loops.set(key,{source,gain});}
+ }}catch{/* procedural fallback */}}
+ private playRecording(key:string,volume:number,rate=1){const c=this.ctx,b=this.recordings.get(key);if(!c||!b||!this.master||c.state!=='running')return false;const source=c.createBufferSource(),gain=c.createGain();source.buffer=b;source.playbackRate.value=rate;const t=c.currentTime,end=t+b.duration/rate;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(volume,t+Math.min(.008,(end-t)/4));gain.gain.setValueAtTime(volume,Math.max(t+.008,end-.025));gain.gain.linearRampToValueAtTime(0,end);source.connect(gain).connect(this.master);source.onended=()=>{source.disconnect();gain.disconnect();};source.start();return true;}
  unlock(){
  if(this.ctx){if(this.ambience?.paused)void this.ambience.play().catch(()=>{});if(this.ctx.state==='suspended')void this.ctx.resume().catch(()=>{});return;}
  try{
@@ -28,10 +36,10 @@ export class DrivingAudio{
  const c=this.ctx;if(!c||!this.engine||!this.engineGain||!this.exhaust||!this.turbo||!this.turboGain||!this.tireGain||!this.tireFilter||!this.rollGain)return;
  const t=c.currentTime,rpm=p.drivetrain.rpm,speed=Math.hypot(p.state.vx,p.state.vz);
  let slip=0;for(const w of Object.values(p.wheels)){const intensity=clamp(Math.max(Math.abs(w.slip)/.65,Math.abs(w.slipAngle)/.5));slip+=intensity*clamp(w.load/3200)*clamp(Math.max(speed,Math.abs(w.omega)*.31)/5)/4;}
- const gain=(g:GainNode,v:number)=>g.gain.setTargetAtTime(active?v:0,t,.045);
- this.engine.frequency.setTargetAtTime(rpm/30,t,.035);this.exhaust.frequency.setTargetAtTime((mode===0?650:900)+rpm*.24+throttle*1400,t,.05);const engine=this.loops.get('engine');if(engine){engine.source.playbackRate.setTargetAtTime(Math.max(.45,Math.min(2.2,rpm/3500)),t,.05);gain(engine.gain,.35+.65*throttle);}gain(this.engineGain,engine?0:.22+.48*throttle);
+ const gain=(g:GainNode,v:number)=>g.gain.setTargetAtTime(active?v:0,t,.10);
+ this.engine.frequency.setTargetAtTime(rpm/30,t,.035);this.exhaust.frequency.setTargetAtTime((mode===0?650:900)+rpm*.24+throttle*1400,t,.05);const weights=rpmWeights(rpm);for(let i=0;i<this.motorLayers.length;i++){const layer=this.motorLayers[i];layer.source.playbackRate.setTargetAtTime(Math.max(.7,Math.min(1.45,rpm/layer.reference)),t,.12);layer.filter.frequency.setTargetAtTime([700,1800,4200][i]*(.65+.55*throttle),t,.12);gain(layer.gain,weights[i]*(.14+.24*throttle));}gain(this.engineGain,this.motorLayers.length?.12+.18*throttle:.22+.48*throttle);if(this.exhaustOsc&&this.exhaustLayer){this.exhaustOsc.frequency.setTargetAtTime(rpm/60,t,.09);gain(this.exhaustLayer,.06+.12*throttle);}
  this.turbo.frequency.setTargetAtTime(600+rpm*.19,t,.07);gain(this.turboGain,throttle*clamp((rpm-2400)/4500)*.055);
- this.tireFilter.frequency.setTargetAtTime(1150+slip*1800,t,.07);const tire=this.loops.get('tire');if(tire){tire.source.playbackRate.setTargetAtTime(.8+slip*.4,t,.07);gain(tire.gain,slip*.8);}gain(this.tireGain,tire?0:slip*.65*(1-surface.wetness*.35));gain(this.rollGain,clamp(speed/35)*.15);
+ this.tireFilter.frequency.setTargetAtTime(1150+slip*1800,t,.07);const tire=this.loops.get('tire');if(tire){tire.source.playbackRate.setTargetAtTime(.8+slip*.4,t,.07);gain(tire.gain,slip*.48);}gain(this.tireGain,slip*(tire?.16:.65)*(1-surface.wetness*.35));gain(this.rollGain,clamp(speed/35)*.15);
  const gear=p.drivetrain.gear;if(active&&this.gear&&gear!==this.gear){if(!this.playRecording('shift',.65)){this.burst(.095,850,.3);this.burst(.16,230,.22);}}this.gear=gear;
  }
 }
