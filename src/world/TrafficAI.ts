@@ -3,7 +3,7 @@ export type TrafficMode='CRUISE'|'FOLLOW'|'BRAKE'|'OVERTAKE'|'AVOID'|'LANE_CHANG
 export type TrafficObstacle={s:number;o:number;speed:number;length:number;width:number;lateralSpeed?:number;target?:number;player?:boolean};
 export type TrafficDriver={s:number;o:number;lane:number;target:number;speed:number;desired:number;cooldown:number;mode:TrafficMode};
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
-export function driveTraffic(c:TrafficDriver,length:number,width:number,obstacles:readonly TrafficObstacle[],dt:number){
+export function driveTraffic(c:TrafficDriver,length:number,width:number,obstacles:readonly TrafficObstacle[],dt:number,plan=true){
  dt=clamp(dt,0,.1);c.cooldown=Math.max(0,c.cooldown-dt);
  const occupies=(b:TrafficObstacle,o:number)=>Math.abs(b.o-o)<(width+b.width)/2+.35||Math.abs(b.o+(b.lateralSpeed??0)*1.5-o)<(width+b.width)/2+.35||(b.target!==undefined&&Math.abs(b.target-o)<(width+b.width)/2+.35);
  const gap=(b:TrafficObstacle)=>b.s-c.s-(length+b.length)/2;
@@ -12,7 +12,7 @@ export function driveTraffic(c:TrafficDriver,length:number,width:number,obstacle
  const lead=front(c.o),targetLead=front(LANES[c.target]);
  const hazard=lead&&gap(lead)<Math.max(18,c.speed*2.2+Math.max(0,c.speed-lead.speed)*2);
  const changing=c.target!==c.lane;
- if(!changing&&hazard&&c.cooldown===0){
+ if(plan&&!changing&&hazard&&c.cooldown===0){
   const choices=[c.lane-1,c.lane+1].filter(l=>l>=0&&l<LANES.length&&safe(l));
   choices.sort((a,b)=>(front(LANES[b])?.s??Infinity)-(front(LANES[a])?.s??Infinity));
   if(choices.length){c.target=choices[0];c.mode=lead.player?'AVOID':'OVERTAKE';}

@@ -130,17 +130,18 @@ async function boot(){
     catch(e){fail('Vehicle setup failed: '+String(e));}
   }).catch(()=>{fail('Vehicle load failed');});
   let test=false;window.addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat)test=!test;});
-  const renderCeiling=()=>Math.min(devicePixelRatio,1,expressway?Math.sqrt(1600*900/Math.max(1,innerWidth*innerHeight)):1);
+  const renderCeiling=()=>Math.min(devicePixelRatio,1,expressway?Math.sqrt(1920*1080/Math.max(1,innerWidth*innerHeight)):1);
   const resize=()=>{renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),renderCeiling()));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();};
   window.addEventListener('resize',resize);document.addEventListener('fullscreenchange',()=>requestAnimationFrame(resize));resize();
-  const clock=new FixedClock();let last=performance.now(),time=0,uiTime=0,perfTime=0,frames=0;let fps=0;const frameTimes=new Float64Array(240);let frameIndex=0,frameCount=0;let low=0,p95=0;let quality=renderCeiling();const adaptive=new AdaptiveQuality(quality,quality);
+  const clock=new FixedClock();let last=performance.now(),time=0,uiTime=0,perfTime=0,frames=0;let fps=0;const frameTimes=new Float64Array(240);let frameIndex=0,frameCount=0;let low=0,p95=0;let quality=renderCeiling();const adaptive=new AdaptiveQuality(quality,quality,expressway?.85:.5,expressway?.05:.1);
+  const trace=params.get('perfTrace')==='1';let traceElapsed=0,traceFrames=0,traceSlow=0,traceMax=0,traceCpu=0,traceRender=0;
   let lastPhase='startup';renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('GPU context lost — reload required');status.hidden=false;});
   renderer.setAnimationLoop(now=>{
-    try{lastPhase='physics';
+    try{const cpuStart=performance.now();lastPhase='physics';
     const elapsed=Math.max(0,(now-last)/1000);const dt=Math.min(elapsed,.1);last=now;
     if(loaded&&elapsed>0&&elapsed<1){frameTimes[frameIndex]=elapsed*1000;frameIndex=(frameIndex+1)%frameTimes.length;frameCount=Math.min(frameCount+1,frameTimes.length);}
     perfTime+=elapsed;frames++;uiTime+=elapsed;
-    if(!loaded){perfTime=0;frames=0;}else if(perfTime>=2){fps=frames/perfTime;if(frameCount){const sorted=Array.from(frameTimes.subarray(0,frameCount)).sort((a,b)=>a-b);p95=sorted[Math.ceil(frameCount*.95)-1];const tail=sorted.slice(-Math.max(1,Math.ceil(frameCount*.01)));low=1000/(tail.reduce((a,b)=>a+b,0)/tail.length);}const next=new URLSearchParams(location.search).get('fixedScale')==='1'?renderCeiling():Math.min(renderCeiling(),adaptive.update(fps,p95));if(next!==quality){quality=next;renderer.setPixelRatio(quality);}perfTime=0;frames=0;}
+    if(!loaded){perfTime=0;frames=0;}else if(perfTime>=2){fps=frames/perfTime;if(frameCount){const sorted=Array.from(frameTimes.subarray(0,frameCount)).sort((a,b)=>a-b);p95=sorted[Math.ceil(frameCount*.95)-1];const tail=sorted.slice(-Math.max(1,Math.ceil(frameCount*.01)));low=1000/(tail.reduce((a,b)=>a+b,0)/tail.length);}adaptive.setCeiling(renderCeiling());const next=params.get('fixedScale')==='1'?renderCeiling():Math.min(renderCeiling(),adaptive.update(fps,p95));if(next!==quality||renderer.getPixelRatio()!==next){quality=next;renderer.setPixelRatio(quality);}perfTime=0;frames=0;}
     if(input.consumeReset()){chase.reset();physics.reset();time=0;frameCount=0;frameIndex=0;}
     const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded){const sample=road?routeSurface:sampleHandlingTrack;physics.step(step,input.read(),sample(physics.state.x,physics.state.z),1,sample,road?height:undefined);if(traffic){const hit=traffic.collide(physics.state,selected.length);if(hit>.5){audio.impact(hit);chase.impact(hit);}}if(road){const q=physics.state,loc=project(q.x,q.z),o=loc.o;if(Math.abs(o)>HALF_WIDTH-.4){const edge=point(loc.s,Math.sign(o)*(HALF_WIDTH-.4));q.x=edge.x;q.z=edge.z;const n=new T.Vector2(loc.nx,loc.nz),v=q.vx*n.x+q.vz*n.y;if(v*o>0){q.vx-=1.2*v*n.x;q.vz-=1.2*v*n.y;audio.impact(Math.abs(v));chase.impact(Math.abs(v));}}}else{const hit=physics.resolveArenaBoundary();audio.impact(hit);chase.impact(hit);}}});
     const p=physics.interpolate(alpha);
@@ -154,8 +155,8 @@ async function boot(){
     chase.update(camera,rig.root,mode,dt,physics.state.vx,physics.state.vz);
     if(loaded&&!originalModel)lod.update(economy,0,camera.position.distanceTo(rig.root.position));
     
-    lastPhase='render';renderer.render(scene,camera);
-    if(loaded&&traffic&&!trafficStarted&&params.get('trafficModels')!=='0'){trafficStarted=true;setTimeout(()=>{void traffic.loadCivilianModels(async file=>{const base=import.meta.env.BASE_URL+'models/';const version='?v='+__CAR_VERSION__;if(import.meta.env.PROD){try{return (await loader().loadAsync(base+file.replace(/\.glb$/,'-optimized.glb')+version)).scene;}catch(e){console.warn('Optimized NPC unavailable',file,e);}}return (await loader().loadAsync(base+file+version)).scene;}).catch(e=>console.warn('Traffic loading failed',e));},1500);}
+    lastPhase='render';const renderStart=performance.now();renderer.render(scene,camera);const renderMs=performance.now()-renderStart;if(trace&&loaded&&!document.hidden){traceElapsed+=elapsed;traceFrames++;traceSlow+=elapsed>.05?1:0;traceMax=Math.max(traceMax,elapsed*1000);traceCpu+=performance.now()-cpuStart;traceRender+=renderMs;if(traceElapsed>=10){console.info('Wangan benchmark',JSON.stringify({seconds:traceElapsed,fps:traceFrames/traceElapsed,slowFrames:traceSlow,maxFrameMs:traceMax,p95,low,meanCpuMs:traceCpu/traceFrames,meanRenderSubmissionMs:traceRender/traceFrames,scale:quality,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries,traffic:!!traffic}));traceElapsed=traceFrames=traceSlow=traceMax=traceCpu=traceRender=0;}}
+    if(loaded&&traffic&&!trafficStarted&&params.get('trafficModels')!=='0'){trafficStarted=true;setTimeout(()=>{void traffic.loadCivilianModels(async file=>{const base=import.meta.env.BASE_URL+'models/';const version='?v='+__CAR_VERSION__;if(params.get('npcKtx2')==='1'){try{return (await loader().loadAsync(base+file.replace(/\.glb$/,'-ktx2.glb')+version)).scene;}catch(e){console.warn('NPC KTX2 unavailable; using LOD WebP',file);}}return (await loader().loadAsync(base+file+version)).scene;},async root=>{await renderer.compileAsync(root,camera,scene);}).catch(e=>console.warn('Traffic loading failed',e));},1500);}
     if(loaded&&!status.hidden){loading(100,'READY');status.hidden=true;hud.show();}
     }catch(e){renderer.setAnimationLoop(null);console.error('Frame failure',lastPhase,e);status.hidden=false;fail('Frame failure ('+lastPhase+'): '+String(e));}
   });

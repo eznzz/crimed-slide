@@ -14,3 +14,5 @@ it('respects resolution floor and ceiling',()=>{
  for(let i=0;i<100;i++)q.update(60,16);
  expect(q.scale).toBe(1);
 });
+
+it('preserves Wangan resolution floor and custom step across resize',()=>{const q=new AdaptiveQuality(1,1,.85,.05);q.update(40,30);expect(q.update(40,30)).toBeCloseTo(.95);for(let i=0;i<20;i++)q.update(40,30);expect(q.scale).toBeCloseTo(.85);q.setCeiling(.7);expect(q.scale).toBeCloseTo(.7);q.setCeiling(1);expect(q.scale).toBeCloseTo(.85);});
