@@ -1,6 +1,6 @@
 import {NodeIO} from '@gltf-transform/core';
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
-import {simplify,weld,textureCompress,join,flatten,dedup,normals} from '@gltf-transform/functions';
+import {simplify,weld,textureCompress,join,flatten,dedup,normals,prune} from '@gltf-transform/functions';
 import {MeshoptSimplifier} from 'meshoptimizer';
 import sharp from 'sharp';
 import {stat,writeFile} from 'node:fs/promises';
@@ -18,15 +18,18 @@ for(const name of names){
  for(const [level,budget,size,error] of [[0,25000,1024,.025],[1,8000,512,.05],[2,1500,256,.12]]){
   const doc=await io.read(source),before=triangles(doc),sourcePrimitives=primitives(doc);
   const animated=level<2;
+  const laurel=name.includes('nissan_laurel');
   // Preserve wheel-sized primitives for runtime pivot extraction; report hierarchy cost.
   const sourceNodes=doc.getRoot().listNodes().length;
   // Flatten static NPC transforms before joining compatible material groups.
-  if(!animated)await doc.transform(flatten());await doc.transform(dedup({propertyTypes:['Accessor','Texture']}),weld());
+  if(!animated||laurel)await doc.transform(flatten());await doc.transform(dedup({propertyTypes:['Accessor','Texture']}),weld());
   const sourceMaterials=doc.getRoot().listMaterials().length;const mergedMaterials=batchMaterials(doc);
   const beforeBatch=primitives(doc);
-  await doc.transform(join({keepNamed:animated}),weld());
-  // Distant Leaf do not need imported tangent seams; the renderer can derive tangent space from UVs.
-  const targeted=level===2&&name.includes('nissan_leaf');
+  // Laurel has 1762 source nodes and no named wheel nodes. Keep its wheel-material meshes separate in near LODs.
+  if(laurel&&animated){for(const node of doc.getRoot().listNodes()){const mesh=node.getMesh();if(!mesh)continue;const wheel=mesh.listPrimitives().some(p=>/wheel|calliper/i.test(p.getMaterial()?.getName()??''));node.setName(wheel?'npc-wheel-part-'+node.getName():'');}}
+  await doc.transform(join({keepNamed:animated}),weld(),prune());
+  // Distant Laurel can relax normal/tangent seams after static batching.
+  const targeted=level===2&&laurel;
   if(targeted){for(const mesh of doc.getRoot().listMeshes())for(const p of mesh.listPrimitives()){p.setAttribute('TANGENT',null);p.setAttribute('NORMAL',null);}await doc.transform(weld());}
   const joinedTriangles=triangles(doc);
   await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,budget/Math.max(1,joinedTriangles)),error,lockBorder:false}));
