@@ -16,7 +16,7 @@ import { nightSky } from './world/NightSky';
 import { createTestTrack } from './world/TestTrack';
 import { VehiclePhysics } from './physics/VehiclePhysics';
 import { KeyboardInput } from './core/KeyboardInput';
-import { sampleTrack } from './world/TrackSurface';
+import { sampleTrack, sampleHandlingTrack } from './world/TrackSurface';
 import { WaterSpray } from './rendering/WaterSpray';
 import { DrivingAudio } from './audio/DrivingAudio';
 import { DrivingHud } from './ui/DrivingHud';
@@ -104,7 +104,7 @@ async function boot(){
     perfTime+=elapsed;frames++;uiTime+=elapsed;
     if(!loaded){perfTime=0;frames=0;}else if(perfTime>=2){fps=frames/perfTime;if(frameCount){const sorted=Array.from(frameTimes.subarray(0,frameCount)).sort((a,b)=>a-b);p95=sorted[Math.ceil(frameCount*.95)-1];const tail=sorted.slice(-Math.max(1,Math.ceil(frameCount*.01)));low=1000/(tail.reduce((a,b)=>a+b,0)/tail.length);}const next=new URLSearchParams(location.search).get('fixedScale')==='1'?Math.min(devicePixelRatio,1):adaptive.update(fps,p95);if(next!==quality){quality=next;renderer.setPixelRatio(quality);}perfTime=0;frames=0;}
     if(input.consumeReset()){chase.reset();physics.reset();time=0;frameCount=0;frameIndex=0;}
-    const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded){physics.step(step,input.read(),sampleTrack(physics.state.x,physics.state.z),1,sampleTrack);audio.impact(physics.resolveArenaBoundary());}});
+    const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded){physics.step(step,input.read(),sampleHandlingTrack(physics.state.x,physics.state.z),1,sampleHandlingTrack);audio.impact(physics.resolveArenaBoundary());}});
     const p=physics.interpolate(alpha);
     rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;
     if(loaded)shadows.set(0,p.x,p.z,p.yaw,1.8,4.6);

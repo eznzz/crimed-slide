@@ -41,13 +41,13 @@ export class VehiclePhysics {
    const longitudinal=wu*cd-wv*sd,lateral=wu*sd+wv*cd;
    const load=this.suspension.loads[m.id];
    const drive=m.id==='RL'?torque.left:m.id==='RR'?torque.right:0;
-   const brake=clamp(input.brake,0,1)*(m.steer?1250:850)+(m.driven?clamp(input.handbrake,0,1)*2600:0);
+   const brake=clamp(input.brake,0,1)*(m.steer?1250:850)+(m.driven?clamp(input.handbrake,0,1)*1800:0);
    const slip=(w.omega*s.wheelRadius-longitudinal)/Math.max(3,Math.abs(longitudinal),Math.abs(w.omega*s.wheelRadius));
    w.slip=relaxSlip(w.slip,slip,dt,Math.abs(longitudinal),0.18);
    w.slipAngle=relaxSlip(w.slipAngle,Math.atan2(lateral,Math.max(1.5,Math.abs(longitudinal))),dt,Math.abs(longitudinal),0.24);
    w.load=load;
    const contact=sampleAt?.(q.x+c*m.x+n*m.z,q.z-n*m.x+c*m.z)??surface;
-   const f=tireForces(w.slip,w.slipAngle,load,contact.friction*gripScale*(m.driven?.85:1),contact.wetness,m.driven?.65:.85);
+   const f=tireForces(w.slip,w.slipAngle,load,contact.friction*gripScale,contact.wetness);
    const free=w.omega+(drive-f.longitudinal*s.wheelRadius)*dt/1.8;
    w.omega=Math.sign(free)*Math.max(0,Math.abs(free)-brake*dt/1.8);
    w.angle-=w.omega*dt;
