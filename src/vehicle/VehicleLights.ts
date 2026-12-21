@@ -1,0 +1,29 @@
+import * as T from 'three';
+export class VehicleLights{
+ private rear:T.MeshStandardMaterial[]=[];
+ private front:T.MeshStandardMaterial[]=[];
+ private brake=false;
+ constructor(private body:T.Group){}
+ bind(){
+ const bounds=new T.Box3().setFromObject(this.body);this.body.updateWorldMatrix(true,false);
+ const center=this.body.worldToLocal(bounds.getCenter(new T.Vector3()));
+ const frontZ=this.body.worldToLocal(new T.Vector3(bounds.min.x,bounds.min.y,bounds.min.z)).z;
+ const rearZ=this.body.worldToLocal(new T.Vector3(bounds.max.x,bounds.max.y,bounds.max.z)).z;
+ const width=bounds.max.x-bounds.min.x;
+ this.body.traverse(o=>{
+ if(!(o instanceof T.Mesh)||Array.isArray(o.material)||!(o.material instanceof T.MeshStandardMaterial))return;
+ const name=o.name.toLowerCase(),mat=o.material.name.toLowerCase();
+ const rear=name.includes('taillights_ok_tail')||mat==='tail';
+ const front=name.includes('misc_a_240sx_headlight')||mat==='240sx_headlight__spec';
+ if(!rear&&!front)return;
+ const copy=o.material.clone();copy.emissive.set(rear?0xff0803:0xfff0d8);copy.emissiveMap=copy.map;copy.emissiveIntensity=rear?1.8:2.5;o.material=copy;
+ (rear?this.rear:this.front).push(copy);
+ });
+ for(const side of [-1,1]){
+ const x=center.x+side*width*.34;
+ const lamp=new T.SpotLight(0xffefd8,950,65,.32,.55,2);lamp.position.set(x,.04,frontZ+.08);lamp.target.position.set(x,-.45,frontZ-22);this.body.add(lamp,lamp.target);
+ const tail=new T.PointLight(0xff1308,5,3,2);tail.position.set(x,.08,rearZ+.06);this.body.add(tail);
+ }
+ }
+ update(brake:boolean){if(brake===this.brake)return;this.brake=brake;for(const m of this.rear)m.emissiveIntensity=brake?5:1.8;}
+}
