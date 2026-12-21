@@ -26,7 +26,7 @@ for(const name of names){
   const sourceMaterials=doc.getRoot().listMaterials().length;const mergedMaterials=batchMaterials(doc);
   const beforeBatch=primitives(doc);
   // Laurel has 1762 source nodes and no named wheel nodes. Keep its wheel-material meshes separate in near LODs.
-  if(laurel&&animated){for(const node of doc.getRoot().listNodes()){const mesh=node.getMesh();if(!mesh)continue;const wheel=mesh.listPrimitives().some(p=>/wheel|calliper/i.test(p.getMaterial()?.getName()??''));node.setName(wheel?'npc-wheel-part-'+node.getName():'');}}
+  if(animated&&(laurel||name.includes('isuzu_elf')||name.includes('altezza'))){for(const node of doc.getRoot().listNodes()){const mesh=node.getMesh();if(!mesh)continue;const brake=mesh.listPrimitives().some(p=>/call?iper/i.test(p.getMaterial()?.getName()??''));const wheel=mesh.listPrimitives().some(p=>/wheel|tyre|tire|rim|limitediiwh/i.test(p.getMaterial()?.getName()??''))||name.includes('isuzu_elf')&&/^Object_(36|37|38|39|41|42|43|44|46|47|48|49|56|57|58|59|61|62|63|64)$/i.test(node.getName());if(brake)node.setName('npc-caliper-'+node.getName());else if(wheel)node.setName('npc-wheel-part-'+node.getName());else if(laurel)node.setName('');}}
   await doc.transform(join({keepNamed:animated}),weld(),prune());
   // Distant Laurel can relax normal/tangent seams after static batching.
   const targeted=level===2&&laurel;
