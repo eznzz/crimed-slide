@@ -31,7 +31,7 @@ export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile)
  const pending:{id:WheelId;g:T.BufferGeometry;material:T.Material|T.Material[];brake:boolean;tire:boolean}[]=[];
  for(const c of candidates){for(const [id,g] of parts(c.mesh,mid)){if(c.tire)boxes.get(id)!.union(g.boundingBox!);if(c.rim)rims.get(id)!.union(g.boundingBox!);pending.push({id,g,material:c.mesh.material,brake:c.brake,tire:c.tire});}}
  const centers=new Map<WheelId,T.Vector3>(),radii=new Map<WheelId,number>(),axes=new Map<WheelId,T.Vector3>();
- for(const id of ids){const fitted=fitWheel(pending.filter(p=>p.id===id&&p.tire).map(p=>p.g));centers.set(id,fitted.center);radii.set(id,fitted.radius);axes.set(id,fitted.axis);}
+ for(const id of ids){const fitted=fitWheel(pending.filter(p=>p.id===id&&p.tire).map(p=>p.g),car.id==='elf'?.65:.5);centers.set(id,fitted.center);radii.set(id,fitted.radius);axes.set(id,fitted.axis);}
  const front=(centers.get('FL')!.z+centers.get('FR')!.z)/2,rear=(centers.get('RL')!.z+centers.get('RR')!.z)/2;
  const rearEngine=car.id==='911'||car.id==='gt3rs';const fraction=car.id==='leaf'?.56:car.id==='elf'?.43:car.id==='alphard'?.59:car.id==='march'?.62:rearEngine?.39:car.id==='rx7'?.50:(car.id==='r34')?.57:.54,cg=front+(rear-front)*(1-fraction),cgHeight=car.id==='elf'?1.05:car.id==='alphard'?.75:car.id==='leaf'?.49:rearEngine?.48:.52;
  if(rear-front<1.8||rear-front>(car.id==='elf'?4.5:3.2))throw new Error('Invalid wheelbase');

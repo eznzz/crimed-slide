@@ -11,7 +11,7 @@ Baseline: 2026-12-21, main at 8c9e5ca. This is the single cross-project backlog;
 - For each development session: inspect current main and CI, implement coherent tasks, run available tests, update roadmap and subsystem docs, verify deployment when available. Report blockers rather than inventing results.
 
 ## P0 — stability and verification
-- [ ] QA-01 VERIFY: Confirm current Expressway and audio builds/deployment; inspect failures and fix regressions. Current baseline CI #190 / Alpha #131 in progress.
+- [ ] QA-01 VERIFY: Confirm current Expressway and audio builds/deployment; inspect failures and fix regressions. CI 50745529806 and Alpha 50745529612 failed: Elf fitted radius. Truck-specific radius limit adjusted; rerun pending.
 - [ ] QA-02 TODO: Browser smoke tests across all thirteen cars and three maps; steering, reverse, reset, camera modes, F2, audio unlock/mute, loading and cache updates.
 - [ ] QA-03 TODO: Verify GT3 plate remains static while wheels spin; confirm regression test covers actual GLB hierarchy and all wheel orientations.
 - [ ] QA-04 TODO: Audit active source, docs and assets for remnants of removed vehicle; do not rewrite history without approval.
@@ -41,7 +41,7 @@ Baseline: 2026-12-21, main at 8c9e5ca. This is the single cross-project backlog;
 
 ## P1 — Fleet and physics
 - [ ] CAR-05 VERIFY: Leaf, Elf, Alphard and March player integration; actual wheel geometry tests, orientation, FWD/EV behavior, truck dual tires, lamps, suspension and acoustic calibration. Provisional specs; asset licensing gate QA-06.
-- [ ] EXP-12 VERIFY: Four civilian GLBs loaded once per type, shared clones and rigid batching, procedural fallback; wheel animation, LOD, draw-call budget, orientation and runtime validation remain.
+- [ ] EXP-12 VERIFY: Approved five-model traffic, 26 paint variants, 32% empty slots; pooled instances, shared geometry and exact material allowlists. Missing assets leave empty slots. Wheel animation, LOD, draw-call budget, paint visual verification and runtime validation remain.
 - [ ] CAR-01 VERIFY: Nine-car integration, geometry, axes, mass, drivetrain, camera and 1000 PS limit; validate each car visually and dynamically.
 - [ ] CAR-02 TODO: LC500 lamp material identification; per-car emissive/headlight tests; separate exhaust outlets and flame origins; preserve approved 240SX.
 - [ ] CAR-03 TODO: Per-car final drive, shift thresholds, inertia, brake balance, tire and suspension defaults; validate setup constraints and power/torque curves.

@@ -1,7 +1,7 @@
 import * as T from 'three';
 // Fit the narrow principal direction of the tire point cloud, then center
 // the wheel in its own axial/radial coordinates rather than world AABB.
-export function fitWheel(geometries:T.BufferGeometry[]){
+export function fitWheel(geometries:T.BufferGeometry[],maxRadius=.5){
  const points:T.Vector3[]=[],seen=new Set<string>();
  for(const g of geometries){const p=g.getAttribute('position');for(let i=0;i<p.count;i++){const v=new T.Vector3(p.getX(i),p.getY(i),p.getZ(i));const key=v.toArray().map(x=>Math.round(x*1e5)).join(',');if(!seen.has(key)){seen.add(key);points.push(v);}}}
  if(points.length<24)throw new Error('Insufficient tire vertices');
@@ -17,6 +17,6 @@ export function fitWheel(geometries:T.BufferGeometry[]){
  for(const p of points){const a=p.dot(axis),b=p.dot(u),c=p.dot(v);amin=Math.min(amin,a);amax=Math.max(amax,a);umin=Math.min(umin,b);umax=Math.max(umax,b);vmin=Math.min(vmin,c);vmax=Math.max(vmax,c);}
  const center=axis.clone().multiplyScalar((amin+amax)/2).addScaledVector(u,(umin+umax)/2).addScaledVector(v,(vmin+vmax)/2);
  const radius=((umax-umin)+(vmax-vmin))/4;
- if(!Number.isFinite(radius)||radius<.15||radius>.5)throw new Error('Invalid fitted radius');
+ if(!Number.isFinite(radius)||radius<.15||radius>maxRadius)throw new Error('Invalid fitted radius: '+radius);
  return {center,axis,radius};
 }

@@ -3,3 +3,6 @@ Select Expressway Run or ?map=expressway. Endless Shuto/Wangan-inspired three-la
 
 ## Living expressway
 24 lightweight procedural traffic vehicles in three lanes, streamed relative to player; sedan/truck silhouettes, headlights and taillights, lit building windows, Japanese Wangan signs and four recycled road lights. Disable traffic with traffic=0. Traffic is visual only, no collision or lane changes yet. No additional GLB downloads.
+
+## Approved Traffic Fleet v2.0
+March 19%, Leaf 18%, Alphard 17%, Elf 10%, AE86 4%, empty 32%. 26 approved colors, exact paint material allowlists, shared geometry and cached material variants. Re-roll on slot recycling. No procedural boxes; missing assets leave empty slots. Visual paint acceptance and performance pending.
