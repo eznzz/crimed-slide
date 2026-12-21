@@ -1,0 +1,10 @@
+import {sampleAsphalt} from '../physics/SurfaceModel';
+export const CHUNK=160,HALF_WIDTH=5.8;
+const x=(s:number)=>48*(1-Math.cos(s/240))+24*(1-Math.cos(s/95));
+const dx=(s:number)=>48/240*Math.sin(s/240)+24/95*Math.sin(s/95);
+const ddx=(s:number)=>48/240**2*Math.cos(s/240)+24/95**2*Math.cos(s/95);
+export function tunnel(s:number){const k=((Math.floor(s/CHUNK)%12)+12)%12;return k>=5&&k<=7;}
+export function point(s:number,o=0){const d=dx(s),n=Math.hypot(1,d);return {x:x(s)+o/n,z:-s+o*d/n,y:3*Math.sin(s/310)+1.2*Math.sin(s/120)-o*.035*Math.tanh(ddx(s)*180)};}
+export function project(px:number,pz:number){let s=-pz;for(let i=0;i<5;i++){const d=dx(s);s-=((x(s)-px)*d+s+pz)/(1+d*d+(x(s)-px)*ddx(s));}const d=dx(s),n=Math.hypot(1,d),nx=1/n,nz=d/n;return {s,o:(px-x(s))*nx+(pz+s)*nz,nx,nz};}
+export function height(x:number,z:number){const p=project(x,z);return point(p.s,p.o).y;}
+export function surface(x:number,z:number){const p=project(x,z);return sampleAsphalt(tunnel(p.s)?.12:.45);}

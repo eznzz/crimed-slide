@@ -17,7 +17,9 @@ import { ContactShadows } from './rendering/ContactShadows';
 import { loadPhotographicArena } from './world/PhotographicArena';
 import { nightSky } from './world/NightSky';
 import { MountainRoad } from './world/MountainRoad';
-import { height, project, point, mountainSurface, HALF_WIDTH } from './world/MountainProfile';
+import * as mountainProfile from './world/MountainProfile';
+import * as expresswayProfile from './world/ExpresswayProfile';
+import {ExpresswayRoad} from './world/ExpresswayRoad';
 import { vehicleSpec } from './vehicle/VehicleSpec';
 import { createTestTrack } from './world/TestTrack';
 import { VehiclePhysics } from './physics/VehiclePhysics';
@@ -64,19 +66,19 @@ async function boot(){
   scene.add(new T.HemisphereLight(0x819bcf,0x252b36,.25));
   const sun=new T.DirectionalLight(0x9cbaff,.15);sun.position.set(8,15,5);sun.castShadow=false;scene.add(sun);
   loading(15,'BUILDING ARENA');
-  const mountain=new URLSearchParams(location.search).get('map')==='mountain';const route=mountain?new MountainRoad():null;const track=mountain?route!.root:createTestTrack();scene.add(track);route?.update(0);if(mountain){camera.far=650;camera.updateProjectionMatrix();}
-  if(!mountain&&new URLSearchParams(location.search).get('environment')!=='procedural')await loadPhotographicArena(track,scene);
+  const mountain=params.get('map')==='mountain',expressway=params.get('map')==='expressway',road=mountain||expressway;const profile=expressway?expresswayProfile:mountainProfile;const {height,project,point,HALF_WIDTH}=profile;const routeSurface=expressway?expresswayProfile.surface:mountainProfile.mountainSurface;const route=expressway?new ExpresswayRoad():mountain?new MountainRoad():null;const track=route?route.root:createTestTrack();scene.add(track);route?.update(0);if(road){camera.far=650;camera.updateProjectionMatrix();}
+  if(!road&&new URLSearchParams(location.search).get('environment')!=='procedural')await loadPhotographicArena(track,scene);
   loading(35,'BAKING REFLECTIONS');
-  if(!mountain)for(const x of [-47,47])for(const z of [-48,48]){const pole=new T.Mesh(new T.CylinderGeometry(.12,.16,8,8),new T.MeshStandardMaterial({color:0x555963}));pole.position.set(x,4,z);scene.add(pole);const lamp=new T.Mesh(new T.BoxGeometry(1,.15,.45),new T.MeshBasicMaterial({color:0xffe6bc}));lamp.position.set(x,8,z);scene.add(lamp);const light=new T.PointLight(0xffe6bc,1800,75,2);light.position.set(x,7.8,z);scene.add(light);}
+  if(!road)for(const x of [-47,47])for(const z of [-48,48]){const pole=new T.Mesh(new T.CylinderGeometry(.12,.16,8,8),new T.MeshStandardMaterial({color:0x555963}));pole.position.set(x,4,z);scene.add(pole);const lamp=new T.Mesh(new T.BoxGeometry(1,.15,.45),new T.MeshBasicMaterial({color:0xffe6bc}));lamp.position.set(x,8,z);scene.add(lamp);const light=new T.PointLight(0xffe6bc,1800,75,2);light.position.set(x,7.8,z);scene.add(light);}
   if(legacyReflections){const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env).texture;scene.environmentIntensity=.22;env.dispose();pmrem.dispose();}
-  else if(mountain){const pmrem=new T.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(scene.background as T.Texture).texture;pmrem.dispose();scene.environmentIntensity=.55;}
+  else if(road){const pmrem=new T.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(scene.background as T.Texture).texture;pmrem.dispose();scene.environmentIntensity=.55;}
   else {scene.environment=createNightReflection(renderer,scene).texture;scene.environmentIntensity=.55;}
   const spray=new WaterSpray();scene.add(spray.points);
   let cgHeight:number=vehicleSpec.cgHeight;const rig=new VehicleRig();scene.add(rig.root);const lights=new VehicleLights(rig.body,selected.id);
   const shadows=new ContactShadows(100);scene.add(shadows.mesh);shadows.mesh.visible=new URLSearchParams(location.search).get('contactShadows')!=='0';
   const requestedCars=Number(new URLSearchParams(location.search).get('cars')??'4');
-  const carCount=mountain?1:Number.isFinite(requestedCars)?Math.max(1,Math.min(20,Math.floor(requestedCars))):4;
-  const chase=new RaceCamera();chase.setLength(selected.length);chase.setGround(mountain?height:undefined);const cameraObstacles:T.Object3D[]=[];track.traverse(o=>{if(o.name==='arena-concrete'||o.name==='arena-metal')cameraObstacles.push(o);});track.updateMatrixWorld(true);chase.setObstacles(cameraObstacles);chase.update(camera,rig.root,1,0,0,0);
+  const carCount=road?1:Number.isFinite(requestedCars)?Math.max(1,Math.min(20,Math.floor(requestedCars))):4;
+  const chase=new RaceCamera();chase.setLength(selected.length);chase.setGround(road?height:undefined);const cameraObstacles:T.Object3D[]=[];track.traverse(o=>{if(o.name==='arena-concrete'||o.name==='arena-metal')cameraObstacles.push(o);});track.updateMatrixWorld(true);chase.setObstacles(cameraObstacles);chase.update(camera,rig.root,1,0,0,0);
   const physics=new VehiclePhysics();physics.drivetrain.configureEngine(selected.id); const input=new KeyboardInput();setupPanel(app,selected.id,physics.setup);
   const silent=new URLSearchParams(location.search).get('audio')==='off';const audio=new DrivingAudio(selected);const exhaust=new ExhaustFlame(rig.body,selected.id);audio.onBackfire=()=>exhaust.fire();const hud=new DrivingHud(app);
   let mode=1,loaded=false,economy=!originalModel&&textureProfile!=='full';const lod=new VehicleLod(rig.body);const textures=new VehicleTexturePool();
@@ -116,11 +118,11 @@ async function boot(){
     perfTime+=elapsed;frames++;uiTime+=elapsed;
     if(!loaded){perfTime=0;frames=0;}else if(perfTime>=2){fps=frames/perfTime;if(frameCount){const sorted=Array.from(frameTimes.subarray(0,frameCount)).sort((a,b)=>a-b);p95=sorted[Math.ceil(frameCount*.95)-1];const tail=sorted.slice(-Math.max(1,Math.ceil(frameCount*.01)));low=1000/(tail.reduce((a,b)=>a+b,0)/tail.length);}const next=new URLSearchParams(location.search).get('fixedScale')==='1'?Math.min(devicePixelRatio,1):adaptive.update(fps,p95);if(next!==quality){quality=next;renderer.setPixelRatio(quality);}perfTime=0;frames=0;}
     if(input.consumeReset()){chase.reset();physics.reset();time=0;frameCount=0;frameIndex=0;}
-    const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded){const sample=mountain?mountainSurface:sampleHandlingTrack;physics.step(step,input.read(),sample(physics.state.x,physics.state.z),1,sample,mountain?height:undefined);if(mountain){const q=physics.state,loc=project(q.x,q.z),o=loc.o;if(Math.abs(o)>HALF_WIDTH-.4){const edge=point(loc.s,Math.sign(o)*(HALF_WIDTH-.4));q.x=edge.x;q.z=edge.z;const n=new T.Vector2(loc.nx,loc.nz),v=q.vx*n.x+q.vz*n.y;if(v*o>0){q.vx-=1.2*v*n.x;q.vz-=1.2*v*n.y;audio.impact(Math.abs(v));chase.impact(Math.abs(v));}}}else{const hit=physics.resolveArenaBoundary();audio.impact(hit);chase.impact(hit);}}});
+    const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded){const sample=road?routeSurface:sampleHandlingTrack;physics.step(step,input.read(),sample(physics.state.x,physics.state.z),1,sample,road?height:undefined);if(road){const q=physics.state,loc=project(q.x,q.z),o=loc.o;if(Math.abs(o)>HALF_WIDTH-.4){const edge=point(loc.s,Math.sign(o)*(HALF_WIDTH-.4));q.x=edge.x;q.z=edge.z;const n=new T.Vector2(loc.nx,loc.nz),v=q.vx*n.x+q.vz*n.y;if(v*o>0){q.vx-=1.2*v*n.x;q.vz-=1.2*v*n.y;audio.impact(Math.abs(v));chase.impact(Math.abs(v));}}}else{const hit=physics.resolveArenaBoundary();audio.impact(hit);chase.impact(hit);}}});
     const p=physics.interpolate(alpha);
-    rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;lastPhase='streaming';if(route)route.update(project(p.x,p.z).s);lastPhase='vehicle';if(mountain){rig.root.position.y=cgHeight+height(p.x,p.z);const c=Math.cos(p.yaw),n=Math.sin(p.yaw);rig.root.rotation.x=Math.atan2(height(p.x-n,p.z-c)-height(p.x+n,p.z+c),2);rig.root.rotation.z=Math.atan2(height(p.x+c,p.z-n)-height(p.x-c,p.z+n),2);}
-    if(loaded){const ground=mountain?height:undefined;shadows.set(0,p.x,p.z,p.yaw,1.8,selected.length,ground);let i=20;for(const w of rig.wheels.values()){const q=w.steer.getWorldPosition(new T.Vector3());shadows.set(i++,q.x,q.z,p.yaw,.28,.65,ground);}}
-    lights.update(input.read().brake>0);if(loaded)audio.update(physics,input.read().throttle,sampleTrack(p.x,p.z),!test,mode);
+    rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;lastPhase='streaming';if(route)route.update(project(p.x,p.z).s);lastPhase='vehicle';if(road){rig.root.position.y=cgHeight+height(p.x,p.z);const c=Math.cos(p.yaw),n=Math.sin(p.yaw);rig.root.rotation.x=Math.atan2(height(p.x-n,p.z-c)-height(p.x+n,p.z+c),2);rig.root.rotation.z=Math.atan2(height(p.x+c,p.z-n)-height(p.x-c,p.z+n),2);}
+    if(loaded){const ground=road?height:undefined;shadows.set(0,p.x,p.z,p.yaw,1.8,selected.length,ground);let i=20;for(const w of rig.wheels.values()){const q=w.steer.getWorldPosition(new T.Vector3());shadows.set(i++,q.x,q.z,p.yaw,.28,.65,ground);}}
+    lights.update(input.read().brake>0);if(loaded)audio.update(physics,input.read().throttle,(road?routeSurface:sampleTrack)(p.x,p.z),!test,mode);
     exhaust.update(dt);rig.body.rotation.x=physics.suspension.pitch;rig.body.rotation.z=physics.suspension.roll;
     if(loaded&&uiTime>=.1){hud.update(physics,mode,audio.muted);hud.performance(fps,renderer.info.render.calls,renderer.info.render.triangles,quality,economy,low,p95,renderer.info.memory.textures,renderer.info.memory.geometries);uiTime=0;}
     if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:physics.steeringFor(id),test?time*2:physics.wheels[id].angle);
@@ -135,6 +137,6 @@ async function boot(){
 }
 const start=()=>{status.hidden=false;void boot().catch(e=>{fail('Initialization failed: '+String(e));});};
 if(params.has('map')||params.has('car')||params.has('cars'))start();else{
- status.hidden=true;const menu=document.createElement('section');menu.className='start-menu';menu.innerHTML='<div class="start-panel"><div class="loading-brand">CRIMED<span>SLIDE</span></div><p>NIGHT OPERATIONS / SELECT SESSION</p><form><label>LOCATION<select name="map"><option value="arena">Industrial Arena</option><option value="mountain">Mountain Pass</option></select></label><label>VEHICLE<select name="car">'+cars.map(c=>'<option value="'+c.id+'">'+c.name+' — '+c.engine+'</option>').join('')+'</select></label><button type="submit">START SESSION</button></form></div>';app.append(menu);menu.querySelector('form')!.addEventListener('submit',e=>{e.preventDefault();const data=new FormData(e.currentTarget as HTMLFormElement);params.set('map',String(data.get('map')));params.set('car',String(data.get('car')));location.search=params.toString();});
+ status.hidden=true;const menu=document.createElement('section');menu.className='start-menu';menu.innerHTML='<div class="start-panel"><div class="loading-brand">CRIMED<span>SLIDE</span></div><p>NIGHT OPERATIONS / SELECT SESSION</p><form><label>LOCATION<select name="map"><option value="arena">Industrial Arena</option><option value="mountain">Mountain Pass</option><option value="expressway">Expressway Run</option></select></label><label>VEHICLE<select name="car">'+cars.map(c=>'<option value="'+c.id+'">'+c.name+' — '+c.engine+'</option>').join('')+'</select></label><button type="submit">START SESSION</button></form></div>';app.append(menu);menu.querySelector('form')!.addEventListener('submit',e=>{e.preventDefault();const data=new FormData(e.currentTarget as HTMLFormElement);params.set('map',String(data.get('map')));params.set('car',String(data.get('car')));location.search=params.toString();});
 }
 

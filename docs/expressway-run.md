@@ -1,0 +1,2 @@
+# Expressway Run v0.1
+Select Expressway Run or ?map=expressway. Endless Shuto/Wangan-inspired three-lane night highway with broad bends, elevation, concrete barriers, urban silhouettes and 480 m tunnel sections every 1920 m. Nine streamed chunks, shared road profile for collision, height and surface. The route is longitudinally endless, not a closed geographical ring or replica of Tokyo. No traffic, junctions or tunnel-specific reflection/audio yet. Visual and performance validation pending.
