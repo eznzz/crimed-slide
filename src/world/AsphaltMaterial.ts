@@ -15,5 +15,9 @@ export function asphaltMaterial(){
  c.save();c.translate(27,-28);c.rotate(-.25);c.font='italic bold 5px sans-serif';c.fillStyle='#a7a9a0';c.fillText('NO GRIP',0,0);c.fillStyle='#b7a642';c.fillText('DRIFT ZONE',0,5);c.restore();
  c.restore();
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
- return new T.MeshStandardMaterial({map,roughness:.9,metalness:0,envMapIntensity:.18});
+ // Independent repeating micro-surface, preserving the unique painted macro layer.
+ const n=512,detail=new Uint8Array(n*n*4);
+ for(let i=0;i<detail.length;i+=4){const v=Math.round(85+rnd()*120);detail.set([v,v,v,255],i);}
+ const bump=new T.DataTexture(detail,n,n);bump.wrapS=bump.wrapT=T.RepeatWrapping;bump.repeat.set(32,48);bump.magFilter=T.LinearFilter;bump.minFilter=T.LinearMipmapLinearFilter;bump.generateMipmaps=true;bump.needsUpdate=true;
+ return new T.MeshStandardMaterial({map,bumpMap:bump,bumpScale:.018,roughness:.9,metalness:0,envMapIntensity:.18});
 }

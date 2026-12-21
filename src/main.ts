@@ -43,7 +43,7 @@ function boot(){
   const ktx2=new KTX2Loader(basisManager).setTranscoderPath(import.meta.env.BASE_URL+'basis/').setWorkerLimit(2).detectSupport(renderer);
   const loader=()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);
   const loadVehicle=async(url:string)=>{if(useKtx2){try{return await loader().loadAsync(variantUrl(url));}catch(e){console.warn('KTX2 unavailable, using WebP',e);}}if(!originalModel&&import.meta.env.PROD&&textureProfile!=='full'){try{return await loader().loadAsync(url.replace(/\.glb(?=\?|$)/,'-'+textureProfile+'.glb'));}catch(e){console.warn('Texture profile unavailable, using FULL',e);}}return loader().loadAsync(url);};
-  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.shadowMap.enabled=false;app.prepend(renderer.domElement);
+  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=false;app.prepend(renderer.domElement);
   const legacyReflections=new URLSearchParams(location.search).get('reflections')==='legacy';
   scene.add(new T.HemisphereLight(0x819bcf,0x252b36,.45));
   const sun=new T.DirectionalLight(0x9cbaff,.35);sun.position.set(8,15,5);sun.castShadow=false;scene.add(sun);
