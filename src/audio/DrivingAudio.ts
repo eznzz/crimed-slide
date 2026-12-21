@@ -9,10 +9,10 @@ export class DrivingAudio{
  if(this.ctx){void this.ctx.resume().catch(()=>{});return;}
  try{
  const c=this.ctx=new AudioContext(),master=this.master=c.createGain();master.gain.value=this.muted?0:.65;
- const compressor=c.createDynamicsCompressor();compressor.threshold.value=-10;compressor.ratio.value=3;compressor.attack.value=.005;compressor.release.value=.15;master.connect(compressor).connect(c.destination);
- const motorGain=this.motorGain=c.createGain(),filter=this.motorFilter=c.createBiquadFilter();motorGain.gain.value=0;filter.type='lowpass';filter.frequency.value=1300;filter.Q.value=.55;filter.connect(motorGain).connect(master);
+ const compressor=c.createDynamicsCompressor();compressor.threshold.value=-3;compressor.knee.value=3;compressor.ratio.value=12;compressor.attack.value=.005;compressor.release.value=.15;master.connect(compressor).connect(c.destination);
+ const motorGain=this.motorGain=c.createGain(),filter=this.motorFilter=c.createBiquadFilter();motorGain.gain.value=0;filter.type='lowpass';filter.frequency.value=16000;filter.Q.value=.55;filter.connect(motorGain).connect(master);
  const osc=this.fallback=c.createOscillator(),fg=this.fallbackGain=c.createGain();const real=new Float32Array(13),imag=new Float32Array(13);for(let i=1;i<13;i++)imag[i]=Math.exp(-i*.19)/Math.sqrt(i);osc.setPeriodicWave(c.createPeriodicWave(real,imag));osc.frequency.value=30;fg.gain.value=1;osc.connect(fg).connect(filter);osc.start();
- if(c.audioWorklet)void c.audioWorklet.addModule(import.meta.env.BASE_URL+'synthesis/motor.js').then(()=>{const node=new AudioWorkletNode(c,'crimed-motor',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});node.connect(filter);this.motor=node;fg.gain.setTargetAtTime(0,c.currentTime,.03);void loadMotorTexture(c,node,import.meta.env.BASE_URL+'audio/engines/source/k20a/player/').catch(e=>console.warn('Motor texture unavailable',e));}).catch(()=>{});
+ if(c.audioWorklet)void c.audioWorklet.addModule(import.meta.env.BASE_URL+'synthesis/motor.js?v=6.2').then(()=>{const node=new AudioWorkletNode(c,'crimed-motor',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1]});node.connect(filter);this.motor=node;fg.gain.setTargetAtTime(0,c.currentTime,.03);void loadMotorTexture(c,node,import.meta.env.BASE_URL+'audio/engines/source/k20a/player/').catch(e=>console.warn('Motor texture unavailable',e));}).catch(()=>{});
  const noise=this.noise=c.createBuffer(1,c.sampleRate*4,c.sampleRate),d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  const src=c.createBufferSource();src.buffer=noise;src.loop=true;src.start();
  const band=(hz:number,q:number):Band=>{const filter=c.createBiquadFilter(),gain=c.createGain();filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=q;gain.gain.value=0;src.connect(filter).connect(gain).connect(master);return {filter,gain};};
@@ -28,7 +28,7 @@ export class DrivingAudio{
  const param=(a:AudioParam|undefined,v:number,tau=.055)=>a?.setTargetAtTime(v,t,tau);
  const gain=(g:GainNode|undefined,v:number)=>param(g?.gain,active?v:0,.065);
  param((this.motor?.parameters as unknown as Map<string,AudioParam>|undefined)?.get('rpm'),rpm,.035);param((this.motor?.parameters as unknown as ReadonlyMap<string,AudioParam>|undefined)?.get('load'),load);param((this.motor?.parameters as unknown as ReadonlyMap<string,AudioParam>|undefined)?.get('cut'),this.cut?1:0,.008);
- param(this.fallback?.frequency,rpm/30,.035);param(this.motorFilter?.frequency,(mode===0?550:850)+rpm*.19+load*950);gain(this.motorGain,(.25+.35*load)*(this.cut&&!this.motor? .75:1));
+ param(this.fallback?.frequency,rpm/30,.035);param(this.motorFilter?.frequency,mode===0?14000:18000);gain(this.motorGain,(.25+.35*load)*(this.cut&&!this.motor? .75:1));
  gain(this.roll?.gain,unit(speed/30)*.22);gain(this.wind?.gain,.035+unit(speed/40)*.12);
  const gear=p.drivetrain.gear;if(active&&this.gear&&gear!==this.gear){this.burst(.085,1400,.48,1.4);this.burst(.15,240,.42);this.burst(.19,3200,.18);}this.gear=gear;
  }
