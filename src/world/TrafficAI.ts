@@ -12,7 +12,7 @@ export function driveTraffic(c:TrafficDriver,length:number,width:number,obstacle
  const lead=front(c.o),targetLead=front(LANES[c.target]);
  const hazard=lead&&gap(lead)<Math.max(18,c.speed*2.2+Math.max(0,c.speed-lead.speed)*2);
  const changing=c.target!==c.lane;
- if(plan&&!changing&&hazard&&c.cooldown===0){
+ if(plan&&(c.contactTime??0)===0&&!changing&&hazard&&c.cooldown===0){
   const choices=[c.lane-1,c.lane+1].filter(l=>l>=0&&l<LANES.length&&safe(l));
   choices.sort((a,b)=>(front(LANES[b])?.s??Infinity)-(front(LANES[a])?.s??Infinity));
   if(choices.length){c.target=choices[0];c.mode=lead.player?'AVOID':'OVERTAKE';}
@@ -31,7 +31,7 @@ export function driveTraffic(c:TrafficDriver,length:number,width:number,obstacle
  if(emergency&&lead)desired=Math.min(desired,Math.max(0,lead.speed));
  const old=c.speed;const wanted=clamp((desired-c.speed)*1.8,-(emergency?9:4.5),2);c.acceleration=(c.acceleration??0)+clamp(wanted-(c.acceleration??0),-12*dt,8*dt);c.speed=Math.max(0,c.speed+c.acceleration*dt);
  if(c.target===c.lane)c.mode=desired<c.desired-1?(desired<c.speed-2?'BRAKE':'FOLLOW'):'CRUISE';
- const offset=LANES[c.target]-c.o;const lateralTarget=clamp(offset*1.5,-1.65,1.65);c.lateralVelocity=(c.lateralVelocity??0)+clamp(lateralTarget-(c.lateralVelocity??0),-2.8*dt,2.8*dt);c.o+=c.lateralVelocity*dt;
+ const offset=LANES[c.target]-c.o;const recovering=(c.contactTime??0)>0;const lateralTarget=recovering?0:clamp(offset*1.5,-1.65,1.65);c.lateralVelocity=(c.lateralVelocity??0)+clamp(lateralTarget-(c.lateralVelocity??0),-(recovering?1.4:2.8)*dt,(recovering?1.4:2.8)*dt);c.o+=c.lateralVelocity*dt;
  if(Math.abs(LANES[c.target]-c.o)<.025&&Math.abs(c.lateralVelocity)<.1){c.o=LANES[c.target];c.lateralVelocity=0;if(c.lane!==c.target){c.lane=c.target;c.cooldown=2.5;}}
  c.s+=(old+c.speed)*.5*dt;
 }
