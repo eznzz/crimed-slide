@@ -26,7 +26,7 @@ export class VehiclePhysics {
  }
  steeringFor(id:WheelId){return id.startsWith('F')?this.steer:0;}
  interpolate(a:number){const p=this.previous,q=this.state;return {x:p.x+(q.x-p.x)*a,z:p.z+(q.z-p.z)*a,yaw:p.yaw+(q.yaw-p.yaw)*a,vx:q.vx,vz:q.vz};}
- step(dt:number,input:DriverInput,surface:SurfaceSample,gripScale=1,sampleAt?:(x:number,z:number)=>SurfaceSample){
+ step(dt:number,input:DriverInput,surface:SurfaceSample,gripScale=1,sampleAt?:(x:number,z:number)=>SurfaceSample,heightAt?:(x:number,z:number)=>number){
   if(!(dt>0&&dt<=0.02))return;
   const q=this.state;this.previous={...q};
   const c=Math.cos(q.yaw),n=Math.sin(q.yaw);
@@ -57,6 +57,7 @@ export class VehiclePhysics {
   forwardForce-=u*(35+0.42*Math.abs(u));rightForce-=v*35;
   this.ax=forwardForce/s.mass;this.lateral=rightForce/s.mass;
   q.vx+=(-n*this.ax+c*this.lateral)*dt;q.vz+=(-c*this.ax-n*this.lateral)*dt;
+  if(heightAt){const gx=(heightAt(q.x+.5,q.z)-heightAt(q.x-.5,q.z)),gz=(heightAt(q.x,q.z+.5)-heightAt(q.x,q.z-.5));q.vx-=9.81*gx*dt;q.vz-=9.81*gz*dt;}
   q.yawRate+=(moment/1900-q.yawRate*0.15)*dt;
   q.yaw+=q.yawRate*dt;q.x+=q.vx*dt;q.z+=q.vz*dt;
  }
