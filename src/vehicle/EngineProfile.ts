@@ -12,4 +12,10 @@ const profiles:Record<string,EngineProfile>={
  '911':{curve:[[900,100],[3500,260],[5500,350],[7000,310],[7800,0]],ratios:[3.5,2.06,1.41,1.13,.92,.75],redline:7800,inertia:.3}
 };
 export function engineProfile(id:string){return profiles[id]??base;}
-export function output(p:EngineProfile){return {nm:Math.max(...p.curve.map(v=>v[1])),ps:Math.max(...p.curve.map(([rpm,nm])=>rpm*nm/7023.5))};}
+export const MAX_POWER_PS=1000;
+export function output(p:EngineProfile){
+ let peak=0;for(let i=1;i<p.curve.length;i++){const [a,x]=p.curve[i-1],[b,y]=p.curve[i],m=(y-x)/(b-a);peak=Math.max(peak,a*x,b*y);if(m<0){const r=(m*a-x)/(2*m);if(r>a&&r<b)peak=Math.max(peak,r*(x+m*(r-a)));}}
+ return {nm:Math.max(...p.curve.map(v=>v[1])),ps:peak/7023.5};
+}
+export function maxPowerScale(p:EngineProfile){return MAX_POWER_PS/output(p).ps;}
+export function limitedPowerScale(p:EngineProfile,value:number){return Math.max(.25,Math.min(maxPowerScale(p),Number.isFinite(value)?value:1));}

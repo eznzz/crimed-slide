@@ -1,5 +1,5 @@
 export const fields=[
- ['power','Engine power / torque multiplier',.25,5,.05,1],
+ ['power','Engine power / torque multiplier',.25,20,.05,1],
  ['grip','Tire grip multiplier',.25,2.5,.05,1],
  ['steering','Steering angle multiplier',.35,1.8,.05,1],
  ['steerRate','Steering speed multiplier',.25,4,.05,1],

@@ -1,4 +1,4 @@
-import {engineProfile,type EngineProfile} from '../vehicle/EngineProfile';
+import {engineProfile,limitedPowerScale,type EngineProfile} from '../vehicle/EngineProfile';
 import {defaults,type Setup} from '../vehicle/Setup';
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 export const ratios=[3.32,1.90,1.31,1,0.76] as const;
@@ -33,11 +33,12 @@ export class Drivetrain {
   const targetClutch=this.shiftTime>0||handbrake>0.5?0:clamp((this.rpm-950)/1200,0,1);
   this.clutch+=(targetClutch-this.clutch)*(1-Math.exp(-12*dt));
   let omega=this.rpm*2*Math.PI/60;
-  const combustion=throttle*engineTorque(this.rpm,this.profile.curve)*this.setup.power*(this.shiftTime>0?0.12:1);
+  const power=limitedPowerScale(this.profile,this.setup.power);
+  const combustion=throttle*engineTorque(this.rpm,this.profile.curve)*power*(this.shiftTime>0?0.12:1);
   const idle=clamp((900-this.rpm)*0.4,0,90);
   const drag=12+0.018*omega;
   if(this.shiftTime>0){const target=clamp(shaft*ratio,900*2*Math.PI/60,(this.profile.redline-200)*2*Math.PI/60);omega+=(target-omega)*(1-Math.exp(-18*dt));}
-  const clutchTorque=this.shiftTime>0?0:clamp((omega-shaft*ratio)*2.5,-Math.max(420,...this.profile.curve.map(v=>v[1]*1.15))*Math.max(1,this.setup.power),420*Math.max(1,this.setup.power))*this.clutch;
+  const clutchTorque=this.shiftTime>0?0:clamp((omega-shaft*ratio)*2.5,-Math.max(420,...this.profile.curve.map(v=>v[1]*1.15))*Math.max(1,power),Math.max(420,...this.profile.curve.map(v=>v[1]*1.15))*Math.max(1,power))*this.clutch;
   omega+=(combustion+idle-drag-clutchTorque)*dt/this.profile.inertia;
   this.rpm=clamp(omega*60/(2*Math.PI),850,this.profile.redline);
   return splitLsd(clutchTorque*ratio*0.9,leftOmega,rightOmega,this.setup.lsd);
