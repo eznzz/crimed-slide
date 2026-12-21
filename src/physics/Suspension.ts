@@ -1,6 +1,6 @@
 import {vehicleSpec as s,wheelMounts,type WheelId} from '../vehicle/VehicleSpec';
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
-export const springRate=32000, damperRate=3400;
+export const springRate=65000, damperRate=5200;
 const mounts=wheelMounts();
 const weight=s.mass*9.81;
 const staticLoad=(front:boolean)=>weight*(front?s.frontWeightFraction:1-s.frontWeightFraction)/2;

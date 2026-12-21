@@ -1,7 +1,7 @@
 import * as T from 'three';
 export const CAMERA_PRESETS=[
  {height:.04,distance:-2.55,lookY:.10,lookZ:-18,fov:78},
- {height:3.1,distance:5.15,lookY:.25,lookZ:-2.8,fov:65},
+ {height:2.1,distance:5.65,lookY:.25,lookZ:-2.8,fov:65},
  {height:1.05,distance:5.7,lookY:.22,lookZ:-3.2,fov:65},
  {height:1.8,distance:5.45,lookY:.35,lookZ:-3.2,fov:65}
 ] as const;
