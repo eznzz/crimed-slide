@@ -37,14 +37,14 @@ export class VehiclePhysics {
   const u=-n*q.vx-c*q.vz, v=c*q.vx-n*q.vz;
   this.steer+=clamp(steeringTarget(input.steer,Math.hypot(u,v))*this.setup.steering-this.steer,-2.8*dt*this.setup.steerRate,2.8*dt*this.setup.steerRate);
   this.suspension.step(dt,this.ax,this.lateral);
-  const torque=this.drivetrain.step(dt,input.throttle,this.wheels.RL.omega,this.wheels.RR.omega,input.handbrake);
+  const frontDriven=this.mounts.some(w=>w.steer&&w.driven),rearDriven=this.mounts.some(w=>!w.steer&&w.driven);const torque=this.drivetrain.step(dt,input.throttle,frontDriven&&!rearDriven?this.wheels.FL.omega:this.wheels.RL.omega,frontDriven&&!rearDriven?this.wheels.FR.omega:this.wheels.RR.omega,frontDriven&&!rearDriven?0:input.handbrake);
   let forwardForce=0,rightForce=0,moment=0;
   for(const m of this.mounts){
    const radius=this.radii.get(m.id)??s.wheelRadius;const w=this.wheels[m.id],delta=m.steer?this.steer:0,cd=Math.cos(delta),sd=Math.sin(delta);
    const wu=u+q.yawRate*m.x,wv=v+q.yawRate*m.z;
    const longitudinal=wu*cd-wv*sd,lateral=wu*sd+wv*cd;
    const load=this.suspension.loads[m.id];
-   const awd=this.mounts.some(w=>w.steer&&w.driven);const drive=m.driven?(m.id.endsWith('L')?torque.left:torque.right)*(awd?(m.steer?.35:.65):1):0;
+   const awd=frontDriven&&rearDriven;const drive=m.driven?(m.id.endsWith('L')?torque.left:torque.right)*(awd?(m.steer?.35:.65):1):0;
    const brake=clamp(input.brake,0,1)*(m.steer?1250:850)*this.setup.brake+(!m.steer?clamp(input.handbrake,0,1)*this.setup.handbrake:0);
    const slip=(w.omega*radius-longitudinal)/Math.max(3,Math.abs(longitudinal),Math.abs(w.omega*radius));
    w.slip=relaxSlip(w.slip,slip,dt,Math.abs(longitudinal),0.18);

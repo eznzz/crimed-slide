@@ -14,13 +14,13 @@ export function splitLsd(total:number,leftOmega:number,rightOmega:number,couplin
 }
 export class Drivetrain {
  constructor(private setup:Setup=defaults()){}
- private profile=engineProfile('240sx');
- configureEngine(id:string){this.profile=engineProfile(id);this.reset();}
+ private profile=engineProfile('240sx');private electric=false;
+ configureEngine(id:string){this.profile=engineProfile(id);this.electric=id==='leaf';this.reset();}
  rpm=900;gear=1;clutch=0;private shiftTime=0;private cooldown=0;
- reset(){this.rpm=900;this.gear=1;this.clutch=0;this.shiftTime=0;this.cooldown=0;}
+ reset(){this.rpm=this.electric?0:900;this.gear=1;this.clutch=0;this.shiftTime=0;this.cooldown=0;}
  step(dt:number,throttle:number,leftOmega:number,rightOmega:number,handbrake=0){
   throttle=clamp(throttle,0,1);
-  const shaft=Math.max(0,(leftOmega+rightOmega)/2);
+  const shaft=Math.max(0,(leftOmega+rightOmega)/2);if(this.electric){const ratio=this.profile.ratios[0]*this.setup.finalDrive;this.rpm=shaft*ratio*60/(2*Math.PI);this.gear=1;this.clutch=1;return splitLsd(throttle*engineTorque(this.rpm,this.profile.curve)*limitedPowerScale(this.profile,this.setup.power)*ratio*.94,leftOmega,rightOmega,this.setup.lsd);}
   let ratio=this.profile.ratios[this.gear-1]*this.setup.finalDrive;
   const shaftRpm=shaft*ratio*60/(2*Math.PI);
   this.cooldown=Math.max(0,this.cooldown-dt);

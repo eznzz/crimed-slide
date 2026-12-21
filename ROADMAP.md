@@ -12,7 +12,7 @@ Baseline: 2026-12-21, main at 8c9e5ca. This is the single cross-project backlog;
 
 ## P0 — stability and verification
 - [ ] QA-01 VERIFY: Confirm current Expressway and audio builds/deployment; inspect failures and fix regressions. Current baseline CI #190 / Alpha #131 in progress.
-- [ ] QA-02 TODO: Browser smoke tests across all nine cars and three maps; steering, reverse, reset, camera modes, F2, audio unlock/mute, loading and cache updates.
+- [ ] QA-02 TODO: Browser smoke tests across all thirteen cars and three maps; steering, reverse, reset, camera modes, F2, audio unlock/mute, loading and cache updates.
 - [ ] QA-03 TODO: Verify GT3 plate remains static while wheels spin; confirm regression test covers actual GLB hierarchy and all wheel orientations.
 - [ ] QA-04 TODO: Audit active source, docs and assets for remnants of removed vehicle; do not rewrite history without approval.
 - [ ] QA-05 TODO: Measure FPS, p95, 1% low, draw calls, triangles, GPU memory, load time and audio CPU on target hardware; compare traffic on/off, original/optimized and v7/v8.
@@ -40,6 +40,8 @@ Baseline: 2026-12-21, main at 8c9e5ca. This is the single cross-project backlog;
 - [ ] AUD-06 TODO: Audio graph lifecycle, mute/fallback behavior, clipping, DC, aliasing, sample-rate and CPU regression; compare v7/v8 before any default change.
 
 ## P1 — Fleet and physics
+- [ ] CAR-05 VERIFY: Leaf, Elf, Alphard and March player integration; actual wheel geometry tests, orientation, FWD/EV behavior, truck dual tires, lamps, suspension and acoustic calibration. Provisional specs; asset licensing gate QA-06.
+- [ ] EXP-12 TODO: Integrate four civilian GLBs into traffic with batched geometry, bounded draw calls, wheel animation and fallback; verify licensing and runtime performance.
 - [ ] CAR-01 VERIFY: Nine-car integration, geometry, axes, mass, drivetrain, camera and 1000 PS limit; validate each car visually and dynamically.
 - [ ] CAR-02 TODO: LC500 lamp material identification; per-car emissive/headlight tests; separate exhaust outlets and flame origins; preserve approved 240SX.
 - [ ] CAR-03 TODO: Per-car final drive, shift thresholds, inertia, brake balance, tire and suspension defaults; validate setup constraints and power/torque curves.
