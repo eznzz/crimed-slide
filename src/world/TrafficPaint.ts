@@ -3,6 +3,6 @@ export const trafficPaintSource=new WeakMap<T.Material,T.MeshStandardMaterial>()
 // Exact allowlist: preserve texture maps, trim, glass and shared source materials.
 export function paintTrafficBody(root:T.Object3D,names:readonly string[],color:string){
  const allowed=new Set(names.map(n=>n.toLowerCase())),copies=new Map<T.Material,T.Material>();
- root.traverse(o=>{if(!(o instanceof T.Mesh))return;const paint=(m:T.Material)=>{if(!(m instanceof T.MeshStandardMaterial)||!allowed.has(m.name.toLowerCase()))return m;let copy=copies.get(m);if(!copy){const v=m.clone();v.color.set(color);trafficPaintSource.set(v,m);copy=v;copies.set(m,copy);}return copy;};o.material=Array.isArray(o.material)?o.material.map(paint):paint(o.material);});
+ root.traverse(o=>{if(!(o instanceof T.Mesh))return;const paint=(m:T.Material)=>{if(!(m instanceof T.MeshStandardMaterial)||!allowed.has(m.name.toLowerCase())||m.transparent||m.alphaTest>0)return m;let copy=copies.get(m);if(!copy){const v=m.clone();v.color.set(color);trafficPaintSource.set(v,m);copy=v;copies.set(m,copy);}return copy;};o.material=Array.isArray(o.material)?o.material.map(paint):paint(o.material);});
  return copies.size;
 }
