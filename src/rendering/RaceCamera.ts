@@ -29,7 +29,7 @@ export class RaceCamera{
  this.desired.set(this.offset*(this.wangan?.18:1)+Math.sin(this.phase)*shake,p.height*(this.wangan&&chase?.88:1)+(this.wangan?0:this.kick)+Math.cos(this.phase*1.7)*shake,distance);root.localToWorld(this.desired);
  this.look.set(chase?-this.offset*.45:0,p.lookY,p.lookZ);root.localToWorld(this.look);
  // Follow fixed local poses exactly; only dynamic mode uses positional damping.
- const follow=chase?(this.initialized?1-Math.exp(-(this.wangan?45:9)*safeDt):1):1;
+ const follow=this.wangan?1:chase?(this.initialized?1-Math.exp(-9*safeDt):1):1;
  camera.position.lerp(this.desired,follow);this.target.lerp(this.look,follow);
  if(chase&&this.obstacles.length){
  root.getWorldPosition(this.anchor);this.anchor.y+=.45;
