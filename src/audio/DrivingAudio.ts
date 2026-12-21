@@ -28,7 +28,7 @@ export class DrivingAudio{
  const c=this.ctx;if(!c)return;const t=c.currentTime,rpm=p.drivetrain.rpm,speed=Math.hypot(p.state.vx,p.state.vz),load=unit(throttle);this.cut=limiterActive(rpm,load,this.cut);
  const param=(a:AudioParam|undefined,v:number,tau=.055)=>a?.setTargetAtTime(v,t,tau);
  const gain=(g:GainNode|undefined,v:number)=>param(g?.gain,active?v:0,.065);
- param((this.motor?.parameters as unknown as Map<string,AudioParam>|undefined)?.get('rpm'),rpm,.035);param(this.motor?.parameters.get('load'),load);param(this.motor?.parameters.get('cut'),this.cut?1:0,.008);
+ param((this.motor?.parameters as unknown as Map<string,AudioParam>|undefined)?.get('rpm'),rpm,.035);param((this.motor?.parameters as unknown as ReadonlyMap<string,AudioParam>|undefined)?.get('load'),load);param((this.motor?.parameters as unknown as ReadonlyMap<string,AudioParam>|undefined)?.get('cut'),this.cut?1:0,.008);
  param(this.fallback?.frequency,firingHz(rpm),.035);param(this.motorFilter?.frequency,(mode===0?550:850)+rpm*.19+load*950);gain(this.motorGain,this.bank?.ready?0:(.18+.28*load)*(this.cut&&!this.motor? .75:1));this.bank?.update(rpm,load,active,this.cut,mode);
  let slip=0;for(const w of Object.values(p.wheels)){slip+=unit(Math.max(Math.abs(w.slip)/.55,Math.abs(w.slipAngle)/.45))*unit(w.load/3200)*unit(Math.max(speed,Math.abs(w.omega)*.31)/4)/4;}
  param(this.tire?.filter.frequency,1250+slip*1500,.09);gain(this.tire?.gain,slip*.95*(1-surface.wetness*.25));gain(this.roll?.gain,unit(speed/30)*.22);gain(this.wind?.gain,.035+unit(speed/40)*.12);
