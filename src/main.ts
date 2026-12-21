@@ -17,7 +17,7 @@ import { ContactShadows } from './rendering/ContactShadows';
 import { loadPhotographicArena } from './world/PhotographicArena';
 import { nightSky } from './world/NightSky';
 import { MountainRoad } from './world/MountainRoad';
-import { height, offset, slope, roadX, mountainSurface, HALF_WIDTH } from './world/MountainProfile';
+import { height, project, point, mountainSurface, HALF_WIDTH } from './world/MountainProfile';
 import { vehicleSpec } from './vehicle/VehicleSpec';
 import { createTestTrack } from './world/TestTrack';
 import { VehiclePhysics } from './physics/VehiclePhysics';
@@ -115,9 +115,9 @@ async function boot(){
     perfTime+=elapsed;frames++;uiTime+=elapsed;
     if(!loaded){perfTime=0;frames=0;}else if(perfTime>=2){fps=frames/perfTime;if(frameCount){const sorted=Array.from(frameTimes.subarray(0,frameCount)).sort((a,b)=>a-b);p95=sorted[Math.ceil(frameCount*.95)-1];const tail=sorted.slice(-Math.max(1,Math.ceil(frameCount*.01)));low=1000/(tail.reduce((a,b)=>a+b,0)/tail.length);}const next=new URLSearchParams(location.search).get('fixedScale')==='1'?Math.min(devicePixelRatio,1):adaptive.update(fps,p95);if(next!==quality){quality=next;renderer.setPixelRatio(quality);}perfTime=0;frames=0;}
     if(input.consumeReset()){chase.reset();physics.reset();time=0;frameCount=0;frameIndex=0;}
-    const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded){const sample=mountain?mountainSurface:sampleHandlingTrack;physics.step(step,input.read(),sample(physics.state.x,physics.state.z),1,sample,mountain?height:undefined);if(mountain){const q=physics.state,o=offset(q.x,q.z);if(Math.abs(o)>HALF_WIDTH-.4){q.x=roadX(-q.z)+Math.sign(o)*(HALF_WIDTH-.4)*Math.hypot(1,slope(-q.z));const n=new T.Vector2(1,slope(-q.z)).normalize(),v=q.vx*n.x+q.vz*n.y;if(v*o>0){q.vx-=1.2*v*n.x;q.vz-=1.2*v*n.y;audio.impact(Math.abs(v));chase.impact(Math.abs(v));}}}else{const hit=physics.resolveArenaBoundary();audio.impact(hit);chase.impact(hit);}}});
+    const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded){const sample=mountain?mountainSurface:sampleHandlingTrack;physics.step(step,input.read(),sample(physics.state.x,physics.state.z),1,sample,mountain?height:undefined);if(mountain){const q=physics.state,loc=project(q.x,q.z),o=loc.o;if(Math.abs(o)>HALF_WIDTH-.4){const edge=point(loc.s,Math.sign(o)*(HALF_WIDTH-.4));q.x=edge.x;q.z=edge.z;const n=new T.Vector2(loc.nx,loc.nz),v=q.vx*n.x+q.vz*n.y;if(v*o>0){q.vx-=1.2*v*n.x;q.vz-=1.2*v*n.y;audio.impact(Math.abs(v));chase.impact(Math.abs(v));}}}else{const hit=physics.resolveArenaBoundary();audio.impact(hit);chase.impact(hit);}}});
     const p=physics.interpolate(alpha);
-    rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;lastPhase='streaming';route?.update(p.z);lastPhase='vehicle';if(mountain){rig.root.position.y=cgHeight+height(p.x,p.z);const c=Math.cos(p.yaw),n=Math.sin(p.yaw);rig.root.rotation.x=Math.atan2(height(p.x-n,p.z-c)-height(p.x+n,p.z+c),2);rig.root.rotation.z=Math.atan2(height(p.x+c,p.z-n)-height(p.x-c,p.z+n),2);}
+    rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;lastPhase='streaming';if(route)route.update(project(p.x,p.z).s);lastPhase='vehicle';if(mountain){rig.root.position.y=cgHeight+height(p.x,p.z);const c=Math.cos(p.yaw),n=Math.sin(p.yaw);rig.root.rotation.x=Math.atan2(height(p.x-n,p.z-c)-height(p.x+n,p.z+c),2);rig.root.rotation.z=Math.atan2(height(p.x+c,p.z-n)-height(p.x-c,p.z+n),2);}
     if(loaded){const ground=mountain?height:undefined;shadows.set(0,p.x,p.z,p.yaw,1.8,selected.length,ground);let i=20;for(const w of rig.wheels.values()){const q=w.steer.getWorldPosition(new T.Vector3());shadows.set(i++,q.x,q.z,p.yaw,.28,.65,ground);}}
     lights.update(input.read().brake>0);if(loaded)audio.update(physics,input.read().throttle,sampleTrack(p.x,p.z),!test,mode);
     exhaust.update(dt);rig.body.rotation.x=physics.suspension.pitch;rig.body.rotation.z=physics.suspension.roll;
