@@ -41,7 +41,7 @@ Baseline: 2026-12-21, main at 8c9e5ca. This is the single cross-project backlog;
 
 ## P1 — Fleet and physics
 - [ ] CAR-05 VERIFY: Leaf, Elf, Alphard and March player integration; actual wheel geometry tests, orientation, FWD/EV behavior, truck dual tires, lamps, suspension and acoustic calibration. Provisional specs; asset licensing gate QA-06.
-- [ ] EXP-12 TODO: Integrate four civilian GLBs into traffic with batched geometry, bounded draw calls, wheel animation and fallback; verify licensing and runtime performance.
+- [ ] EXP-12 VERIFY: Four civilian GLBs loaded once per type, shared clones and rigid batching, procedural fallback; wheel animation, LOD, draw-call budget, orientation and runtime validation remain.
 - [ ] CAR-01 VERIFY: Nine-car integration, geometry, axes, mass, drivetrain, camera and 1000 PS limit; validate each car visually and dynamically.
 - [ ] CAR-02 TODO: LC500 lamp material identification; per-car emissive/headlight tests; separate exhaust outlets and flame origins; preserve approved 240SX.
 - [ ] CAR-03 TODO: Per-car final drive, shift thresholds, inertia, brake balance, tire and suspension defaults; validate setup constraints and power/torque curves.
@@ -67,7 +67,7 @@ Baseline: 2026-12-21, main at 8c9e5ca. This is the single cross-project backlog;
 - [ ] INF-03 TODO: Evaluate gamepad/touch input and replay/telemetry as future scope, subject to user priorities.
 
 ## Completed baseline (implementation, not blanket acceptance)
-- Fixed 120 Hz physics, four-wheel dynamics, F2 setup, nine-car selection, 1000 PS cap, three maps, night rendering, optional optimized assets, v7 audio and experimental v8.0–8.3.
+- Fixed 120 Hz physics, four-wheel dynamics, F2 setup, thirteen-car selection, 1000 PS cap, three maps, night rendering, optional optimized assets, v7 audio and experimental v8.0–8.3.
 - v8.2 CI #187 and Alpha #128 succeeded. Subsequent versions require their own verification.
 - Living Wangan initial implementation: 67a6328. Audio v8.3: 618c67a.
 

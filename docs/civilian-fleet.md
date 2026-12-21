@@ -1,2 +1,4 @@
 # Civilian fleet
 Leaf 4.48 m / 1780 kg FWD electric single reduction; Elf 6.2 m / 3200 kg RWD diesel; Alphard 4.8 m / 1850 kg FWD V6; March 3.72 m / 980 kg FWD I4. Provisional tuning, not measured specifications. GLB metadata inspected: Leaf and March Ddiaz Design, Alphard OUTPISTON, CC BY-NC-SA 4.0; Elf ActsOfDoge, Sketchfab Standard. Verify redistribution rights before release. Elf spare tire excluded by node IDs. Dual rear tires modeled as one assembly per side. EV has direct torque and speed-dependent electric tone, no backfire. Geometry CI and visual orientation pending. Traffic integration tracked EXP-12.
+
+Traffic: four original GLBs loaded asynchronously once each, rigid batching and shared clones, up to three instances per type within existing 24 slots. Procedural fallback on load failure; trafficModels=0 disables GLB traffic. Static wheel meshes and approximate orientation pending. Optional WebP geometry-preserving build variants added.
