@@ -6,3 +6,6 @@ Combustion pressure envelope, alternating bank stereo for flat-six and V8, addit
 
 ## v8.2
 Per-cylinder fractional-model fixed sample runner delays (1–3 ms nominal), two collector resonances, independent mono exhaust/intake/mechanical worklet outputs plus legacy stereo mix for regression. Game mixes stems through camera-dependent lowpass and gain. Delay lengths and bank assignments are approximate, not measured manifolds. Smoothing coefficients precomputed per block. v7 unchanged.
+
+## v8.3
+Procedural stereo convolution impulse (850 ms, five early reflection taps plus decaying noise), four independent load/slip/speed tire channels, wet road spray, corrected hood (0) versus cockpit (4) filtering and preset-based stereo pan. This is approximate stereo perspective, not world-space HRTF. No measured tunnel IR. v7 remains default.
