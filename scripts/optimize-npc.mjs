@@ -1,6 +1,6 @@
 import {NodeIO} from '@gltf-transform/core';
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
-import {simplify,weld,textureCompress,join} from '@gltf-transform/functions';
+import {simplify,weld,textureCompress,join,flatten,dedup} from '@gltf-transform/functions';
 import {MeshoptSimplifier} from 'meshoptimizer';
 import sharp from 'sharp';
 import {stat,writeFile} from 'node:fs/promises';
@@ -14,13 +14,18 @@ for(const name of names){
  const source='public/models/'+name+'.glb';
  for(const [level,budget,size,error] of [[0,25000,1024,.025],[1,8000,512,.05],[2,1500,256,.12]]){
   const doc=await io.read(source),before=triangles(doc),sourcePrimitives=primitives(doc);
-  await doc.transform(weld(),simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,budget/Math.max(1,before)),error}),textureCompress({encoder:sharp,resize:[size,size],targetFormat:'webp'}));
+  // Flatten static NPC transforms before joining compatible material groups.
+  await doc.transform(flatten(),dedup({propertyTypes:['Accessor','Texture']}),weld());
   const beforeBatch=primitives(doc);
-  // Join only compatible primitives; retain distinct material identities for paint and glass.
-  await doc.transform(join({keepNamed:false}));
+  await doc.transform(join({keepNamed:false}),weld());
+  const joinedTriangles=triangles(doc);
+  await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,budget/Math.max(1,joinedTriangles)),error,lockBorder:false}));
+  // A second pass relaxes geometric error only for distant LODs.
+  if(level>0&&triangles(doc)>budget*1.25)await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,budget/Math.max(1,triangles(doc))),error:level===2?.35:.15,lockBorder:false}));
+  await doc.transform(textureCompress({encoder:sharp,resize:[size,size],targetFormat:'webp'}));
   const target='public/models/'+name+'-npc-lod'+level+'.glb';
   await io.write(target,doc);
-  const entry={name,level,budget,sourceTriangles:before,triangles:triangles(doc),sourcePrimitives,beforeBatch,afterBatch:primitives(doc),bytes:(await stat(target)).size};
+  const entry={name,level,budget,sourceTriangles:before,joinedTriangles,triangles:triangles(doc),budgetMet:triangles(doc)<=budget,sourcePrimitives,beforeBatch,afterBatch:primitives(doc),bytes:(await stat(target)).size};
   report.push(entry);console.log(JSON.stringify(entry));
  }
 }
