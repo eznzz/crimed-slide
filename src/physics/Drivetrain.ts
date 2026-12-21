@@ -3,7 +3,7 @@ import {defaults,type Setup} from '../vehicle/Setup';
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 export const ratios=[3.32,1.90,1.31,1,0.76] as const;
 export const finalDrive=4.08;
-const curve=[[900,110],[2000,190],[3500,324],[4500,367],[6000,335],[7000,259],[7600,0]];
+const curve:EngineProfile['curve']=[[900,110],[2000,190],[3500,324],[4500,367],[6000,335],[7000,259],[7600,0]];
 export function engineTorque(rpm:number,points:EngineProfile['curve']=curve){
  for(let i=1;i<points.length;i++){const [a,x]=points[i-1],[b,y]=points[i];if(rpm<=b)return x+(y-x)*clamp((rpm-a)/(b-a),0,1);}
  return 0;
@@ -25,7 +25,7 @@ export class Drivetrain {
   const shaftRpm=shaft*ratio*60/(2*Math.PI);
   this.cooldown=Math.max(0,this.cooldown-dt);
   if(this.shiftTime<=0&&this.cooldown<=0&&handbrake<0.5){
-   if(shaftRpm>this.setup.upshift&&this.rpm>this.setup.upshift-300&&this.gear<this.profile.ratios.length){this.gear++;this.shiftTime=0.22;this.cooldown=0.65;}
+   if(shaftRpm>Math.min(this.setup.upshift,this.profile.redline-200)&&this.rpm>Math.min(this.setup.upshift,this.profile.redline-200)-300&&this.gear<this.profile.ratios.length){this.gear++;this.shiftTime=0.22;this.cooldown=0.65;}
    else if(shaftRpm<this.setup.downshift&&this.gear>1){this.gear--;this.shiftTime=0.22;this.cooldown=0.65;}
   }
   this.shiftTime=Math.max(0,this.shiftTime-dt);
