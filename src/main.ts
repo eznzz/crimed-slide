@@ -46,6 +46,28 @@ const fleetOptimized=!calibrated&&import.meta.env.PROD&&new URLSearchParams(loca
 const modelUrl=fleetOptimized?import.meta.env.BASE_URL+'models/'+selected.file.replace(/\.glb$/,'-optimized.glb')+'?v='+__CAR_VERSION__:originalModel?import.meta.env.BASE_URL+'models/'+selected.file+'?v='+__CAR_VERSION__:import.meta.env.PROD?import.meta.env.BASE_URL+'models/nissan-240sx-optimized.glb?v='+__CAR_VERSION__:import.meta.env.BASE_URL+'models/nissan-240sx.glb';
 const variantUrl=(url:string)=>url.replace(/\.glb(?=\?|$)/,'-ktx2.glb');
 const app=document.querySelector<HTMLElement>('#app')!;
+const fullscreenButton=document.createElement('button');
+fullscreenButton.type='button';
+fullscreenButton.hidden=!document.fullscreenEnabled;
+fullscreenButton.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:110;padding:8px 12px;border:1px solid #59605a;border-radius:4px;background:#101619e8;color:#d6e74b;font:700 11px system-ui;letter-spacing:.1em;cursor:pointer';
+const syncFullscreen=()=>{
+  const active=!!document.fullscreenElement;
+  fullscreenButton.textContent=active?'EXIT FULLSCREEN':'FULLSCREEN';
+  fullscreenButton.setAttribute('aria-pressed',String(active));
+  fullscreenButton.title=active?'Exit fullscreen (Esc)':'Enter fullscreen';
+};
+fullscreenButton.addEventListener('click',async()=>{
+  fullscreenButton.disabled=true;
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  }catch(error){console.warn('Fullscreen unavailable',error);}
+  finally{fullscreenButton.disabled=false;syncFullscreen();fullscreenButton.blur();}
+});
+document.addEventListener('fullscreenchange',syncFullscreen);
+syncFullscreen();
+document.body.append(fullscreenButton);
+
 const status=document.querySelector<HTMLElement>('#loading-screen')!;
 const stage=document.querySelector<HTMLElement>('#loading-stage')!;
 const progress=document.querySelector<HTMLProgressElement>('#loading-progress')!;
@@ -109,7 +131,7 @@ async function boot(){
   }).catch(()=>{fail('Vehicle load failed');});
   let test=false;window.addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat)test=!test;});
   const resize=()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();};
-  window.addEventListener('resize',resize);resize();
+  window.addEventListener('resize',resize);document.addEventListener('fullscreenchange',()=>requestAnimationFrame(resize));resize();
   const clock=new FixedClock();let last=performance.now(),time=0,uiTime=0,perfTime=0,frames=0;let fps=0;const frameTimes=new Float64Array(240);let frameIndex=0,frameCount=0;let low=0,p95=0;let quality=Math.min(devicePixelRatio,1);const adaptive=new AdaptiveQuality(quality,quality);
   let lastPhase='startup';renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('GPU context lost — reload required');status.hidden=false;});
   renderer.setAnimationLoop(now=>{
