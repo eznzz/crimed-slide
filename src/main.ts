@@ -155,7 +155,7 @@ async function boot(){
     if(loaded&&!originalModel)lod.update(economy,0,camera.position.distanceTo(rig.root.position));
     
     lastPhase='render';const renderStart=performance.now();renderer.render(scene,camera);const renderMs=performance.now()-renderStart;if(params.get('perfTrace')==='1'&&renderMs>40)console.warn('Wangan slow render submission',{renderMs,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
-    if(loaded&&traffic&&!trafficStarted&&params.get('trafficModels')!=='0'){trafficStarted=true;setTimeout(()=>{void traffic.loadCivilianModels(async file=>{const base=import.meta.env.BASE_URL+'models/';const version='?v='+__CAR_VERSION__;if(import.meta.env.PROD){try{return (await loader().loadAsync(base+file.replace(/\.glb$/,'-optimized.glb')+version)).scene;}catch(e){console.warn('Optimized NPC unavailable',file,e);}}return (await loader().loadAsync(base+file+version)).scene;}).catch(e=>console.warn('Traffic loading failed',e));},1500);}
+    if(loaded&&traffic&&!trafficStarted&&params.get('trafficModels')!=='0'){trafficStarted=true;setTimeout(()=>{void traffic.loadCivilianModels(async file=>{const base=import.meta.env.BASE_URL+'models/';const version='?v='+__CAR_VERSION__;return (await loader().loadAsync(base+file+version)).scene;}).catch(e=>console.warn('Traffic loading failed',e));},1500);}
     if(loaded&&!status.hidden){loading(100,'READY');status.hidden=true;hud.show();}
     }catch(e){renderer.setAnimationLoop(null);console.error('Frame failure',lastPhase,e);status.hidden=false;fail('Frame failure ('+lastPhase+'): '+String(e));}
   });
