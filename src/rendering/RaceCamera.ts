@@ -7,6 +7,8 @@ export const CAMERA_PRESETS=[
 ] as const;
 export class RaceCamera{
  private desired=new T.Vector3();private target=new T.Vector3();private look=new T.Vector3();private velocity=new T.Vector3();private q=new T.Quaternion();private initialized=false;private offset=0;
+ private anchor=new T.Vector3();private ray=new T.Raycaster();private direction=new T.Vector3();private obstacles:T.Object3D[]=[];
+ setObstacles(objects:T.Object3D[]){this.obstacles=objects;}
  reset(){this.initialized=false;this.offset=0;}
  update(camera:T.PerspectiveCamera,root:T.Object3D,mode:number,dt:number,vx:number,vz:number){
  const p=CAMERA_PRESETS[mode]??CAMERA_PRESETS[1],speed=Math.hypot(vx,vz);
@@ -21,6 +23,12 @@ export class RaceCamera{
  // Follow fixed local poses exactly; only dynamic mode uses positional damping.
  const follow=dynamic?a:1;
  camera.position.lerp(this.desired,follow);this.target.lerp(this.look,follow);
+ if(mode!==0&&this.obstacles.length){
+ root.getWorldPosition(this.anchor);this.anchor.y+=.45;
+ this.direction.subVectors(camera.position,this.anchor);const distance=this.direction.length();
+ if(distance>.3){this.ray.set(this.anchor,this.direction.normalize());this.ray.near=.15;this.ray.far=distance;
+ const hit=this.ray.intersectObjects(this.obstacles,false)[0];if(hit)camera.position.copy(this.anchor).addScaledVector(this.direction,Math.max(.15,hit.distance-.25));}
+ }
  camera.position.y=Math.max(.22,camera.position.y);camera.up.set(0,1,0);camera.lookAt(this.target);
  const fov=p.fov+(dynamic?Math.min(speed*.25,12):0);
  const next=T.MathUtils.lerp(camera.fov,fov,this.initialized?a:1);

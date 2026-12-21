@@ -65,7 +65,7 @@ async function boot(){
   const shadows=new ContactShadows(20);scene.add(shadows.mesh);shadows.mesh.visible=new URLSearchParams(location.search).get('contactShadows')!=='0';
   const requestedCars=Number(new URLSearchParams(location.search).get('cars')??'4');
   const carCount=Number.isFinite(requestedCars)?Math.max(1,Math.min(20,Math.floor(requestedCars))):4;
-  const chase=new RaceCamera();chase.update(camera,rig.root,1,0,0,0);
+  const chase=new RaceCamera();const cameraObstacles:T.Object3D[]=[];track.traverse(o=>{if(o.name==='arena-concrete'||o.name==='arena-metal')cameraObstacles.push(o);});track.updateMatrixWorld(true);chase.setObstacles(cameraObstacles);chase.update(camera,rig.root,1,0,0,0);
   const physics=new VehiclePhysics(); const input=new KeyboardInput();
   const audio=new DrivingAudio();const hud=new DrivingHud(app);
   let mode=1,loaded=false,economy=!originalModel&&textureProfile!=='full';const lod=new VehicleLod(rig.body);const textures=new VehicleTexturePool();
