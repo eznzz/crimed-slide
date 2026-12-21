@@ -9,7 +9,7 @@ function batch(root:T.Group,geometry:T.BufferGeometry,material:T.Material,items:
 export function createTestTrack():T.Group{
  const root=new T.Group();
  const ground=new T.Mesh(new T.PlaneGeometry(300,300),new T.MeshStandardMaterial({color:0x282b30,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.02;root.add(ground);
- const road=new T.Mesh(new T.PlaneGeometry(TRACK_WIDTH,TRACK_LENGTH),asphaltMaterial());road.rotation.x=-Math.PI/2;root.add(road);
+ const road=new T.Mesh(new T.PlaneGeometry(TRACK_WIDTH,TRACK_LENGTH),asphaltMaterial());road.rotation.x=-Math.PI/2;road.name='arena-asphalt';root.add(road);
  const blocks:number[][]=[],containers:number[][]=[];
  for(const side of [-1,1]){
  for(let z=-77;z<=77;z+=4)blocks.push([side*49,.45,z,Math.PI/2]);

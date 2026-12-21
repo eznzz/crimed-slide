@@ -11,6 +11,7 @@ import { VehicleRig } from './vehicle/VehicleRig';
 import { bindVehicle, alignVehicleBody } from './vehicle/BindVehicle';
 import { ChaseCamera } from './rendering/ChaseCamera';
 import { ContactShadows } from './rendering/ContactShadows';
+import { loadPhotographicArena } from './world/PhotographicArena';
 import { nightSky } from './world/NightSky';
 import { createTestTrack } from './world/TestTrack';
 import { VehiclePhysics } from './physics/VehiclePhysics';
@@ -36,7 +37,7 @@ const variantUrl=(url:string)=>url.replace(/\.glb(?=\?|$)/,'-ktx2.glb');
 const app=document.querySelector<HTMLElement>('#app')!;
 const status=document.createElement('div');status.className='status';app.append(status);
 status.textContent='CRIMED SLIDE / Loading vehicle';
-function boot(){
+async function boot(){
   const scene=new T.Scene();scene.background=nightSky();scene.fog=new T.FogExp2(0x263448,0.004);
   const camera=new T.PerspectiveCamera(55,1,0.1,300);
   const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1));
@@ -48,7 +49,8 @@ function boot(){
   const legacyReflections=new URLSearchParams(location.search).get('reflections')==='legacy';
   scene.add(new T.HemisphereLight(0x819bcf,0x252b36,.45));
   const sun=new T.DirectionalLight(0x9cbaff,.35);sun.position.set(8,15,5);sun.castShadow=false;scene.add(sun);
-  scene.add(createTestTrack());
+  const track=createTestTrack();scene.add(track);
+  if(new URLSearchParams(location.search).get('environment')!=='procedural')await loadPhotographicArena(track,scene);
   for(const x of [-18,18])for(const z of [-18,18]){const pole=new T.Mesh(new T.CylinderGeometry(.12,.16,8,8),new T.MeshStandardMaterial({color:0x555963}));pole.position.set(x,4,z);scene.add(pole);const lamp=new T.Mesh(new T.BoxGeometry(1,.15,.45),new T.MeshBasicMaterial({color:0xffe6bc}));lamp.position.set(x,8,z);scene.add(lamp);const light=new T.PointLight(0xffe6bc,2200,45,2);light.position.set(x,7.8,z);scene.add(light);}
   if(legacyReflections){const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env).texture;scene.environmentIntensity=.22;env.dispose();pmrem.dispose();}
   else {scene.environment=createNightReflection(renderer,scene).texture;scene.environmentIntensity=.75;}
@@ -109,4 +111,4 @@ function boot(){
     renderer.render(scene,camera);
   });
 }
-try{boot();}catch(e){status.textContent='WebGL initialization failed: '+String(e);}
+void boot().catch(e=>{status.textContent='WebGL initialization failed: '+String(e);});
