@@ -8,10 +8,10 @@ export class DrivingAudio{
  private async loadRecording(key:string,path:string,loop:boolean){const c=this.ctx;if(!c||!this.master)return;try{const response=await fetch(import.meta.env.BASE_URL+'audio/'+path);if(!response.ok)return;const buffer=await c.decodeAudioData(await response.arrayBuffer());this.recordings.set(key,buffer);if(loop){
  const overlap=Math.min(Math.floor(buffer.sampleRate*.065),Math.floor(buffer.length/3));
  const clean=c.createBuffer(buffer.numberOfChannels,buffer.length-(overlap>=2?overlap:0),buffer.sampleRate);
- for(let i=0;i<buffer.numberOfChannels;i++)clean.copyToChannel(seamlessLoop(buffer.getChannelData(i),overlap),i);
+ for(let i=0;i<buffer.numberOfChannels;i++)clean.getChannelData(i).set(seamlessLoop(buffer.getChannelData(i),overlap));
  if(key==='engine'){
  for(let i=0;i<3;i++){const source=c.createBufferSource(),gain=c.createGain(),filter=c.createBiquadFilter();source.buffer=clean;source.loop=true;gain.gain.value=0;filter.type='lowpass';filter.frequency.value=[700,1800,4200][i];source.connect(filter).connect(gain).connect(this.master);source.start(0,clean.duration*i/3);this.motorLayers.push({source,gain,filter,reference:RPM_CENTERS[i]});}
- }else{const source=c.createBufferSource(),gain=c.createGain();source.buffer=clean;source.loop=true;gain.gain.value=0;source.connect(gain).connect(this.master);source.start();const exhaustOsc=c.createOscillator(),exhaustFilter=c.createBiquadFilter(),exhaustGain=this.exhaustLayer=c.createGain();exhaustOsc.type='triangle';exhaustOsc.frequency.value=45;exhaustFilter.type='lowpass';exhaustFilter.frequency.value=220;exhaustGain.gain.value=0;exhaustOsc.connect(exhaustFilter).connect(exhaustGain).connect(master);exhaustOsc.frequency.setValueAtTime(45,c.currentTime);exhaustOsc.start();this.exhaustOsc=exhaustOsc;this.loops.set(key,{source,gain});}
+ }else{const source=c.createBufferSource(),gain=c.createGain();source.buffer=clean;source.loop=true;gain.gain.value=0;source.connect(gain).connect(this.master);source.start();this.loops.set(key,{source,gain});}
  }}catch{/* procedural fallback */}}
  private playRecording(key:string,volume:number,rate=1){const c=this.ctx,b=this.recordings.get(key);if(!c||!b||!this.master||c.state!=='running')return false;const source=c.createBufferSource(),gain=c.createGain();source.buffer=b;source.playbackRate.value=rate;const t=c.currentTime,end=t+b.duration/rate;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(volume,t+Math.min(.008,(end-t)/4));gain.gain.setValueAtTime(volume,Math.max(t+.008,end-.025));gain.gain.linearRampToValueAtTime(0,end);source.connect(gain).connect(this.master);source.onended=()=>{source.disconnect();gain.disconnect();};source.start();return true;}
  unlock(){
@@ -21,7 +21,7 @@ export class DrivingAudio{
  const limiter=c.createDynamicsCompressor();limiter.threshold.value=-16;limiter.ratio.value=5;master.connect(limiter).connect(c.destination);
  const e=this.engine=c.createOscillator(),g=this.engineGain=c.createGain(),f=this.exhaust=c.createBiquadFilter();
  const real=new Float32Array(17),imag=new Float32Array(17);for(let i=1;i<17;i++)imag[i]=(i%2?.9:.45)/Math.pow(i,.85);
- e.setPeriodicWave(c.createPeriodicWave(real,imag));g.gain.value=0;f.type='lowpass';f.frequency.value=900;f.Q.value=.7;e.connect(f).connect(g).connect(master);e.start();
+ e.setPeriodicWave(c.createPeriodicWave(real,imag));g.gain.value=0;f.type='lowpass';f.frequency.value=900;f.Q.value=.7;e.connect(f).connect(g).connect(master);e.start();const exhaustOsc=c.createOscillator(),exhaustFilter=c.createBiquadFilter(),exhaustGain=this.exhaustLayer=c.createGain();exhaustOsc.type='triangle';exhaustOsc.frequency.value=45;exhaustFilter.type='lowpass';exhaustFilter.frequency.value=220;exhaustGain.gain.value=0;exhaustOsc.connect(exhaustFilter).connect(exhaustGain).connect(master);exhaustOsc.frequency.setValueAtTime(45,c.currentTime);exhaustOsc.start();this.exhaustOsc=exhaustOsc;
  const turbo=this.turbo=c.createOscillator(),tg=this.turboGain=c.createGain();turbo.type='sine';tg.gain.value=0;turbo.connect(tg).connect(master);turbo.start();
  const b=this.noise=c.createBuffer(1,c.sampleRate*3,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  const source=c.createBufferSource();source.buffer=b;source.loop=true;
