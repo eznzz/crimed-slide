@@ -1,5 +1,5 @@
 import {sampleAsphalt} from '../physics/SurfaceModel';
-export const CHUNK=96, HALF_WIDTH=4.5;
+export const CHUNK=96, HALF_WIDTH=3.6;
 export function roadX(s:number){return 22*(1-Math.cos(s/65))+12*(1-Math.cos(s/29))+9*(1-Math.cos(s/113));}
 export function elevation(s:number){return 8*(1-Math.cos(s/110))+3*(1-Math.cos(s/48));}
 export function slope(s:number){return 22/65*Math.sin(s/65)+12/29*Math.sin(s/29)+9/113*Math.sin(s/113);}

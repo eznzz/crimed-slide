@@ -6,3 +6,6 @@ Skip chunk bookkeeping until station changes; reject non-finite station; compute
 
 ## Freeze diagnostics
 ?map=mountain&audio=off prevents AudioContext startup. Frame exceptions display the last phase, GPU context loss displays an explicit error. These diagnostics cannot catch a blocked browser process. Station guard prevents unsafe integer iteration at extreme coordinates.
+
+## Session selection
+Default URL opens map and car menu. Road width 7.2m. Four selectable models, independent synthesized audio presets; 240SX retains approved coefficients. Other cars use provisional aligned whole-model rigs with shared physics, no calibrated wheel animation yet. Direct map/car URLs bypass menu.

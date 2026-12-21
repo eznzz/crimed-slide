@@ -15,7 +15,7 @@ import { ContactShadows } from './rendering/ContactShadows';
 import { loadPhotographicArena } from './world/PhotographicArena';
 import { nightSky } from './world/NightSky';
 import { MountainRoad } from './world/MountainRoad';
-import { height, offset, slope, roadX, mountainSurface } from './world/MountainProfile';
+import { height, offset, slope, roadX, mountainSurface, HALF_WIDTH } from './world/MountainProfile';
 import { vehicleSpec } from './vehicle/VehicleSpec';
 import { createTestTrack } from './world/TestTrack';
 import { VehiclePhysics } from './physics/VehiclePhysics';
@@ -30,12 +30,14 @@ import { alignParkedVehicle } from './vehicle/AlignParkedVehicle';
 import { VehicleLod } from './vehicle/VehicleLod';
 import { optimizeBody, setEconomyMaterials } from './vehicle/OptimizeBody';
 import { registerCache } from './core/AssetCache';
+import { cars, selectCar } from './vehicle/CarCatalog';
+const params=new URLSearchParams(location.search);const selected=selectCar(params.get('car'));const calibrated=selected.id==='240sx';
 const cacheReady=registerCache();
 const requestedProfile=new URLSearchParams(location.search).get('quality');
 const textureProfile=requestedProfile==='low'||requestedProfile==='full'?requestedProfile:'eco';
-const originalModel=new URLSearchParams(location.search).get('model')!=='optimized';
+const originalModel=!calibrated||new URLSearchParams(location.search).get('model')!=='optimized';
 const useKtx2=!originalModel&&import.meta.env.PROD&&new URLSearchParams(location.search).get('textures')==='ktx2';
-const modelUrl=originalModel?import.meta.env.BASE_URL+'models/nissan-240sx.glb?v='+__CAR_VERSION__:import.meta.env.PROD?import.meta.env.BASE_URL+'models/nissan-240sx-optimized.glb?v='+__CAR_VERSION__:import.meta.env.BASE_URL+'models/nissan-240sx.glb';
+const modelUrl=originalModel?import.meta.env.BASE_URL+'models/'+selected.file+'?v='+__CAR_VERSION__:import.meta.env.PROD?import.meta.env.BASE_URL+'models/nissan-240sx-optimized.glb?v='+__CAR_VERSION__:import.meta.env.BASE_URL+'models/nissan-240sx.glb';
 const variantUrl=(url:string)=>url.replace(/\.glb(?=\?|$)/,'-ktx2.glb');
 const app=document.querySelector<HTMLElement>('#app')!;
 const status=document.querySelector<HTMLElement>('#loading-screen')!;
@@ -73,7 +75,7 @@ async function boot(){
   const carCount=mountain?1:Number.isFinite(requestedCars)?Math.max(1,Math.min(20,Math.floor(requestedCars))):4;
   const chase=new RaceCamera();const cameraObstacles:T.Object3D[]=[];track.traverse(o=>{if(o.name==='arena-concrete'||o.name==='arena-metal')cameraObstacles.push(o);});track.updateMatrixWorld(true);chase.setObstacles(cameraObstacles);chase.update(camera,rig.root,1,0,0,0);
   const physics=new VehiclePhysics(); const input=new KeyboardInput();
-  const silent=new URLSearchParams(location.search).get('audio')==='off';const audio=new DrivingAudio();const exhaust=new ExhaustFlame(rig.body);audio.onBackfire=()=>exhaust.fire();const hud=new DrivingHud(app);
+  const silent=new URLSearchParams(location.search).get('audio')==='off';const audio=new DrivingAudio(selected);const exhaust=new ExhaustFlame(rig.body);audio.onBackfire=()=>exhaust.fire();const hud=new DrivingHud(app);
   let mode=1,loaded=false,economy=!originalModel&&textureProfile!=='full';const lod=new VehicleLod(rig.body);const textures=new VehicleTexturePool();
   window.addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat){economy=!economy;setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;}});
   window.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat)audio.toggle();});
@@ -92,7 +94,7 @@ async function boot(){
  for(const a of parkedAssets)if(a.status==='rejected')console.warn('Parked vehicle unavailable',a.reason);
  if(available.length<Math.min(3,carCount-1))console.warn('Benchmark fleet incomplete',available.length);
  for(let i=1;i<carCount;i++){if(!available.length)break;const parked=available[(i-1)%available.length].clone(true);parked.position.set(((i-1)%5-2)*3.5,0,-12-Math.floor((i-1)/5)*7);scene.add(parked);const bounds=new T.Box3().setFromObject(parked);const size=bounds.getSize(new T.Vector3());shadows.set(i,parked.position.x,parked.position.z,0,size.x,size.z);}
- }loading(85,'CALIBRATING VEHICLE');if(!originalModel)await textures.share(model);bindVehicle(model,rig);if(!originalModel)optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);lights.bind();exhaust.bind();spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;loading(95,'PREPARING FIRST FRAME');if(!originalModel&&import.meta.env.PROD)lod.prepare(async level=>{
+ }loading(85,'CALIBRATING VEHICLE');if(!originalModel)await textures.share(model);if(calibrated)bindVehicle(model,rig);else{const body=alignParkedVehicle(model,selected.length);body.position.y=-vehicleSpec.cgHeight;rig.body.add(body);}if(!originalModel)optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);lights.bind();exhaust.bind();spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;loading(95,'PREPARING FIRST FRAME');if(!originalModel&&import.meta.env.PROD)lod.prepare(async level=>{
  const url=modelUrl.replace('-optimized.glb','-optimized-lod'+level+'.glb');
  const {scene:body}=await loadVehicle(url);
  await textures.share(body);alignVehicleBody(body);optimizeBody(body);setEconomyMaterials(body,economy);return body;
@@ -111,7 +113,7 @@ async function boot(){
     perfTime+=elapsed;frames++;uiTime+=elapsed;
     if(!loaded){perfTime=0;frames=0;}else if(perfTime>=2){fps=frames/perfTime;if(frameCount){const sorted=Array.from(frameTimes.subarray(0,frameCount)).sort((a,b)=>a-b);p95=sorted[Math.ceil(frameCount*.95)-1];const tail=sorted.slice(-Math.max(1,Math.ceil(frameCount*.01)));low=1000/(tail.reduce((a,b)=>a+b,0)/tail.length);}const next=new URLSearchParams(location.search).get('fixedScale')==='1'?Math.min(devicePixelRatio,1):adaptive.update(fps,p95);if(next!==quality){quality=next;renderer.setPixelRatio(quality);}perfTime=0;frames=0;}
     if(input.consumeReset()){chase.reset();physics.reset();time=0;frameCount=0;frameIndex=0;}
-    const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded){const sample=mountain?mountainSurface:sampleHandlingTrack;physics.step(step,input.read(),sample(physics.state.x,physics.state.z),1,sample,mountain?height:undefined);if(mountain){const q=physics.state,o=offset(q.x,q.z);if(Math.abs(o)>4.1){q.x=roadX(-q.z)+Math.sign(o)*4.1*Math.hypot(1,slope(-q.z));const n=new T.Vector2(1,slope(-q.z)).normalize(),v=q.vx*n.x+q.vz*n.y;if(v*o>0){q.vx-=1.2*v*n.x;q.vz-=1.2*v*n.y;audio.impact(Math.abs(v));}}}else audio.impact(physics.resolveArenaBoundary());}});
+    const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded){const sample=mountain?mountainSurface:sampleHandlingTrack;physics.step(step,input.read(),sample(physics.state.x,physics.state.z),1,sample,mountain?height:undefined);if(mountain){const q=physics.state,o=offset(q.x,q.z);if(Math.abs(o)>HALF_WIDTH-.4){q.x=roadX(-q.z)+Math.sign(o)*(HALF_WIDTH-.4)*Math.hypot(1,slope(-q.z));const n=new T.Vector2(1,slope(-q.z)).normalize(),v=q.vx*n.x+q.vz*n.y;if(v*o>0){q.vx-=1.2*v*n.x;q.vz-=1.2*v*n.y;audio.impact(Math.abs(v));}}}else audio.impact(physics.resolveArenaBoundary());}});
     const p=physics.interpolate(alpha);
     rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;lastPhase='streaming';route?.update(p.z);lastPhase='vehicle';if(mountain){rig.root.position.y=vehicleSpec.cgHeight+height(p.x,p.z);const c=Math.cos(p.yaw),n=Math.sin(p.yaw);rig.root.rotation.x=Math.atan2(height(p.x-n,p.z-c)-height(p.x+n,p.z+c),2);rig.root.rotation.z=Math.atan2(height(p.x+c,p.z-n)-height(p.x-c,p.z+n),2);}
     if(mountain)shadows.mesh.visible=false;if(loaded&&!mountain)shadows.set(0,p.x,p.z,p.yaw,1.8,4.6);
@@ -128,4 +130,8 @@ async function boot(){
     }catch(e){renderer.setAnimationLoop(null);console.error('Frame failure',lastPhase,e);status.hidden=false;fail('Frame failure ('+lastPhase+'): '+String(e));}
   });
 }
-void boot().catch(e=>{fail('Initialization failed: '+String(e));});
+const start=()=>{status.hidden=false;void boot().catch(e=>{fail('Initialization failed: '+String(e));});};
+if(params.has('map')||params.has('car')||params.has('cars'))start();else{
+ status.hidden=true;const menu=document.createElement('section');menu.className='start-menu';menu.innerHTML='<div class="start-panel"><div class="loading-brand">CRIMED<span>SLIDE</span></div><p>NIGHT OPERATIONS / SELECT SESSION</p><form><label>LOCATION<select name="map"><option value="arena">Industrial Arena</option><option value="mountain">Mountain Pass</option></select></label><label>VEHICLE<select name="car">'+cars.map(c=>'<option value="'+c.id+'">'+c.name+' — '+c.engine+'</option>').join('')+'</select></label><button type="submit">START SESSION</button></form></div>';app.append(menu);menu.querySelector('form')!.addEventListener('submit',e=>{e.preventDefault();const data=new FormData(e.currentTarget as HTMLFormElement);params.set('map',String(data.get('map')));params.set('car',String(data.get('car')));location.search=params.toString();});
+}
+
