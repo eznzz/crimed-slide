@@ -138,7 +138,7 @@ async function boot(){
   const clock=new FixedClock();let last=performance.now(),time=0,uiTime=0,perfTime=0,frames=0;let fps=0;const frameTimes=new Float64Array(240);let frameIndex=0,frameCount=0;let low=0,p95=0;let quality=renderCeiling();const adaptive=new AdaptiveQuality(quality,quality,expressway?.85:.5,expressway?.05:.1);
   let sceneDetail=1,sceneSlow=0,sceneFast=0;
   const assetWarmup=new AssetWarmup(renderer);let traceUpload=0;
-  const trace=params.get('perfTrace')==='1';const gpuProfiler=trace?new GpuProfiler(renderer.getContext()):null;let traceElapsed=0,traceFrames=0,traceSlow=0,traceMax=0,traceCpu=0,traceRender=0,traceRoad=0,traceTraffic=0;
+  const trace=params.get('perfTrace')==='1';const gl=renderer.getContext();const gpuProfiler=trace&&'beginQuery' in gl?new GpuProfiler(gl):null;let traceElapsed=0,traceFrames=0,traceSlow=0,traceMax=0,traceCpu=0,traceRender=0,traceRoad=0,traceTraffic=0;
   let lastPhase='startup';renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('GPU context lost — reload required');status.hidden=false;});
   renderer.setAnimationLoop(now=>{
     try{const cpuStart=performance.now();lastPhase='physics';
