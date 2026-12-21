@@ -39,7 +39,8 @@ const requestedProfile=new URLSearchParams(location.search).get('quality');
 const textureProfile=requestedProfile==='low'||requestedProfile==='full'?requestedProfile:'eco';
 const originalModel=!calibrated||new URLSearchParams(location.search).get('model')!=='optimized';
 const useKtx2=!originalModel&&import.meta.env.PROD&&new URLSearchParams(location.search).get('textures')==='ktx2';
-const modelUrl=originalModel?import.meta.env.BASE_URL+'models/'+selected.file+'?v='+__CAR_VERSION__:import.meta.env.PROD?import.meta.env.BASE_URL+'models/nissan-240sx-optimized.glb?v='+__CAR_VERSION__:import.meta.env.BASE_URL+'models/nissan-240sx.glb';
+const fleetOptimized=!calibrated&&import.meta.env.PROD&&new URLSearchParams(location.search).get('model')==='optimized';
+const modelUrl=fleetOptimized?import.meta.env.BASE_URL+'models/'+selected.file.replace(/\.glb$/,'-optimized.glb')+'?v='+__CAR_VERSION__:originalModel?import.meta.env.BASE_URL+'models/'+selected.file+'?v='+__CAR_VERSION__:import.meta.env.PROD?import.meta.env.BASE_URL+'models/nissan-240sx-optimized.glb?v='+__CAR_VERSION__:import.meta.env.BASE_URL+'models/nissan-240sx.glb';
 const variantUrl=(url:string)=>url.replace(/\.glb(?=\?|$)/,'-ktx2.glb');
 const app=document.querySelector<HTMLElement>('#app')!;
 const status=document.querySelector<HTMLElement>('#loading-screen')!;
@@ -57,7 +58,7 @@ async function boot(){
   const basisManager=new T.LoadingManager();basisManager.setURLModifier(url=>/basis_transcoder\.(js|wasm)$/.test(url)?url+'?v='+T.REVISION:url);
   const ktx2=new KTX2Loader(basisManager).setTranscoderPath(import.meta.env.BASE_URL+'basis/').setWorkerLimit(2).detectSupport(renderer);
   const loader=()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);
-  const loadVehicle=async(url:string)=>{if(useKtx2){try{return await loader().loadAsync(variantUrl(url));}catch(e){console.warn('KTX2 unavailable, using WebP',e);}}if(!originalModel&&import.meta.env.PROD&&textureProfile!=='full'){try{return await loader().loadAsync(url.replace(/\.glb(?=\?|$)/,'-'+textureProfile+'.glb'));}catch(e){console.warn('Texture profile unavailable, using FULL',e);}}return loader().loadAsync(url);};
+  const loadVehicle=async(url:string)=>{if(useKtx2){try{return await loader().loadAsync(variantUrl(url));}catch(e){console.warn('KTX2 unavailable, using WebP',e);}}if(!originalModel&&import.meta.env.PROD&&textureProfile!=='full'){try{return await loader().loadAsync(url.replace(/\.glb(?=\?|$)/,'-'+textureProfile+'.glb'));}catch(e){console.warn('Texture profile unavailable, using FULL',e);}}try{return await loader().loadAsync(url);}catch(e){if(!fleetOptimized)throw e;console.warn('Optimized fleet asset unavailable; using original',e);return loader().loadAsync(import.meta.env.BASE_URL+'models/'+selected.file+'?v='+__CAR_VERSION__);}};
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;renderer.shadowMap.enabled=false;app.prepend(renderer.domElement);
   const legacyReflections=new URLSearchParams(location.search).get('reflections')==='legacy';
   scene.add(new T.HemisphereLight(0x819bcf,0x252b36,.25));

@@ -1,0 +1,2 @@
+# Fleet texture optimization
+Build generates six optional WebP/1024 GLBs. Original models remain default; select ?model=optimized&car=r35 (or another new car ID). All vertex attributes and indices are checked after decoding; no geometry simplification or cabin removal. Report at models/fleet-optimization.json. Actual savings and visual quality require CI and browser validation. Cache version includes every GLB.
