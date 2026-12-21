@@ -1,7 +1,7 @@
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 export const ratios=[3.32,1.90,1.31,1,0.76] as const;
 export const finalDrive=4.08;
-const curve=[[900,110],[2000,180],[3500,300],[4500,340],[6000,310],[7000,240],[7600,0]];
+const curve=[[900,110],[2000,190],[3500,324],[4500,367],[6000,335],[7000,259],[7600,0]];
 export function engineTorque(rpm:number){
  for(let i=1;i<curve.length;i++){const [a,x]=curve[i-1],[b,y]=curve[i];if(rpm<=b)return x+(y-x)*clamp((rpm-a)/(b-a),0,1);}
  return 0;
