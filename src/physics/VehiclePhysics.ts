@@ -44,8 +44,8 @@ export class VehiclePhysics {
    const wu=u+q.yawRate*m.x,wv=v+q.yawRate*m.z;
    const longitudinal=wu*cd-wv*sd,lateral=wu*sd+wv*cd;
    const load=this.suspension.loads[m.id];
-   const drive=m.id==='RL'?torque.left:m.id==='RR'?torque.right:0;
-   const brake=clamp(input.brake,0,1)*(m.steer?1250:850)*this.setup.brake+(m.driven?clamp(input.handbrake,0,1)*this.setup.handbrake:0);
+   const awd=this.mounts.some(w=>w.steer&&w.driven);const drive=m.driven?(m.id.endsWith('L')?torque.left:torque.right)*(awd?(m.steer?.35:.65):1):0;
+   const brake=clamp(input.brake,0,1)*(m.steer?1250:850)*this.setup.brake+(!m.steer?clamp(input.handbrake,0,1)*this.setup.handbrake:0);
    const slip=(w.omega*radius-longitudinal)/Math.max(3,Math.abs(longitudinal),Math.abs(w.omega*radius));
    w.slip=relaxSlip(w.slip,slip,dt,Math.abs(longitudinal),0.18);
    w.slipAngle=relaxSlip(w.slipAngle,Math.atan2(lateral,Math.max(1.5,Math.abs(longitudinal))),dt,Math.abs(longitudinal),0.24);
