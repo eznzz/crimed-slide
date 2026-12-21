@@ -1,3 +1,4 @@
+import {TrafficSpatialIndex} from './TrafficSpatialIndex';
 import {trafficProxy} from './TrafficProxy';
 import * as T from 'three';
 import {TrafficInstancing} from './TrafficInstancing';
@@ -17,12 +18,13 @@ const fallbackBounds={length:4.8,width:1.9};
 const noObstacles:readonly TrafficObstacle[]=[];
 export class ExpresswayTraffic{
  readonly root=new T.Group();private slots:Slot[]=[];private center=NaN;
- private bounds=new Map<string,{width:number;length:number}>();private beam=new T.SpotLight(0xffefd8,450,38,.42,.65,2);private loading?:Promise<void>;private templates=new Map<string,T.Group>();private variants=new Map<string,T.Group>();private pool=new Map<string,T.Group[]>();private attachBudget=1;private others:TrafficObstacle[]=[];private instancing=new TrafficInstancing(this.root);private instanceModels:T.Group[]=[];private detailScale=1;private proxyEnabled=true;
+ private bounds=new Map<string,{width:number;length:number}>();private beam=new T.SpotLight(0xffefd8,450,38,.42,.65,2);private loading?:Promise<void>;private templates=new Map<string,T.Group>();private variants=new Map<string,T.Group>();private pool=new Map<string,T.Group[]>();private attachBudget=1;private others:TrafficObstacle[]=[];private spatial=new TrafficSpatialIndex();private spatialEnabled=true;private candidates=0;private queries=0;
+ setSpatialEnabled(enabled:boolean){this.spatialEnabled=enabled;}private instancing=new TrafficInstancing(this.root);private instanceModels:T.Group[]=[];private detailScale=1;private proxyEnabled=true;
  setProxyEnabled(enabled:boolean){this.proxyEnabled=enabled;}private lodCamera?:T.PerspectiveCamera;private lodHeight=0;private lodPosition=new T.Vector3();private lodForward=new T.Vector3();
  setLodView(camera:T.PerspectiveCamera,height:number){this.lodCamera=camera;this.lodHeight=height;camera.getWorldDirection(this.lodForward);}
  private projectedLod(c:Slot,fallback:number){const camera=this.lodCamera;if(!camera||!this.lodHeight)return fallback;const p=point(c.s,c.o);this.lodPosition.set(p.x,p.y+1,p.z).sub(camera.position);const depth=this.lodPosition.dot(this.lodForward);if(depth<=0)return fallback;const length=this.bounds.get(c.entry!.id)?.length??4.8;const pixels=length*this.lodHeight/(2*Math.tan(camera.fov*Math.PI/360)*Math.max(1,depth));const high=(c.lod===0?100:130)/this.detailScale,medium=(c.lod===2?48:36)/this.detailScale;const proxy=(c.lod===3?24:16)/this.detailScale;return pixels>=high?0:pixels>=medium?1:this.proxyEnabled&&Math.abs(c.s-this.center)>130&&pixels<proxy?3:2;}
  setDetailScale(scale:number){this.detailScale=Math.max(.65,Math.min(1,scale));}
- stats(){let pooled=0,active=0;const lod=[0,0,0,0];for(const list of this.pool.values())pooled+=list.length;for(const slot of this.slots)if(slot.model){active++;if(slot.lod!==undefined)lod[slot.lod]++;}return {active,pooled,lod,variants:this.variants.size,templates:this.templates.size};}
+ stats(){let pooled=0,active=0;const lod=[0,0,0,0];for(const list of this.pool.values())pooled+=list.length;for(const slot of this.slots)if(slot.model){active++;if(slot.lod!==undefined)lod[slot.lod]++;}return {active,pooled,lod,meanCandidates:this.queries?this.candidates/this.queries:0,variants:this.variants.size,templates:this.templates.size};}
  constructor(count=12){this.beam.visible=false;this.root.add(this.beam,this.beam.target);for(let i=0;i<count;i++)this.slots.push({s:0,lane:i%3,speed:20,desired:20,o:LANES[i%3],target:i%3,cooldown:0,mode:'CRUISE',color:0});}
  private release(c:Slot){if(!c.model)return;const key=c.entry!.id+':'+c.color+':'+c.lod;const list=this.pool.get(key)??[];c.model.removeFromParent();if(list.length<2){let count=0;for(const v of this.pool.values())count+=v.length;if(count<12){list.push(c.model);this.pool.set(key,list);}}c.model=undefined;}
  private spawn(c:Slot){this.release(c);c.entry=chooseTraffic(Math.random());c.color=c.entry?Math.floor(Math.random()*c.entry.colors.length):0;c.speed=c.entry?.id==='elf'?18+Math.random()*3:19+Math.random()*8;c.desired=c.speed;c.target=c.lane;c.o=LANES[c.lane];c.cooldown=0;c.planIn=Math.random()*.1;c.lod=undefined;c.mode='CRUISE';}
@@ -41,15 +43,15 @@ export class ExpresswayTraffic{
   });
   const dimensions=(c:Slot)=>this.bounds.get(c.entry?.id??'')??fallbackBounds;
   const obstacle=(c:Slot):TrafficObstacle=>{const b=c.obstacle??(c.obstacle={s:0,o:0,speed:0,length:0,width:0});const d=dimensions(c);b.s=c.s;b.o=c.o;b.speed=c.speed;b.target=LANES[c.target];b.length=d.length;b.width=d.width;return b;};
+  this.spatial.clear();this.candidates=0;this.queries=0;for(const b of this.slots)if(b.model)this.spatial.add(obstacle(b));if(player)this.spatial.add(player);for(const b of staticObstacles)this.spatial.add(b);
   for(const c of this.slots){
    if(!c.entry)continue;
-   const others=this.others;others.length=0;for(const b of this.slots)if(b!==c&&b.model)others.push(obstacle(b));
-   if(player)others.push(player);others.push(...staticObstacles);
+   const others=this.others;if(this.spatialEnabled){this.spatial.query(c.s,c.speed,dimensions(c).length,others,c.obstacle);}else{others.length=0;for(const b of this.slots)if(b!==c&&b.model)others.push(obstacle(b));if(player)others.push(player);others.push(...staticObstacles);}this.candidates+=others.length;this.queries++;
    const d=dimensions(c);
    if(!c.model&&Math.abs(c.s-s)<=240&&others.some(b=>Math.abs(b.s-c.s)<(b.length+d.length)/2+4&&Math.abs(b.o-c.o)<(b.width+d.width)/2+.4)){c.s+=c.speed*Math.min(.1,Math.max(0,dt));continue;}
    const previousO=c.o;c.planIn=(c.planIn??0)-Math.min(.1,Math.max(0,dt));const plan=c.planIn<=0;if(plan)c.planIn+=.1;driveTraffic(c,d.length,d.width,others,dt,plan);
-   if(Math.abs(c.s-s)<=240)this.attach(c);
-   if(c.model){const nextO=c.o+(c.o-previousO)/Math.max(.1,c.speed*Math.max(.001,dt));const p=trafficPose(c.s,c.lane,c.o,nextO);c.model.position.set(p.x,p.y,p.z);c.model.rotation.y=p.yaw;}
+   const hadModel=!!c.model;if(Math.abs(c.s-s)<=240)this.attach(c);
+   if(c.model){if(this.spatialEnabled){const b=obstacle(c);if(!hadModel)this.spatial.add(b);}const nextO=c.o+(c.o-previousO)/Math.max(.1,c.speed*Math.max(.001,dt));const p=trafficPose(c.s,c.lane,c.o,nextO);c.model.position.set(p.x,p.y,p.z);c.model.rotation.y=p.yaw;}
   }
   this.instanceModels.length=0;for(const c of this.slots)if(c.model)this.instanceModels.push(c.model);this.instancing.update(this.instanceModels);
  }
