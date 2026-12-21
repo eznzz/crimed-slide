@@ -10,7 +10,7 @@ await Promise.all([MeshoptDecoder.ready,MeshoptEncoder.ready]);
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder,'meshopt.encoder':MeshoptEncoder});
 const npc=process.argv.includes('--npc');
 const manifest=npc?null:JSON.parse(await readFile(process.argv[2]??'assets/vehicles/nissan-240sx.json','utf8'));
-const names=['1985_toyota_sprinter_trueno_ae86','2023_nissan_leaf_sv_plus','2006_isuzu_elf','2003_toyota_alphard_g_mz','2004_nissan_march__micra_1.2_k12'];
+const names=['2006_isuzu_elf','traffic-mitsubishi_gto_twin_turbo','traffic-nissan_laurel_club_s_c35','traffic-subaru_impreza_wrx_sti_hatchback_grf-b','traffic-toyota_altezza_sxe10','traffic-toyota_aristo_v300_rs_limited','traffic-toyota_vellfire'];
 const inputs=npc?names.flatMap(name=>[0,1,2].map(level=>'public/models/'+name+'-npc-lod'+level+'.glb')):['','-lod1','-lod2'].map(suffix=>manifest.output.replace(/\.glb$/,suffix+'.glb'));
 const tool=process.env.TOKTX??'toktx';
 execFileSync(tool,['--version'],{stdio:'inherit'});

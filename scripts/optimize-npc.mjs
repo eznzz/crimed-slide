@@ -1,10 +1,10 @@
 import {NodeIO} from '@gltf-transform/core';
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
-import {simplify,weld,textureCompress,join,flatten,dedup,normals} from '@gltf-transform/functions';
+import {simplify,weld,textureCompress,join,flatten,dedup,normals,prune} from '@gltf-transform/functions';
 import {MeshoptSimplifier} from 'meshoptimizer';
 import sharp from 'sharp';
 import {stat,writeFile} from 'node:fs/promises';
-const names=['1985_toyota_sprinter_trueno_ae86','2023_nissan_leaf_sv_plus','2006_isuzu_elf','2003_toyota_alphard_g_mz','2004_nissan_march__micra_1.2_k12'];
+const names=['2006_isuzu_elf','traffic-mitsubishi_gto_twin_turbo','traffic-nissan_laurel_club_s_c35','traffic-subaru_impreza_wrx_sti_hatchback_grf-b','traffic-toyota_altezza_sxe10','traffic-toyota_aristo_v300_rs_limited','traffic-toyota_vellfire'];
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);
 await MeshoptSimplifier.ready;
 const triangles=doc=>doc.getRoot().listMeshes().reduce((n,m)=>n+m.listPrimitives().reduce((s,p)=>s+(p.getMode()===4?Math.floor((p.getIndices()?.getCount()??p.getAttribute('POSITION')?.getCount()??0)/3):0),0),0);
@@ -17,13 +17,19 @@ for(const name of names){
  const source='public/models/'+name+'.glb';
  for(const [level,budget,size,error] of [[0,25000,1024,.025],[1,8000,512,.05],[2,1500,256,.12]]){
   const doc=await io.read(source),before=triangles(doc),sourcePrimitives=primitives(doc);
+  const animated=level<2;
+  const laurel=name.includes('nissan_laurel');
+  // Preserve wheel-sized primitives for runtime pivot extraction; report hierarchy cost.
+  const sourceNodes=doc.getRoot().listNodes().length;
   // Flatten static NPC transforms before joining compatible material groups.
-  await doc.transform(flatten(),dedup({propertyTypes:['Accessor','Texture']}),weld());
+  if(!animated||laurel)await doc.transform(flatten());await doc.transform(dedup({propertyTypes:['Accessor','Texture']}),weld());
   const sourceMaterials=doc.getRoot().listMaterials().length;const mergedMaterials=batchMaterials(doc);
   const beforeBatch=primitives(doc);
-  await doc.transform(join({keepNamed:false}),weld());
-  // Distant Leaf and Alphard do not need imported tangent seams; the renderer can derive tangent space from UVs.
-  const targeted=level===2&&(name.includes('nissan_leaf')||name.includes('toyota_alphard'));
+  // Laurel has 1762 source nodes and no named wheel nodes. Keep its wheel-material meshes separate in near LODs.
+  if(laurel&&animated){for(const node of doc.getRoot().listNodes()){const mesh=node.getMesh();if(!mesh)continue;const wheel=mesh.listPrimitives().some(p=>/wheel|calliper/i.test(p.getMaterial()?.getName()??''));node.setName(wheel?'npc-wheel-part-'+node.getName():'');}}
+  await doc.transform(join({keepNamed:animated}),weld(),prune());
+  // Distant Laurel can relax normal/tangent seams after static batching.
+  const targeted=level===2&&laurel;
   if(targeted){for(const mesh of doc.getRoot().listMeshes())for(const p of mesh.listPrimitives()){p.setAttribute('TANGENT',null);p.setAttribute('NORMAL',null);}await doc.transform(weld());}
   const joinedTriangles=triangles(doc);
   await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,budget/Math.max(1,joinedTriangles)),error,lockBorder:false}));
@@ -33,7 +39,7 @@ for(const name of names){
   await doc.transform(textureCompress({encoder:sharp,resize:[size,size],targetFormat:'webp'}));
   const target='public/models/'+name+'-npc-lod'+level+'.glb';
   await io.write(target,doc);
-  const entry={name,level,budget,sourceTriangles:before,joinedTriangles,triangles:triangles(doc),budgetMet:triangles(doc)<=budget,sourceMaterials,mergedMaterials,materials:doc.getRoot().listMaterials().length,sourcePrimitives,beforeBatch,afterBatch:primitives(doc),bytes:(await stat(target)).size};
+  const entry={name,level,budget,sourceNodes,nodes:doc.getRoot().listNodes().length,sourceTriangles:before,joinedTriangles,triangles:triangles(doc),budgetMet:triangles(doc)<=budget,sourceMaterials,mergedMaterials,materials:doc.getRoot().listMaterials().length,sourcePrimitives,beforeBatch,afterBatch:primitives(doc),bytes:(await stat(target)).size};
   report.push(entry);console.log(JSON.stringify(entry));
  }
 }
