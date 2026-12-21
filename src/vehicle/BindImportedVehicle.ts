@@ -4,7 +4,7 @@ import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {alignParkedVehicle} from './AlignParkedVehicle';
 import type {VehicleRig} from './VehicleRig';
 import type {WheelId,WheelMount} from './VehicleSpec';
-import type {CarProfile} from './CarCatalog';
+import {importedYawCorrection,type CarProfile} from './CarCatalog';
 const ids:WheelId[]=['FL','FR','RL','RR'];
 function quadrant(x:number,z:number,mid:number):WheelId{return z<mid?(x<0?'FL':'FR'):(x<0?'RL':'RR');}
 function parts(mesh:T.Mesh,mid:number){
@@ -16,7 +16,7 @@ function parts(mesh:T.Mesh,mid:number){
  g.dispose();return result;
 }
 export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile){
- const holder=alignParkedVehicle(model,car.length);if(car.id==='r35')holder.rotation.y=Math.PI;
+ const holder=alignParkedVehicle(model,car.length);holder.rotation.y=importedYawCorrection(car.id);
  holder.updateMatrixWorld(true);
  const candidates:{mesh:T.Mesh;tire:boolean;rim:boolean;brake:boolean}[]=[];
  holder.traverse(o=>{if(!(o instanceof T.Mesh))return;const mat=Array.isArray(o.material)?o.material[0]:o.material;const n=o.name.toLowerCase(),m=mat.name.toLowerCase();

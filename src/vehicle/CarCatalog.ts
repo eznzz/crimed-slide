@@ -14,3 +14,6 @@ export const cars=[
 ] as const;
 export type CarProfile=typeof cars[number];
 export function selectCar(id:string|null):CarProfile{return cars.find(c=>c.id===id)??cars[0];}
+
+// Forward-axis corrections from in-game visual feedback, relative to automatic length alignment.
+export function importedYawCorrection(id:string){return ['ae86','rx7','lc500','r34','gt3rs'].includes(id)?Math.PI:0;}
