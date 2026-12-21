@@ -22,10 +22,13 @@ for(const name of names){
   const sourceMaterials=doc.getRoot().listMaterials().length;const mergedMaterials=batchMaterials(doc);
   const beforeBatch=primitives(doc);
   await doc.transform(join({keepNamed:false}),weld());
+  // Distant Leaf and Alphard do not need imported tangent seams; the renderer can derive tangent space from UVs.
+  const targeted=level===2&&(name.includes('nissan_leaf')||name.includes('toyota_alphard'));
+  if(targeted){for(const mesh of doc.getRoot().listMeshes())for(const p of mesh.listPrimitives())p.setAttribute('TANGENT',null);await doc.transform(weld());}
   const joinedTriangles=triangles(doc);
   await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,budget/Math.max(1,joinedTriangles)),error,lockBorder:false}));
   // A second pass relaxes geometric error only for distant LODs.
-  if(level>0&&triangles(doc)>budget*1.25)await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,budget/Math.max(1,triangles(doc))),error:level===2?.35:.15,lockBorder:false}));
+  if(level>0&&triangles(doc)>budget*1.25)await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,budget/Math.max(1,triangles(doc))),error:targeted?.65:level===2?.35:.15,lockBorder:false}));
   await doc.transform(textureCompress({encoder:sharp,resize:[size,size],targetFormat:'webp'}));
   const target='public/models/'+name+'-npc-lod'+level+'.glb';
   await io.write(target,doc);
