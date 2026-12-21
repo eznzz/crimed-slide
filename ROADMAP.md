@@ -79,3 +79,5 @@ Baseline: 2026-12-21, main at 8c9e5ca. This is the single cross-project backlog;
 - [ ] QA-01: CI 50746651208 / 50746651098 reached TypeScript build after Elf fix; remove extra closing brace in ExpresswayRoad.make. Full CI and deployment verification pending.
 
 - [ ] EXP-03 / EXP-12 VERIFY: user reported four civilian NPCs reversed (AE86 correct), no contacts or lights. Traffic-only yaw correction, SAT player/NPC contacts at physics tick, visible front/rear markers and one nearest-NPC road spotlight implemented. Verify visual lamp placement, orientation, FPS and CI; reciprocal NPC dynamics, native lamp meshes and per-NPC lighting remain pending.
+
+- [ ] EXP-12 / OPT-04 VERIFY: versioned GLB persistent cache, stale-version cleanup, single-flight traffic templates, skeleton-safe clones, bounded idle pool (2 per variant), uniform initial slot spacing, one recycle per update and spawn clearance. Paint exact allowlist unit tests added; actual GLB coverage and neutral base texture/color visual acceptance remain open. NPC following/overlap during motion, runtime memory and FPS soak test pending.
