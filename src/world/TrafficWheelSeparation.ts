@@ -1,6 +1,6 @@
 import * as T from 'three';
 // Conservative extraction: only disconnected, wheel-sized islands, never cut connected body triangles.
-export function separateWheelIslands(root:T.Group){
+export function separateWheelIslands(root:T.Group,relaxed=false){
  root.updateMatrixWorld(true);
  const bounds=new T.Box3().setFromObject(root),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
  const meshes:T.Mesh[]=[];root.traverse(o=>{if(o instanceof T.Mesh&&!(o instanceof T.SkinnedMesh)&&!o.children.length&&!Array.isArray(o.material)&&!Object.keys(o.geometry.morphAttributes).length)meshes.push(o);});
@@ -16,7 +16,7 @@ export function separateWheelIslands(root:T.Group){
  for(let i=0;i<count;i+=3){union(at(i),at(i+1));union(at(i),at(i+2));}
  const islands=new Map<number,number[]>();for(let i=0;i<count;i+=3){const k=find(at(i)),a=islands.get(k)??[];a.push(at(i),at(i+1),at(i+2));islands.set(k,a);}
  const rest:number[]=[],selected:number[][]=[];const v=new T.Vector3();
- for(const a of islands.values()){const b=new T.Box3();for(const i of a)b.expandByPoint(v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld));const s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());if(s.y>=.25&&s.y<=size.y*.65&&s.z>=.25&&s.z<=size.z*.25&&s.x<=s.y*.85&&s.z/s.y>.65&&s.z/s.y<1.5&&Math.abs(c.x-center.x)>size.x*.28&&c.y<bounds.min.y+size.y*.38&&Math.abs(c.z-center.z)>size.z*.16)selected.push(a);else for(const i of a)rest.push(i);}
+ for(const a of islands.values()){const b=new T.Box3();for(const i of a)b.expandByPoint(v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld));const s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());if(s.y>=.25&&s.y<=size.y*(relaxed?.78:.65)&&s.z>=.25&&s.z<=size.z*(relaxed?.34:.25)&&s.x<=s.y*(relaxed?1.15:.85)&&s.z/s.y>(relaxed?.5:.65)&&s.z/s.y<(relaxed?1.8:1.5)&&Math.abs(c.x-center.x)>size.x*(relaxed?.22:.28)&&c.y<bounds.min.y+size.y*(relaxed?.48:.38)&&Math.abs(c.z-center.z)>size.z*.16)selected.push(a);else for(const i of a)rest.push(i);}
  if(!selected.length||!rest.length)continue;
  // Share immutable vertex buffers; only index buffers are split. Original geometry stays intact.
  const make=(indices:number[])=>{const out=new T.BufferGeometry();for(const [name,attr] of Object.entries(g.attributes))out.setAttribute(name,attr);out.setIndex(indices);const box=new T.Box3(),point=new T.Vector3();for(const i of indices)box.expandByPoint(point.fromBufferAttribute(p,i));out.boundingBox=box;out.boundingSphere=box.getBoundingSphere(new T.Sphere());return out;};
