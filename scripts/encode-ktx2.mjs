@@ -8,14 +8,16 @@ import {join} from 'node:path';
 import sharp from 'sharp';
 await Promise.all([MeshoptDecoder.ready,MeshoptEncoder.ready]);
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder,'meshopt.encoder':MeshoptEncoder});
-const manifest=JSON.parse(await readFile(process.argv[2]??'assets/vehicles/nissan-240sx.json','utf8'));
+const npc=process.argv.includes('--npc');
+const manifest=npc?null:JSON.parse(await readFile(process.argv[2]??'assets/vehicles/nissan-240sx.json','utf8'));
+const names=['1985_toyota_sprinter_trueno_ae86','2023_nissan_leaf_sv_plus','2006_isuzu_elf','2003_toyota_alphard_g_mz','2004_nissan_march__micra_1.2_k12'];
+const inputs=npc?names.flatMap(name=>[0,1,2].map(level=>'public/models/'+name+'-npc-lod'+level+'.glb')):['','-lod1','-lod2'].map(suffix=>manifest.output.replace(/\.glb$/,suffix+'.glb'));
 const tool=process.env.TOKTX??'toktx';
 execFileSync(tool,['--version'],{stdio:'inherit'});
 const {KHRTextureBasisu}=await import('@gltf-transform/extensions');
 const temp=await mkdtemp(join(tmpdir(),'crimed-basis-'));
 try{
- for(const suffix of ['','-lod1','-lod2']){
-  const input=manifest.output.replace(/\.glb$/,suffix+'.glb');
+ for(const input of inputs){
   const output=input.replace(/\.glb$/,'-ktx2.glb');
   const doc=await io.read(input);
   let count=0;
