@@ -1,0 +1,2 @@
+import {describe,it,expect} from 'vitest';import {weights} from '../src/audio/EngineBank';
+describe('engine bank',()=>{const c=[930,1950,4050,7050];it('selects anchors and clamps endpoints',()=>{expect(weights(850,c)).toEqual([1,0,0,0]);expect(weights(7600,c)).toEqual([0,0,0,1]);expect(weights(1950,c)[1]).toBeCloseTo(1);});it('crossfades adjacent layers at constant power',()=>{for(let rpm=850;rpm<=7600;rpm+=17){const w=weights(rpm,c);expect(w.reduce((s,x)=>s+x*x,0)).toBeCloseTo(1);expect(w.filter(x=>x>1e-8).length).toBeLessThanOrEqual(2);}});});

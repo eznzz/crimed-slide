@@ -1,0 +1,2 @@
+# Nissan 240SX / Shonen v0.1
+Default recorded engine bank: public/audio/engines/shonen-bank/. Four provisional RPM anchors from the uploaded manifest. Log-RPM equal-power adjacent crossfade, smoothed playback rate and load filtering. Procedural engine is fallback only; use ?audio=synth for comparison. Tire, impact, shift and ambient synthesis retained. Limiter modulation is provisional, not a recorded limiter. No physics changes. Other parked cars remain silent. Listening calibration required. User confirmed redistribution rights.
