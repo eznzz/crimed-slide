@@ -1,1 +1,16 @@
-{}
+{
+  "asphalt": {
+    "baseColor": "asphalt_pit_lane_diff_1k.jpg",
+    "height": "asphalt_pit_lane_disp_1k.png",
+    "tileMeters": 2
+  },
+  "concrete": {
+    "baseColor": "concrete_floor_damaged_01_diff_1k.jpg",
+    "height": "concrete_floor_damaged_01_disp_1k.png"
+  },
+  "metal": {
+    "baseColor": "worn_corrugated_iron_diff_1k.jpg",
+    "height": "worn_corrugated_iron_disp_1k.png"
+  },
+  "sky": "moonless_golf_1k.exr"
+}
