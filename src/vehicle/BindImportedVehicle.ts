@@ -1,3 +1,4 @@
+import {fitWheel} from './FitWheel';
 import * as T from 'three';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {alignParkedVehicle} from './AlignParkedVehicle';
@@ -25,16 +26,16 @@ export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile)
  const tires=candidates.filter(c=>c.tire);if(!tires.length)throw new Error('No tire geometry for '+car.id);
  const all=new T.Box3();for(const c of tires)all.union(new T.Box3().setFromObject(c.mesh,true));const mid=all.getCenter(new T.Vector3()).z;
  const boxes=new Map(ids.map(id=>[id,new T.Box3()]));const rims=new Map(ids.map(id=>[id,new T.Box3()]));
- const pending:{id:WheelId;g:T.BufferGeometry;material:T.Material|T.Material[];brake:boolean}[]=[];
- for(const c of candidates){for(const [id,g] of parts(c.mesh,mid)){if(c.tire)boxes.get(id)!.union(g.boundingBox!);if(c.rim)rims.get(id)!.union(g.boundingBox!);pending.push({id,g,material:c.mesh.material,brake:c.brake});}}
- const centers=new Map<WheelId,T.Vector3>(),radii=new Map<WheelId,number>();
- for(const id of ids){const b=boxes.get(id)!;if(b.isEmpty())throw new Error('Missing tire '+id);const size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());if(size.y<.3||size.y>1||size.z<.3||size.z>1)throw new Error('Invalid tire dimensions '+id);const rim=rims.get(id)!;if(!rim.isEmpty()){const rc=rim.getCenter(new T.Vector3());center.y=rc.y;center.z=rc.z;}centers.set(id,center);radii.set(id,size.y/2);}
+ const pending:{id:WheelId;g:T.BufferGeometry;material:T.Material|T.Material[];brake:boolean;tire:boolean}[]=[];
+ for(const c of candidates){for(const [id,g] of parts(c.mesh,mid)){if(c.tire)boxes.get(id)!.union(g.boundingBox!);if(c.rim)rims.get(id)!.union(g.boundingBox!);pending.push({id,g,material:c.mesh.material,brake:c.brake,tire:c.tire});}}
+ const centers=new Map<WheelId,T.Vector3>(),radii=new Map<WheelId,number>(),axes=new Map<WheelId,T.Vector3>();
+ for(const id of ids){const fitted=fitWheel(pending.filter(p=>p.id===id&&p.tire).map(p=>p.g));centers.set(id,fitted.center);radii.set(id,fitted.radius);axes.set(id,fitted.axis);}
  const front=(centers.get('FL')!.z+centers.get('FR')!.z)/2,rear=(centers.get('RL')!.z+centers.get('RR')!.z)/2;
  const fraction=car.id==='911'?.39:.54,cg=front+(rear-front)*(1-fraction),cgHeight=car.id==='911'?.48:.52;
  if(rear-front<1.8||rear-front>3.2)throw new Error('Invalid wheelbase');
  for(const c of candidates)c.mesh.removeFromParent();
  holder.position.y=-cgHeight;holder.position.z=-cg;rig.body.add(holder);rig.root.position.y=cgHeight;
- const mounts:WheelMount[]=ids.map(id=>{const p=centers.get(id)!.clone();p.y-=cgHeight;p.z-=cg;const w=rig.wheels.get(id)!;w.steer.position.copy(p);w.axis.set(1,0,0);return {id,x:p.x,y:p.y,z:p.z,steer:id.startsWith('F'),driven:id.startsWith('R')};});
+ const mounts:WheelMount[]=ids.map(id=>{const p=centers.get(id)!.clone();p.y-=cgHeight;p.z-=cg;const w=rig.wheels.get(id)!;w.steer.position.copy(p);w.axis.copy(axes.get(id)!);return {id,x:p.x,y:p.y,z:p.z,steer:id.startsWith('F'),driven:id.startsWith('R')};});
  for(const part of pending){const p=centers.get(part.id)!;part.g.translate(-p.x,-p.y,-p.z);part.g.computeBoundingSphere();const w=rig.wheels.get(part.id)!;(part.brake?w.steer:w.spin).add(new T.Mesh(part.g,part.material));}
  return {mounts,radii,cgHeight,mass:car.id==='911'?1320:car.id==='s15'?1240:1220,frontWeightFraction:fraction};
 }
