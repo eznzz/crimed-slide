@@ -3,3 +3,6 @@ Opt in with ?audioEngine=v8. Original v7.2 remains default. Independent synthesi
 
 ## v8.1
 Combustion pressure envelope, alternating bank stereo for flat-six and V8, additional bass resonance, shift-triggered load reduction and transient, speed-dependent transmission tone and wind. Offline worklet regression renders every profile at 44.1/48 kHz and checks finite bounded non-silent distinct output. Not a subjective listening test. v7 remains default.
+
+## v8.2
+Per-cylinder fractional-model fixed sample runner delays (1–3 ms nominal), two collector resonances, independent mono exhaust/intake/mechanical worklet outputs plus legacy stereo mix for regression. Game mixes stems through camera-dependent lowpass and gain. Delay lengths and bank assignments are approximate, not measured manifolds. Smoothing coefficients precomputed per block. v7 unchanged.
