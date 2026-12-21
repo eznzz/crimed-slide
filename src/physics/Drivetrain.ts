@@ -24,9 +24,18 @@ export class Drivetrain {
   let ratio=this.profile.ratios[this.gear-1]*this.setup.finalDrive;
   const shaftRpm=shaft*ratio*60/(2*Math.PI);
   this.cooldown=Math.max(0,this.cooldown-dt);
+  const upshift=clamp(this.setup.upshift,Math.min(3000,this.profile.redline-500),this.profile.redline-200);
+  const downshift=clamp(this.setup.downshift,900,upshift*.65);
   if(this.shiftTime<=0&&this.cooldown<=0&&handbrake<0.5){
-   if(shaftRpm>Math.min(this.setup.upshift,this.profile.redline-200)&&this.rpm>Math.min(this.setup.upshift,this.profile.redline-200)-300&&this.gear<this.profile.ratios.length){this.gear++;this.shiftTime=0.22;this.cooldown=0.65;}
-   else if(shaftRpm<this.setup.downshift&&this.gear>1){this.gear--;this.shiftTime=0.22;this.cooldown=0.65;}
+   const next=this.profile.ratios[this.gear];
+   const nextRpm=shaftRpm*(next??this.profile.ratios[this.gear-1])/this.profile.ratios[this.gear-1];
+   const normalUpshift=shaftRpm>=upshift&&this.rpm>=upshift-450;
+   const limiterUpshift=throttle>.45&&this.rpm>=upshift&&shaftRpm>=upshift*.68&&nextRpm>=downshift+250;
+   if(next!==undefined&&(normalUpshift||limiterUpshift)){this.gear++;this.shiftTime=.22;this.cooldown=.65;}
+   else if(this.gear>1&&shaftRpm<downshift){
+    const lowerRpm=shaftRpm*this.profile.ratios[this.gear-2]/this.profile.ratios[this.gear-1];
+    if(lowerRpm<upshift-350){this.gear--;this.shiftTime=.22;this.cooldown=.65;}
+   }
   }
   this.shiftTime=Math.max(0,this.shiftTime-dt);
   ratio=this.profile.ratios[this.gear-1]*this.setup.finalDrive;
@@ -34,11 +43,12 @@ export class Drivetrain {
   this.clutch+=(targetClutch-this.clutch)*(1-Math.exp(-12*dt));
   let omega=this.rpm*2*Math.PI/60;
   const power=limitedPowerScale(this.profile,this.setup.power);
-  const combustion=throttle*engineTorque(this.rpm,this.profile.curve)*power*(this.shiftTime>0?0.12:1);
+  const limiter=clamp((this.profile.redline-this.rpm)/180,0,1);
+  const combustion=throttle*engineTorque(this.rpm,this.profile.curve)*power*limiter*(this.shiftTime>0?0.12:1);
   const idle=clamp((900-this.rpm)*0.4,0,90);
   const drag=12+0.018*omega;
   if(this.shiftTime>0){const target=clamp(shaft*ratio,900*2*Math.PI/60,(this.profile.redline-200)*2*Math.PI/60);omega+=(target-omega)*(1-Math.exp(-18*dt));}
-  const clutchTorque=this.shiftTime>0?0:clamp((omega-shaft*ratio)*2.5,-Math.max(420,...this.profile.curve.map(v=>v[1]*1.15))*Math.max(1,power),Math.max(420,...this.profile.curve.map(v=>v[1]*1.15))*Math.max(1,power))*this.clutch;
+  const clutchTorque=this.shiftTime>0?0:clamp((omega-shaft*ratio)*2.5*Math.sqrt(Math.max(1,power)),-Math.max(420,...this.profile.curve.map(v=>v[1]*1.15))*Math.max(1,power),Math.max(420,...this.profile.curve.map(v=>v[1]*1.15))*Math.max(1,power))*this.clutch;
   omega+=(combustion+idle-drag-clutchTorque)*dt/this.profile.inertia;
   this.rpm=clamp(omega*60/(2*Math.PI),850,this.profile.redline);
   return splitLsd(clutchTorque*ratio*0.9,leftOmega,rightOmega,this.setup.lsd);
