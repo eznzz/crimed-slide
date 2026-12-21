@@ -33,23 +33,25 @@ export function periodicWave(input:Float32Array,sr:number,rpm:number):Float32Arr
 }
 export class EngineBank{
  private layers:{spec:LayerSpec;source:AudioBufferSourceNode;gain:GainNode}[]=[];
- private filter:BiquadFilterNode;private body:BiquadFilterNode;private harsh:BiquadFilterNode;
+ private natural=false;private filter:BiquadFilterNode;private body:BiquadFilterNode;private harsh:BiquadFilterNode;
  constructor(private ctx:AudioContext,private bus:GainNode){this.filter=ctx.createBiquadFilter();this.filter.type='lowpass';this.filter.frequency.value=1800;this.filter.Q.value=.55;this.body=ctx.createBiquadFilter();this.body.type='lowshelf';this.body.frequency.value=240;this.body.gain.value=5;this.harsh=ctx.createBiquadFilter();this.harsh.type='peaking';this.harsh.frequency.value=2200;this.harsh.Q.value=.8;this.harsh.gain.value=-5;this.filter.connect(this.body).connect(this.harsh).connect(bus);}
  async load(base:string){
  const response=await fetch(base+'engine-audio.json');if(!response.ok)throw Error('Engine manifest unavailable');
  const manifest=await response.json() as {layers:LayerSpec[]};
+ this.natural=base.includes('/supra-bank/');
  const specs=manifest.layers.slice().sort((a,b)=>a.rpm-b.rpm);
  if(specs.length<2||specs.some((s,i)=>!Number.isFinite(s.rpm)||s.rpm<=0||!/^[-\w]+\.wav$/.test(s.file)||(i>0&&s.rpm<=specs[i-1].rpm)))throw Error('Invalid engine layers');
  const buffers=await Promise.all(specs.map(async s=>{const r=await fetch(base+s.file);if(!r.ok)throw Error(s.file);return this.ctx.decodeAudioData(await r.arrayBuffer());}));
  const t=this.ctx.currentTime;
- this.layers=specs.map((spec,i)=>{const source=this.ctx.createBufferSource(),gain=this.ctx.createGain();const b=buffers[i],wave=periodicWave(b.getChannelData(0),b.sampleRate,spec.rpm),loop=this.ctx.createBuffer(1,wave.length,b.sampleRate);loop.getChannelData(0).set(wave);source.buffer=loop;source.loop=true;source.playbackRate.value=1.35*900/30*loop.length/loop.sampleRate;gain.gain.value=0;source.connect(gain).connect(this.filter);source.start(t);return {spec,source,gain};});
+ this.layers=specs.map((spec,i)=>{const source=this.ctx.createBufferSource(),gain=this.ctx.createGain();const b=buffers[i],wave=this.natural?b.getChannelData(0):periodicWave(b.getChannelData(0),b.sampleRate,spec.rpm),loop=this.ctx.createBuffer(1,wave.length,b.sampleRate);loop.getChannelData(0).set(wave);source.buffer=loop;source.loop=true;source.playbackRate.value=this.natural?900/spec.rpm:1.35*900/30*loop.length/loop.sampleRate;gain.gain.value=0;source.connect(gain).connect(this.filter);source.start(t);return {spec,source,gain};});
  }
  get ready(){return this.layers.length>0;}
  update(rpm:number,load:number,active:boolean,cut:boolean,mode:number){
  const t=this.ctx.currentTime,w=weights(rpm,this.layers.map(l=>l.spec.rpm));
+ if(this.natural){this.filter.frequency.setTargetAtTime(12000,t,.08);this.body.gain.setTargetAtTime(0,t,.08);this.harsh.gain.setTargetAtTime(0,t,.08);}else{
  this.filter.frequency.setTargetAtTime((mode===0?850:1250)+load*1100+Math.min(rpm/7600,1)*450,t,.08);
- this.body.gain.setTargetAtTime(4+load*2,t,.08);
+ this.body.gain.setTargetAtTime(4+load*2,t,.08);}
  const gate=cut?.82:1;
- for(let i=0;i<this.layers.length;i++){const l=this.layers[i];l.source.playbackRate.setTargetAtTime(1.35*rpm/30*l.source.buffer!.length/l.source.buffer!.sampleRate,t,.025);l.gain.gain.setTargetAtTime(active?w[i]*(.19+.34*load)*gate:0,t,.055);}
+ for(let i=0;i<this.layers.length;i++){const l=this.layers[i];l.source.playbackRate.setTargetAtTime(this.natural?Math.max(.5,Math.min(2,rpm/l.spec.rpm)):1.35*rpm/30*l.source.buffer!.length/l.source.buffer!.sampleRate,t,.025);l.gain.gain.setTargetAtTime(active?w[i]*(.19+.34*load)*gate:0,t,.055);}
  }
 }
