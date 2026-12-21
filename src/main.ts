@@ -1,3 +1,4 @@
+import {bindImportedVehicle} from './vehicle/BindImportedVehicle';
 import {setupPanel} from './ui/SetupPanel';
 import * as T from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -70,7 +71,7 @@ async function boot(){
   else if(mountain){const pmrem=new T.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(scene.background as T.Texture).texture;pmrem.dispose();scene.environmentIntensity=.55;}
   else {scene.environment=createNightReflection(renderer,scene).texture;scene.environmentIntensity=.55;}
   const spray=new WaterSpray();scene.add(spray.points);
-  const rig=new VehicleRig();scene.add(rig.root);const lights=new VehicleLights(rig.body);
+  let cgHeight:number=vehicleSpec.cgHeight;const rig=new VehicleRig();scene.add(rig.root);const lights=new VehicleLights(rig.body);
   const shadows=new ContactShadows(20);scene.add(shadows.mesh);shadows.mesh.visible=new URLSearchParams(location.search).get('contactShadows')!=='0';
   const requestedCars=Number(new URLSearchParams(location.search).get('cars')??'4');
   const carCount=mountain?1:Number.isFinite(requestedCars)?Math.max(1,Math.min(20,Math.floor(requestedCars))):4;
@@ -95,7 +96,7 @@ async function boot(){
  for(const a of parkedAssets)if(a.status==='rejected')console.warn('Parked vehicle unavailable',a.reason);
  if(available.length<Math.min(3,carCount-1))console.warn('Benchmark fleet incomplete',available.length);
  for(let i=1;i<carCount;i++){if(!available.length)break;const parked=available[(i-1)%available.length].clone(true);parked.position.set(((i-1)%5-2)*3.5,0,-12-Math.floor((i-1)/5)*7);scene.add(parked);const bounds=new T.Box3().setFromObject(parked);const size=bounds.getSize(new T.Vector3());shadows.set(i,parked.position.x,parked.position.z,0,size.x,size.z);}
- }loading(85,'CALIBRATING VEHICLE');if(!originalModel)await textures.share(model);if(calibrated)bindVehicle(model,rig);else{const body=alignParkedVehicle(model,selected.length);body.position.y=-vehicleSpec.cgHeight;rig.body.add(body);}if(!originalModel)optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);lights.bind();exhaust.bind();spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;loading(95,'PREPARING FIRST FRAME');if(!originalModel&&import.meta.env.PROD)lod.prepare(async level=>{
+ }loading(85,'CALIBRATING VEHICLE');if(!originalModel)await textures.share(model);if(calibrated)bindVehicle(model,rig);else{const spec=bindImportedVehicle(model,rig,selected);cgHeight=spec.cgHeight;physics.configure(spec.mounts,spec.radii,spec.mass,spec.cgHeight,spec.frontWeightFraction);}if(!originalModel)optimizeBody(rig.body);setEconomyMaterials(rig.root,economy);lights.bind();exhaust.bind();spray.points.visible=!economy;rig.root.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=false;o.receiveShadow=false;}});loaded=true;loading(95,'PREPARING FIRST FRAME');if(!originalModel&&import.meta.env.PROD)lod.prepare(async level=>{
  const url=modelUrl.replace('-optimized.glb','-optimized-lod'+level+'.glb');
  const {scene:body}=await loadVehicle(url);
  await textures.share(body);alignVehicleBody(body);optimizeBody(body);setEconomyMaterials(body,economy);return body;
@@ -116,7 +117,7 @@ async function boot(){
     if(input.consumeReset()){chase.reset();physics.reset();time=0;frameCount=0;frameIndex=0;}
     const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded){const sample=mountain?mountainSurface:sampleHandlingTrack;physics.step(step,input.read(),sample(physics.state.x,physics.state.z),1,sample,mountain?height:undefined);if(mountain){const q=physics.state,o=offset(q.x,q.z);if(Math.abs(o)>HALF_WIDTH-.4){q.x=roadX(-q.z)+Math.sign(o)*(HALF_WIDTH-.4)*Math.hypot(1,slope(-q.z));const n=new T.Vector2(1,slope(-q.z)).normalize(),v=q.vx*n.x+q.vz*n.y;if(v*o>0){q.vx-=1.2*v*n.x;q.vz-=1.2*v*n.y;audio.impact(Math.abs(v));}}}else audio.impact(physics.resolveArenaBoundary());}});
     const p=physics.interpolate(alpha);
-    rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;lastPhase='streaming';route?.update(p.z);lastPhase='vehicle';if(mountain){rig.root.position.y=vehicleSpec.cgHeight+height(p.x,p.z);const c=Math.cos(p.yaw),n=Math.sin(p.yaw);rig.root.rotation.x=Math.atan2(height(p.x-n,p.z-c)-height(p.x+n,p.z+c),2);rig.root.rotation.z=Math.atan2(height(p.x+c,p.z-n)-height(p.x-c,p.z+n),2);}
+    rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;lastPhase='streaming';route?.update(p.z);lastPhase='vehicle';if(mountain){rig.root.position.y=cgHeight+height(p.x,p.z);const c=Math.cos(p.yaw),n=Math.sin(p.yaw);rig.root.rotation.x=Math.atan2(height(p.x-n,p.z-c)-height(p.x+n,p.z+c),2);rig.root.rotation.z=Math.atan2(height(p.x+c,p.z-n)-height(p.x-c,p.z+n),2);}
     if(mountain)shadows.mesh.visible=false;if(loaded&&!mountain)shadows.set(0,p.x,p.z,p.yaw,1.8,4.6);
     lights.update(input.read().brake>0);if(loaded)audio.update(physics,input.read().throttle,sampleTrack(p.x,p.z),!test,mode);
     exhaust.update(dt);rig.body.rotation.x=physics.suspension.pitch;rig.body.rotation.z=physics.suspension.roll;

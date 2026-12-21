@@ -1,15 +1,17 @@
 import {defaults} from '../vehicle/Setup';
-import { vehicleSpec as s, wheelMounts, type WheelId } from '../vehicle/VehicleSpec';
+import { vehicleSpec as s, wheelMounts, type WheelId, type WheelMount } from '../vehicle/VehicleSpec';
 import type { SurfaceSample } from './SurfaceModel';
 import { Suspension } from './Suspension';
 import { Drivetrain } from './Drivetrain';
 import { steeringTarget, relaxSlip } from './Handling';
 import { tireForces } from './TireModel';
 export interface DriverInput {throttle:number;brake:number;steer:number;handbrake:number}
-const mounts=wheelMounts();
+
 const initial=()=>({x:0,z:0,yaw:0,vx:0,vz:0,yawRate:0});
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 export class VehiclePhysics {
+ private mounts=wheelMounts();private mass:number=s.mass;private radii=new Map<WheelId,number>();
+ configure(mounts:WheelMount[],radii:Map<WheelId,number>,mass:number,cgHeight:number,fraction:number){this.mounts=mounts;this.radii=radii;this.mass=mass;this.suspension.configure(mounts,mass,cgHeight,fraction);}
  state=initial(); previous=initial();
  readonly setup=defaults();
  readonly drivetrain=new Drivetrain(this.setup);
@@ -37,27 +39,27 @@ export class VehiclePhysics {
   this.suspension.step(dt,this.ax,this.lateral);
   const torque=this.drivetrain.step(dt,input.throttle,this.wheels.RL.omega,this.wheels.RR.omega,input.handbrake);
   let forwardForce=0,rightForce=0,moment=0;
-  for(const m of mounts){
-   const w=this.wheels[m.id],delta=m.steer?this.steer:0,cd=Math.cos(delta),sd=Math.sin(delta);
+  for(const m of this.mounts){
+   const radius=this.radii.get(m.id)??s.wheelRadius;const w=this.wheels[m.id],delta=m.steer?this.steer:0,cd=Math.cos(delta),sd=Math.sin(delta);
    const wu=u+q.yawRate*m.x,wv=v+q.yawRate*m.z;
    const longitudinal=wu*cd-wv*sd,lateral=wu*sd+wv*cd;
    const load=this.suspension.loads[m.id];
    const drive=m.id==='RL'?torque.left:m.id==='RR'?torque.right:0;
    const brake=clamp(input.brake,0,1)*(m.steer?1250:850)*this.setup.brake+(m.driven?clamp(input.handbrake,0,1)*this.setup.handbrake:0);
-   const slip=(w.omega*s.wheelRadius-longitudinal)/Math.max(3,Math.abs(longitudinal),Math.abs(w.omega*s.wheelRadius));
+   const slip=(w.omega*radius-longitudinal)/Math.max(3,Math.abs(longitudinal),Math.abs(w.omega*radius));
    w.slip=relaxSlip(w.slip,slip,dt,Math.abs(longitudinal),0.18);
    w.slipAngle=relaxSlip(w.slipAngle,Math.atan2(lateral,Math.max(1.5,Math.abs(longitudinal))),dt,Math.abs(longitudinal),0.24);
    w.load=load;
    const contact=sampleAt?.(q.x+c*m.x+n*m.z,q.z-n*m.x+c*m.z)??surface;
    const f=tireForces(w.slip,w.slipAngle,load,contact.friction*gripScale*this.setup.grip,contact.wetness);
-   const free=w.omega+(drive-f.longitudinal*s.wheelRadius)*dt/1.8;
+   const free=w.omega+(drive-f.longitudinal*radius)*dt/1.8;
    w.omega=Math.sign(free)*Math.max(0,Math.abs(free)-brake*dt/1.8);
    w.angle-=w.omega*dt;
    const fu=f.longitudinal*cd+f.lateral*sd, fv=-f.longitudinal*sd+f.lateral*cd;
    forwardForce+=fu;rightForce+=fv;moment+=m.z*fv+m.x*fu;
   }
   forwardForce-=u*(35+0.42*Math.abs(u));rightForce-=v*35;
-  this.ax=forwardForce/s.mass;this.lateral=rightForce/s.mass;
+  this.ax=forwardForce/this.mass;this.lateral=rightForce/this.mass;
   q.vx+=(-n*this.ax+c*this.lateral)*dt;q.vz+=(-c*this.ax-n*this.lateral)*dt;
   if(heightAt){const gx=(heightAt(q.x+.5,q.z)-heightAt(q.x-.5,q.z)),gz=(heightAt(q.x,q.z+.5)-heightAt(q.x,q.z-.5));q.vx-=9.81*gx*dt;q.vz-=9.81*gz*dt;}
   q.yawRate+=(moment/1900-q.yawRate*0.15)*dt;
