@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {TrafficInstancing} from './TrafficInstancing';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {paintTrafficBody} from './TrafficPaint';
 import {cars,importedYawCorrection} from '../vehicle/CarCatalog';
@@ -15,7 +16,7 @@ const fallbackBounds={length:4.8,width:1.9};
 const noObstacles:readonly TrafficObstacle[]=[];
 export class ExpresswayTraffic{
  readonly root=new T.Group();private slots:Slot[]=[];private center=NaN;
- private bounds=new Map<string,{width:number;length:number}>();private beam=new T.SpotLight(0xffefd8,450,38,.42,.65,2);private loading?:Promise<void>;private templates=new Map<string,T.Group>();private variants=new Map<string,T.Group>();private pool=new Map<string,T.Group[]>();private attachBudget=1;private others:TrafficObstacle[]=[];
+ private bounds=new Map<string,{width:number;length:number}>();private beam=new T.SpotLight(0xffefd8,450,38,.42,.65,2);private loading?:Promise<void>;private templates=new Map<string,T.Group>();private variants=new Map<string,T.Group>();private pool=new Map<string,T.Group[]>();private attachBudget=1;private others:TrafficObstacle[]=[];private instancing=new TrafficInstancing(this.root);private instanceModels:T.Group[]=[];
  stats(){let pooled=0,active=0;for(const list of this.pool.values())pooled+=list.length;for(const slot of this.slots)if(slot.model)active++;return {active,pooled,variants:this.variants.size,templates:this.templates.size};}
  constructor(count=12){this.beam.visible=false;this.root.add(this.beam,this.beam.target);for(let i=0;i<count;i++)this.slots.push({s:0,lane:i%3,speed:20,desired:20,o:LANES[i%3],target:i%3,cooldown:0,mode:'CRUISE',color:0});}
  private release(c:Slot){if(!c.model)return;const key=c.entry!.id+':'+c.color+':'+c.lod;const list=this.pool.get(key)??[];c.model.removeFromParent();if(list.length<2){let count=0;for(const v of this.pool.values())count+=v.length;if(count<12){list.push(c.model);this.pool.set(key,list);}}c.model=undefined;}
@@ -45,5 +46,6 @@ export class ExpresswayTraffic{
    if(Math.abs(c.s-s)<=240)this.attach(c);
    if(c.model){const nextO=c.o+(c.o-previousO)/Math.max(.1,c.speed*Math.max(.001,dt));const p=trafficPose(c.s,c.lane,c.o,nextO);c.model.position.set(p.x,p.y,p.z);c.model.rotation.y=p.yaw;}
   }
+  this.instanceModels.length=0;for(const c of this.slots)if(c.model)this.instanceModels.push(c.model);this.instancing.update(this.instanceModels);
  }
 }
