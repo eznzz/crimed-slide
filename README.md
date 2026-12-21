@@ -13,8 +13,12 @@ npm test
 npm run build
 ```
 
-Place the supplied vehicle at `public/models/nissan-240sx.glb`. The preview uses a wireframe placeholder if the asset is absent. Orbit with mouse or touch. This milestone is a static model preview, not driving physics. Asset attribution and license must be verified before publication.
+Playable alpha: nine vehicles, Industrial Arena, Mountain Pass and Expressway Run. WASD/arrows to drive, Space handbrake, R reset, C camera, M mute, F2 setup. Experimental audio: `?audioEngine=v8`. [Play alpha](https://eznzz.github.io/crimed-slide/). Asset attribution and license verification remain release gates.
 
 ## Architecture
 
-Fixed 120 Hz simulation clock, separate physics and presentation. Surface parameters are provisional tuning values, not measured tire data. Wet asphalt rendering currently uses a basic material; reflections and spray are deferred. Next milestone: vehicle orientation and wheel rig, then four-wheel dynamics.
+Fixed 120 Hz simulation clock, separate physics and presentation. Surface parameters are provisional tuning values, not measured tire data. See subsystem documentation in `docs/` for current implementation and limitations.
+
+## Development roadmap
+
+[Living roadmap — outstanding tasks, priorities and verification gates](ROADMAP.md). Update it alongside every development task.

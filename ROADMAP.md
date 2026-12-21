@@ -1,0 +1,73 @@
+# CRIMED SLIDE — Living roadmap
+
+Baseline: 2026-12-21, main at 8c9e5ca. This is the single cross-project backlog; subsystem docs retain technical details. No dates or completion percentages are assumed.
+
+## Maintenance rules
+- Update this file in the same commit/package as every feature, fix or validation; add newly discovered unfinished work, retain stable task IDs and dependencies.
+- Status: TODO, WIP, VERIFY (implemented but acceptance pending), BLOCKED, DONE. A passing build alone does not establish visual/audio acceptance.
+- Record commit/test evidence and unresolved limitations when closing tasks. Never mark a task DONE merely because code was written.
+- P0 = regression/stability; P1 = next playable improvements; P2 = subsequent refinement. Priorities are provisional.
+- Preserve approved 240SX v7 audio, original-model default, approved night sky and 1000 PS limit. Do not reintroduce removed vehicles. Keep experimental features reversible.
+- For each development session: inspect current main and CI, implement coherent tasks, run available tests, update roadmap and subsystem docs, verify deployment when available. Report blockers rather than inventing results.
+
+## P0 — stability and verification
+- [ ] QA-01 VERIFY: Confirm current Expressway and audio builds/deployment; inspect failures and fix regressions. Current baseline CI #190 / Alpha #131 in progress.
+- [ ] QA-02 TODO: Browser smoke tests across all nine cars and three maps; steering, reverse, reset, camera modes, F2, audio unlock/mute, loading and cache updates.
+- [ ] QA-03 TODO: Verify GT3 plate remains static while wheels spin; confirm regression test covers actual GLB hierarchy and all wheel orientations.
+- [ ] QA-04 TODO: Audit active source, docs and assets for remnants of removed vehicle; do not rewrite history without approval.
+- [ ] QA-05 TODO: Measure FPS, p95, 1% low, draw calls, triangles, GPU memory, load time and audio CPU on target hardware; compare traffic on/off, original/optimized and v7/v8.
+- [ ] QA-06 TODO: Verify asset attribution and redistribution terms, especially AE86 noncommercial/share-alike and legacy audio assets, before broader release.
+
+## P1 — Expressway Run / Living Wangan
+- [ ] EXP-01 VERIFY: Existing endless highway, tunnel streaming, 24 visual NPCs, illuminated windows, signage and recycled lights; test chunk transitions, reset, long sessions and performance.
+- [ ] EXP-02 TODO: Traffic following, safe gaps, variable speeds, braking, lane changes, overtaking and player avoidance; deterministic bounded spawn/recycle without visible teleport or overlaps.
+- [ ] EXP-03 TODO: Player/NPC collision geometry, impulse response, damage-free recovery, brake lights and collision audio; fixed-step tests.
+- [ ] EXP-04 TODO: Spatial NPC engine/road sounds, distance attenuation, Doppler, voice budget and tunnel integration (depends on EXP-02).
+- [ ] EXP-05 TODO: Traffic density settings, varied vehicle silhouettes, wheel motion and vehicle LOD.
+- [ ] EXP-06 TODO: Tunnel portals, continuous lighting, ceiling/camera obstruction, emergency niches, lane markings and reflectors.
+- [ ] EXP-07 TODO: Roadside architecture, bridge supports, ground/water, port/industrial districts, skyline variety and Japanese directional signage.
+- [ ] EXP-08 TODO: Junctions, ramps, multilevel interchanges and bridges; route-aware collision and navigation.
+- [ ] EXP-09 TODO: Geometrically closed ring or explicit loop topology; preserve endless mode, decide route design before implementation.
+- [ ] EXP-10 TODO: Batch lane dashes and repeated geometry, stable light pooling, chunk disposal and long-run memory regression.
+- [ ] EXP-11 TODO: PBR road/concrete materials, dynamic reflections and lighting continuity; validate night readability.
+
+## P1 — Audio Engine
+- [ ] AUD-01 VERIFY: v8.0–8.3 synthesis, nine profiles, stems, runners, tire channels and tunnel convolution; listen in browser and check current CI.
+- [ ] AUD-02 TODO: v8.4 independent in-game mixer for engine stems, turbo, tires, road, wind, transmission, effects, NPC and reverb; per-car presets, validated import/export, persistence and reset.
+- [ ] AUD-03 TODO: v8.5 acoustic calibration against authorized references; firing order, rotary pulse model, manifold lengths, load/RPM spectra, exhaust/intake balance and transients; offline renders and listening acceptance.
+- [ ] AUD-04 TODO: World-space source positions, camera listener, distance attenuation and optional HRTF; cockpit occlusion, tunnel transitions, arena and mountain acoustics.
+- [ ] AUD-05 TODO: Independent noise sources for tires, wheelspin at low vehicle speed, surface transitions, spray, gearbox and turbo pressure behavior; improve limiter/backfire and impact dynamics.
+- [ ] AUD-06 TODO: Audio graph lifecycle, mute/fallback behavior, clipping, DC, aliasing, sample-rate and CPU regression; compare v7/v8 before any default change.
+
+## P1 — Fleet and physics
+- [ ] CAR-01 VERIFY: Nine-car integration, geometry, axes, mass, drivetrain, camera and 1000 PS limit; validate each car visually and dynamically.
+- [ ] CAR-02 TODO: LC500 lamp material identification; per-car emissive/headlight tests; separate exhaust outlets and flame origins; preserve approved 240SX.
+- [ ] CAR-03 TODO: Per-car final drive, shift thresholds, inertia, brake balance, tire and suspension defaults; validate setup constraints and power/torque curves.
+- [ ] CAR-04 TODO: AWD front/rear shaft behavior and torque distribution for R34; replace fixed split with calibrated model.
+- [ ] PHY-01 TODO: Vehicle footprint-aware road barriers and collision tests; avoid body penetration.
+- [ ] PHY-02 TODO: Suspension heave/unsprung response, bumps, per-car yaw inertia and load transfer; tune dry/wet handling without regressing approved drift feel.
+- [ ] PHY-03 TODO: Cache power-scale and clutch limits outside fixed-step hot path; profile road projection.
+- [ ] UI-01 TODO: Suppress driving keys while editing F2 controls; validate imported setup cross-field constraints.
+
+## P2 — Mountain Pass and arena
+- [ ] MAP-01 TODO: Continuous mountain terrain beyond ribbons, varied nonrepeating switchbacks, elevation and route-aware projection.
+- [ ] MAP-02 TODO: Guardrails, roadside detail, terrain LOD and camera obstruction; long-run visual and physics validation.
+- [ ] MAP-03 TODO: Arena PBR/reflection refinement, wet/dry visual consistency, water spray integration and parked-car collision; preserve approved night sky.
+- [ ] MAP-04 TODO: Shared road surface visual/physics/audio consistency across all maps.
+
+## P2 — Rendering, assets and infrastructure
+- [ ] OPT-01 TODO: Measure optimized fleet size and visual quality; per-car body LOD, protected wheel/light geometry, material batching and texture deduplication.
+- [ ] OPT-02 TODO: Validate optional KTX2 pipeline and fallback; avoid requesting nonexistent optimized variants.
+- [ ] OPT-03 TODO: Benchmark streaming, adaptive resolution, GPU/CPU budgets and cache invalidation; keep original models default until accepted.
+- [ ] OPT-04 TODO: Audit unused legacy assets, repository size and production payload; preserve licensed originals as needed.
+- [ ] INF-01 TODO: Browser integration tests and repeatable performance/audio benchmark; document reproducible acceptance procedure.
+- [ ] INF-02 TODO: Refresh stale subsystem docs and reconcile historical limitations with current implementation.
+- [ ] INF-03 TODO: Evaluate gamepad/touch input and replay/telemetry as future scope, subject to user priorities.
+
+## Completed baseline (implementation, not blanket acceptance)
+- Fixed 120 Hz physics, four-wheel dynamics, F2 setup, nine-car selection, 1000 PS cap, three maps, night rendering, optional optimized assets, v7 audio and experimental v8.0–8.3.
+- v8.2 CI #187 and Alpha #128 succeeded. Subsequent versions require their own verification.
+- Living Wangan initial implementation: 67a6328. Audio v8.3: 618c67a.
+
+## Change log
+- 2026-12-21: Consolidated outstanding work and verification gates from development history and subsystem documentation. No gameplay changes in this roadmap commit. Backlog is a living inventory, not a claim of exhaustive source audit.
