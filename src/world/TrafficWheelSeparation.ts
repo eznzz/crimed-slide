@@ -19,7 +19,7 @@ export function separateWheelIslands(root:T.Group){
  for(const a of islands.values()){const b=new T.Box3();for(const i of a)b.expandByPoint(v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld));const s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3());if(s.y>=.25&&s.y<=size.y*.65&&s.z>=.25&&s.z<=size.z*.25&&s.x<=s.y*.85&&s.z/s.y>.65&&s.z/s.y<1.5&&Math.abs(c.x-center.x)>size.x*.28&&c.y<bounds.min.y+size.y*.38&&Math.abs(c.z-center.z)>size.z*.16)selected.push(a);else for(const i of a)rest.push(i);}
  if(!selected.length||!rest.length)continue;
  // Share immutable vertex buffers; only index buffers are split. Original geometry stays intact.
- const make=(indices:number[])=>{const out=new T.BufferGeometry();for(const [name,attr] of Object.entries(g.attributes))out.setAttribute(name,attr);out.setIndex(indices);return out;};
+ const make=(indices:number[])=>{const out=new T.BufferGeometry();for(const [name,attr] of Object.entries(g.attributes))out.setAttribute(name,attr);out.setIndex(indices);const box=new T.Box3(),point=new T.Vector3();for(const i of indices)box.expandByPoint(point.fromBufferAttribute(p,i));out.boundingBox=box;out.boundingSphere=box.getBoundingSphere(new T.Sphere());return out;};
  mesh.geometry=make(rest);
  for(const a of selected){const part=new T.Mesh(make(a),mesh.material);part.name='npc-extracted-wheel';part.position.copy(mesh.position);part.quaternion.copy(mesh.quaternion);part.scale.copy(mesh.scale);part.castShadow=mesh.castShadow;part.receiveShadow=mesh.receiveShadow;mesh.parent?.add(part);}
  }
