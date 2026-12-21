@@ -1,18 +1,22 @@
+// Independent harmonic-table engine and resonant exhaust synthesis.
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const tau=t=>1-Math.exp(-1/(sampleRate*t));
+const N=1024;
+class Resonator {
+ constructor(hz,decay){const a=2*Math.PI*hz/sampleRate,r=Math.exp(-1/(sampleRate*decay));this.a=2*r*Math.cos(a);this.b=r*r;this.y=0;this.z=0;}
+ step(x){const v=x+this.a*this.y-this.b*this.z;this.z=this.y;this.y=v;return v;}
+}
 class Motor extends AudioWorkletProcessor {
  static get parameterDescriptors(){return [{name:'rpm',defaultValue:900,minValue:0,maxValue:8000},{name:'load',defaultValue:0,minValue:0,maxValue:1},{name:'cut',defaultValue:0,minValue:0,maxValue:1}];}
- constructor(){super();this.phase=0;this.count=0;this.pulse=0;this.seed=12345;this.body=0;this.exhaust=0;this.intake=0;this.dc=0;this.noiseLow=0;this.layers=[];this.grains=[];this.until=0;this.port.onmessage=e=>{if(Array.isArray(e.data.layers))this.layers=e.data.layers.filter(l=>l.data.length>256).sort((a,b)=>a.rpm-b.rpm);};}
- random(){this.seed=(Math.imul(this.seed,1664525)+1013904223)|0;return (this.seed>>>0)/4294967296;}
- grain(rpm){if(!this.layers.length)return;let a=this.layers[0],b=a;for(const l of this.layers){b=l;if(l.rpm>=rpm)break;a=l;}const mix=a===b?0:Math.max(0,Math.min(1,(rpm-a.rpm)/(b.rpm-a.rpm)));const l=this.random()<mix?b:a;const rate=Math.max(.65,Math.min(1.6,rpm/l.rpm));const len=Math.min(Math.floor(sampleRate*(.045+.035*this.random())),Math.floor((l.data.length-2)/rate));if(len<32)return;const max=Math.max(0,l.data.length-2-len*rate),initial=this.random()*max;let pos=initial;const ref=this.grains.reduce((best,g)=>!best||Math.sin(Math.PI*g.age/g.len)**2>Math.sin(Math.PI*best.age/best.len)**2?g:best,null);if(ref){const n=Math.min(128,ref.len-ref.age,len);if(n>=32){let best=-Infinity;const radius=Math.min(2048,Math.ceil(sampleRate*20/Math.max(850,rpm)));for(let d=-radius;d<=radius;d+=4){const candidate=Math.max(0,Math.min(max,initial+d));let xy=0,xx=0,yy=0;for(let j=0;j<n;j+=4){const x=l.data[Math.floor(candidate+j*rate)],y=ref.data[Math.floor(ref.pos+j*ref.rate)];xy+=x*y;xx+=x*x;yy+=y*y;}const score=xy/Math.sqrt(xx*yy+1e-12);if(score>best){best=score;pos=candidate;}}}}this.grains.push({data:l.data,pos,rate,len,age:0});}
- process(inputs,outputs,p){const out=outputs[0][0];if(!out)return true;
- const bodyK=1-Math.exp(-2*Math.PI*180/sampleRate),exK=1-Math.exp(-2*Math.PI*520/sampleRate),inK=1-Math.exp(-2*Math.PI*1150/sampleRate),dcK=1-Math.exp(-2*Math.PI*22/sampleRate);
- for(let i=0;i<out.length;i++){const rpm=Math.max(0,p.rpm.length===1?p.rpm[0]:p.rpm[i]),load=p.load.length===1?p.load[0]:p.load[i],cut=p.cut.length===1?p.cut[0]:p.cut[i];this.phase+=rpm/20/sampleRate;if(this.phase>=1){this.phase-=1;this.count++;this.pulse=(cut>.5&&this.count%3!==0)?0:(.88+.24*this.random());}
- const q=this.phase,noise=this.random()*2-1,fire=this.pulse*(Math.exp(-q*7)-Math.exp(-q*38))*(.4+.6*load);
- this.body+=bodyK*(fire-this.body);this.exhaust+=exK*(fire-this.exhaust);this.noiseLow+=inK*(noise-this.noiseLow);this.intake+=inK*(fire*this.noiseLow-this.intake);
- if(--this.until<=0){this.grain(rpm);this.until=Math.floor(sampleRate*(.018+.012*this.random()));}
- let texture=0,weight=0;for(let j=this.grains.length-1;j>=0;j--){const g=this.grains[j],k=Math.floor(g.pos),f=g.pos-k,w=Math.sin(Math.PI*g.age/g.len)**2;texture+=(g.data[k]*(1-f)+g.data[k+1]*f)*w;weight+=w;g.pos+=g.rate;if(++g.age>=g.len)this.grains.splice(j,1);}
- texture/=Math.max(.5,weight);
- const synth=this.body*.65+(this.exhaust-this.body)*(.75+.4*load)+this.intake*.32;const signal=this.layers.length?texture*(1.15+.65*load)*(cut>.5?.82:1):synth;
- this.dc+=dcK*(signal-this.dc);out[i]=Math.max(-1,Math.min(1,(signal-this.dc)*1.5));
+ constructor(){super();this.phase=0;this.rpm=900;this.load=0;this.seed=173;this.air=0;this.dc=0;this.tail=0;this.lastPort=-1;this.portCount=0;this.delay=new Float32Array(Math.round(sampleRate*.013));this.pos=0;
+ this.res=[new Resonator(78,.018),new Resonator(126,.012),new Resonator(174,.009),new Resonator(290,.006)];
+ this.anchors=Array.from({length:18},(_,i)=>850+i*(7600-850)/17);
+ this.tables=this.anchors.map(rpm=>{const low=new Float32Array(N+1),high=new Float32Array(N+1),v=(rpm-850)/6750;for(let h=1;h<=18;h++){const order=h<=12?h:12+(h-12)*6;const primary=order%6===0;const amp=(primary?.21:.045)*(1+.45*v)/(1+order*.075)*(primary?1: .6+v);const phase=order*.71+Math.sin(order*1.9);for(let i=0;i<N;i++){const value=amp*Math.sin(2*Math.PI*order*i/N+phase);(order<=6?low:high)[i]+=value;}}low[N]=low[0];high[N]=high[0];return {low,high};});}
+ process(_,outputs,p){const l=outputs[0][0],r=outputs[0][1]||l;if(!l)return true;const rk=tau(.025),lk=tau(.045),ak=tau(.001),dk=tau(.015),tk=tau(.0007);const val=(a,i)=>a.length===1?a[0]:a[i];
+ for(let i=0;i<l.length;i++){this.rpm+=rk*(val(p.rpm,i)-this.rpm);const cut=val(p.cut,i);this.load+=lk*(val(p.load,i)*(1-.85*cut)-this.load);this.phase=(this.phase+this.rpm/120/sampleRate)%1;const port=Math.floor(this.phase*6);let hit=0;if(port!==this.lastPort){this.lastPort=port;this.portCount++;hit=(cut>.5&&this.portCount%3!==0?0:1)*(.35+.65*this.load);}
+ const a=clamp((this.rpm-850)/6750*17,0,17),j=Math.min(16,Math.floor(a)),w=a-j,x=this.phase*N,k=Math.floor(x),f=x-k;const read=t=>t[k]+f*(t[k+1]-t[k]);const A=this.tables[j],B=this.tables[j+1];const low=read(A.low)*(1-w)+read(B.low)*w,high=read(A.high)*(1-w)+read(B.high)*w;
+ this.seed=(Math.imul(this.seed,1664525)+1013904223)|0;this.air+=ak*(this.seed/2147483648-this.air);const engine=(low+high*(.35+.65*this.load))*(.4+.6*this.load)+this.air*.035*this.load;
+ const pipe=this.res.reduce((s,z,n)=>s+z.step(hit*(n%2===port%2?1:.4))*(.008+n*.002),0);this.tail+=tk*(pipe-this.tail);const raw=engine+this.tail*.65;this.dc+=dk*(raw-this.dc);const dry=raw-this.dc,echo=this.delay[this.pos];this.delay[this.pos]=dry;this.pos=(this.pos+1)%this.delay.length;const soft=x=>x/(1+.5*Math.abs(x));l[i]=soft(dry+.09*echo);r[i]=soft(dry-.06*echo);
  }return true;}
 }
 registerProcessor('crimed-motor',Motor);
