@@ -1,0 +1,2 @@
+# Automated environment import
+Build-time Poly Haven API import, candidate IDs asphalt_02 and night_street. CC0 source metadata recorded on successful import. No runtime external requests. Asphalt uses 2K JPEG maps, OpenGL normal convention, provisional 2m tile scale. HDR uses 4K Radiance. Missing assets or network failure preserve procedural fallback and log warnings. Candidate IDs and visual suitability require verification in build logs and browser. Run npm run assets:environment locally to populate assets. Generated files are included by Vite public directory. 
