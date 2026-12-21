@@ -33,8 +33,8 @@ export function periodicWave(input:Float32Array,sr:number,rpm:number):Float32Arr
 }
 export class EngineBank{
  private layers:{spec:LayerSpec;source:AudioBufferSourceNode;gain:GainNode}[]=[];
- private filter:BiquadFilterNode;
- constructor(private ctx:AudioContext,private bus:GainNode){this.filter=ctx.createBiquadFilter();this.filter.type='lowpass';this.filter.frequency.value=4000;this.filter.connect(bus);}
+ private filter:BiquadFilterNode;private body:BiquadFilterNode;private harsh:BiquadFilterNode;
+ constructor(private ctx:AudioContext,private bus:GainNode){this.filter=ctx.createBiquadFilter();this.filter.type='lowpass';this.filter.frequency.value=1800;this.filter.Q.value=.55;this.body=ctx.createBiquadFilter();this.body.type='lowshelf';this.body.frequency.value=240;this.body.gain.value=5;this.harsh=ctx.createBiquadFilter();this.harsh.type='peaking';this.harsh.frequency.value=2200;this.harsh.Q.value=.8;this.harsh.gain.value=-5;this.filter.connect(this.body).connect(this.harsh).connect(bus);}
  async load(base:string){
  const response=await fetch(base+'engine-audio.json');if(!response.ok)throw Error('Engine manifest unavailable');
  const manifest=await response.json() as {layers:LayerSpec[]};
@@ -47,8 +47,9 @@ export class EngineBank{
  get ready(){return this.layers.length>0;}
  update(rpm:number,load:number,active:boolean,cut:boolean,mode:number){
  const t=this.ctx.currentTime,w=weights(rpm,this.layers.map(l=>l.spec.rpm));
- this.filter.frequency.setTargetAtTime((mode===0?1700:2600)+load*2800,t,.08);
+ this.filter.frequency.setTargetAtTime((mode===0?850:1250)+load*1100+Math.min(rpm/7600,1)*450,t,.08);
+ this.body.gain.setTargetAtTime(4+load*2,t,.08);
  const gate=cut?.82:1;
- for(let i=0;i<this.layers.length;i++){const l=this.layers[i];l.source.playbackRate.setTargetAtTime(1.35*rpm/30*l.source.buffer!.length/l.source.buffer!.sampleRate,t,.025);l.gain.gain.setTargetAtTime(active?w[i]*(.23+.40*load)*gate:0,t,.055);}
+ for(let i=0;i<this.layers.length;i++){const l=this.layers[i];l.source.playbackRate.setTargetAtTime(1.35*rpm/30*l.source.buffer!.length/l.source.buffer!.sampleRate,t,.025);l.gain.gain.setTargetAtTime(active?w[i]*(.19+.34*load)*gate:0,t,.055);}
  }
 }

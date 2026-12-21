@@ -31,7 +31,7 @@ export class DrivingAudio{
  param((this.motor?.parameters as unknown as Map<string,AudioParam>|undefined)?.get('rpm'),rpm,.035);param((this.motor?.parameters as unknown as ReadonlyMap<string,AudioParam>|undefined)?.get('load'),load);param((this.motor?.parameters as unknown as ReadonlyMap<string,AudioParam>|undefined)?.get('cut'),this.cut?1:0,.008);
  param(this.fallback?.frequency,firingHz(rpm),.035);param(this.motorFilter?.frequency,(mode===0?550:850)+rpm*.19+load*950);gain(this.motorGain,this.bank?.ready?0:(.18+.28*load)*(this.cut&&!this.motor? .75:1));this.bank?.update(rpm,load,active,this.cut,mode);
  gain(this.roll?.gain,unit(speed/30)*.22);gain(this.wind?.gain,.035+unit(speed/40)*.12);
- param(this.turbo?.frequency,650+rpm*.22,.09);gain(this.turboGain,load*unit((rpm-2300)/4200)*.035);
+ param(this.turbo?.frequency,650+rpm*.22,.09);gain(this.turboGain,this.bank?.ready?0:load*unit((rpm-2300)/4200)*.035);
  const gear=p.drivetrain.gear;if(active&&this.gear&&gear!==this.gear){this.burst(.085,1400,.48,1.4);this.burst(.15,240,.42);this.burst(.19,3200,.18);}this.gear=gear;
  }
 }
