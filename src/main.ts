@@ -133,7 +133,7 @@ async function boot(){
   const renderCeiling=()=>Math.min(devicePixelRatio,1,expressway?Math.sqrt(1920*1080/Math.max(1,innerWidth*innerHeight)):1);
   const resize=()=>{renderer.setPixelRatio(Math.min(renderer.getPixelRatio(),renderCeiling()));renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();};
   window.addEventListener('resize',resize);document.addEventListener('fullscreenchange',()=>requestAnimationFrame(resize));resize();
-  const clock=new FixedClock();let last=performance.now(),time=0,uiTime=0,perfTime=0,frames=0;let fps=0;const frameTimes=new Float64Array(240);let frameIndex=0,frameCount=0;let low=0,p95=0;let quality=renderCeiling();const adaptive=new AdaptiveQuality(quality,quality,expressway?.85:.5);
+  const clock=new FixedClock();let last=performance.now(),time=0,uiTime=0,perfTime=0,frames=0;let fps=0;const frameTimes=new Float64Array(240);let frameIndex=0,frameCount=0;let low=0,p95=0;let quality=renderCeiling();const adaptive=new AdaptiveQuality(quality,quality,expressway?.85:.5,expressway?.05:.1);
   const trace=params.get('perfTrace')==='1';let traceElapsed=0,traceFrames=0,traceSlow=0,traceMax=0,traceCpu=0,traceRender=0;
   let lastPhase='startup';renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('GPU context lost — reload required');status.hidden=false;});
   renderer.setAnimationLoop(now=>{
