@@ -2,9 +2,9 @@ import type {VehiclePhysics} from '../physics/VehiclePhysics';
 import type {SurfaceSample} from '../physics/SurfaceModel';
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 export class DrivingAudio{
- muted=false;private ctx?:AudioContext;private master?:GainNode;private engine?:OscillatorNode;private engineGain?:GainNode;private exhaust?:BiquadFilterNode;private turbo?:OscillatorNode;private turboGain?:GainNode;private tireGain?:GainNode;private tireFilter?:BiquadFilterNode;private rollGain?:GainNode;private noise?:AudioBuffer;private gear=0;private lastImpact=-1;
+ muted=false;private ambience?:HTMLAudioElement;private ctx?:AudioContext;private master?:GainNode;private engine?:OscillatorNode;private engineGain?:GainNode;private exhaust?:BiquadFilterNode;private turbo?:OscillatorNode;private turboGain?:GainNode;private tireGain?:GainNode;private tireFilter?:BiquadFilterNode;private rollGain?:GainNode;private noise?:AudioBuffer;private gear=0;private lastImpact=-1;
  unlock(){
- if(this.ctx){if(this.ctx.state==='suspended')void this.ctx.resume().catch(()=>{});return;}
+ if(this.ctx){if(this.ambience?.paused)void this.ambience.play().catch(()=>{});if(this.ctx.state==='suspended')void this.ctx.resume().catch(()=>{});return;}
  try{
  const c=this.ctx=new AudioContext(),master=this.master=c.createGain();master.gain.value=this.muted?0:.32;
  const limiter=c.createDynamicsCompressor();limiter.threshold.value=-16;limiter.ratio.value=5;master.connect(limiter).connect(c.destination);
@@ -15,10 +15,10 @@ export class DrivingAudio{
  const b=this.noise=c.createBuffer(1,c.sampleRate*3,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  const source=c.createBufferSource();source.buffer=b;source.loop=true;
  const band=(hz:number,q:number)=>{const f=c.createBiquadFilter(),g=c.createGain();f.type='bandpass';f.frequency.value=hz;f.Q.value=q;g.gain.value=0;source.connect(f).connect(g).connect(master);return {f,g};};
- const tire=band(1900,2.1);this.tireFilter=tire.f;this.tireGain=tire.g;this.rollGain=band(420,.65).g;source.start();void c.resume().catch(()=>{});
+ const tire=band(1900,2.1);this.tireFilter=tire.f;this.tireGain=tire.g;this.rollGain=band(420,.65).g;source.start();const ambient=this.ambience=new Audio(import.meta.env.BASE_URL+'audio/world/night-street.mp3');ambient.loop=true;ambient.volume=.18;ambient.muted=this.muted;ambient.addEventListener('error',()=>{this.ambience=undefined;},{once:true});void ambient.play().catch(()=>{});void c.resume().catch(()=>{});
  }catch{this.muted=true;}
  }
- toggle(){this.muted=!this.muted;if(this.ctx&&this.master)this.master.gain.setTargetAtTime(this.muted?0:.32,this.ctx.currentTime,.04);}
+ toggle(){this.muted=!this.muted;if(this.ambience)this.ambience.muted=this.muted;if(this.ctx&&this.master)this.master.gain.setTargetAtTime(this.muted?0:.32,this.ctx.currentTime,.04);}
  private burst(duration:number,frequency:number,volume:number){const c=this.ctx;if(!c||!this.master||!this.noise||c.state!=='running')return;const t=c.currentTime,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=this.noise;f.type='bandpass';f.frequency.value=frequency;f.Q.value=.8;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(Math.max(.002,volume),t+.008);g.gain.exponentialRampToValueAtTime(.001,t+duration);s.connect(f).connect(g).connect(this.master);s.start(t,Math.random());s.stop(t+duration+.01);s.onended=()=>{s.disconnect();f.disconnect();g.disconnect();};}
  impact(speed:number){if(!this.ctx||speed<1.5||this.ctx.currentTime-this.lastImpact<.12)return;this.lastImpact=this.ctx.currentTime;this.burst(.28,180,.7*clamp(speed/12));this.burst(.13,1400,.45*clamp(speed/12));}
  update(p:VehiclePhysics,throttle:number,surface:SurfaceSample,active:boolean,mode=1){
