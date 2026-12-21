@@ -37,7 +37,7 @@ export class ExpresswayTraffic{
  private mass(c:Slot){return ({gto:1710,laurel:1450,impreza:1500,altezza:1360,aristo:1680,vellfire:2100,elf:3500} as Record<string,number>)[c.entry?.id??'']??1500;}
  private contactState(c:Slot):ContactState{const p=trafficPose(c.s,c.lane,c.o),loc=project(p.x,p.z);return {x:p.x,z:p.z,yaw:p.yaw+(c.impactYaw??0),vx:loc.nz*c.speed+loc.nx*(c.lateralVelocity??0),vz:-loc.nx*c.speed+loc.nz*(c.lateralVelocity??0),yawRate:c.impactRate??0};}
  private applyContact(c:Slot,q:ContactState,width:number,impact:number){const next=project(q.x,q.z);c.s=next.s;c.o=Math.max(-HALF_WIDTH+width/2,Math.min(HALF_WIDTH-width/2,next.o));c.speed=Math.max(0,q.vx*next.nz-q.vz*next.nx);c.lateralVelocity=q.vx*next.nx+q.vz*next.nz;c.impactRate=q.yawRate;if(impact>.1){c.contactTime=.8;c.cooldown=1.5;}}
- collide(q:ContactState,length:number,mass=1500){let hit=0;for(const c of this.slots){if(!c.model||!c.entry)continue;const b=this.bounds.get(c.entry.id);if(!b)continue;const npc=this.contactState(c),x=npc.x,z=npc.z;const impact=resolveTrafficContact(q,length,1.85,npc,b.length,b.width,c.speed,npc,mass,this.mass(c));if(impact>0||npc.x!==x||npc.z!==z)this.applyContact(c,npc,b.width,impact);hit=Math.max(hit,impact);}return hit;}
+ collide(q:ContactState,length:number,mass=1500){let hit=0;const player=project(q.x,q.z);for(const c of this.slots){if(!c.model||!c.entry||Math.abs(c.s-player.s)>12||Math.abs(c.o-player.o)>5)continue;const b=this.bounds.get(c.entry.id);if(!b)continue;const npc=this.contactState(c),x=npc.x,z=npc.z;const impact=resolveTrafficContact(q,length,1.85,npc,b.length,b.width,c.speed,npc,mass,this.mass(c));if(impact>0||npc.x!==x||npc.z!==z)this.applyContact(c,npc,b.width,impact);hit=Math.max(hit,impact);}return hit;}
  private collideFleet(){for(let i=0;i<this.slots.length;i++){const a=this.slots[i];if(!a.model||!a.entry)continue;const da=this.bounds.get(a.entry.id)??fallbackBounds;for(let j=i+1;j<this.slots.length;j++){const b=this.slots[j];if(!b.model||!b.entry||Math.abs(a.s-b.s)>12||Math.abs(a.o-b.o)>4)continue;const db=this.bounds.get(b.entry.id)??fallbackBounds,qa=this.contactState(a),qb=this.contactState(b),x=qa.x,z=qa.z;const hit=resolveTrafficContact(qa,da.length,da.width,qb,db.length,db.width,b.speed,qb,this.mass(a),this.mass(b));if(hit>0||qa.x!==x||qa.z!==z){this.applyContact(a,qa,da.width,hit);this.applyContact(b,qb,db.width,hit);}}}}
 
  update(s:number,dt:number,player?:TrafficObstacle,staticObstacles:readonly TrafficObstacle[]=noObstacles){
@@ -50,7 +50,7 @@ export class ExpresswayTraffic{
    if(Math.abs(c.s-s)>240)this.release(c);
   });
   const dimensions=(c:Slot)=>this.bounds.get(c.entry?.id??'')??fallbackBounds;
-  const obstacle=(c:Slot):TrafficObstacle=>{const b=c.obstacle??(c.obstacle={s:0,o:0,speed:0,length:0,width:0});const d=dimensions(c);b.s=c.s;b.o=c.o;b.speed=c.speed;b.target=LANES[c.target];b.length=d.length;b.width=d.width;return b;};
+  const obstacle=(c:Slot):TrafficObstacle=>{const b=c.obstacle??(c.obstacle={s:0,o:0,speed:0,length:0,width:0});const d=dimensions(c);b.s=c.s;b.o=c.o;b.speed=c.speed;b.lateralSpeed=c.lateralVelocity??0;b.target=LANES[c.target];b.length=d.length;b.width=d.width;return b;};
   this.spatial.clear();this.candidates=0;this.queries=0;for(const b of this.slots)if(b.model)this.spatial.add(obstacle(b));if(player)this.spatial.add(player);for(const b of staticObstacles)this.spatial.add(b);
   for(const c of this.slots){
    if(!c.entry)continue;
