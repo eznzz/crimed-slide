@@ -4,7 +4,7 @@ import {simplify,weld,textureCompress,join,flatten,dedup,normals} from '@gltf-tr
 import {MeshoptSimplifier} from 'meshoptimizer';
 import sharp from 'sharp';
 import {stat,writeFile} from 'node:fs/promises';
-const names=['1985_toyota_sprinter_trueno_ae86','2023_nissan_leaf_sv_plus','2006_isuzu_elf','2003_toyota_alphard_g_mz','2004_nissan_march__micra_1.2_k12'];
+const names=['1985_toyota_sprinter_trueno_ae86','2023_nissan_leaf_sv_plus','2006_isuzu_elf','2004_nissan_march__micra_1.2_k12'];
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);
 await MeshoptSimplifier.ready;
 const triangles=doc=>doc.getRoot().listMeshes().reduce((n,m)=>n+m.listPrimitives().reduce((s,p)=>s+(p.getMode()===4?Math.floor((p.getIndices()?.getCount()??p.getAttribute('POSITION')?.getCount()??0)/3):0),0),0);
@@ -22,8 +22,8 @@ for(const name of names){
   const sourceMaterials=doc.getRoot().listMaterials().length;const mergedMaterials=batchMaterials(doc);
   const beforeBatch=primitives(doc);
   await doc.transform(join({keepNamed:false}),weld());
-  // Distant Leaf and Alphard do not need imported tangent seams; the renderer can derive tangent space from UVs.
-  const targeted=level===2&&(name.includes('nissan_leaf')||name.includes('toyota_alphard'));
+  // Distant Leaf do not need imported tangent seams; the renderer can derive tangent space from UVs.
+  const targeted=level===2&&name.includes('nissan_leaf');
   if(targeted){for(const mesh of doc.getRoot().listMeshes())for(const p of mesh.listPrimitives()){p.setAttribute('TANGENT',null);p.setAttribute('NORMAL',null);}await doc.transform(weld());}
   const joinedTriangles=triangles(doc);
   await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,budget/Math.max(1,joinedTriangles)),error,lockBorder:false}));
