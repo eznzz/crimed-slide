@@ -77,3 +77,5 @@ Baseline: 2026-12-21, main at 8c9e5ca. This is the single cross-project backlog;
 - [ ] CAR-05 / CI 50746407554: Elf rear axle armature applies an extra rotation/translation to already positioned wheel vertices; normalize rear wheel mesh transforms before fitting. Verify real geometry and browser skinning. Traffic probability test passed (78/79 total before fix).
 
 - [ ] QA-01: CI 50746651208 / 50746651098 reached TypeScript build after Elf fix; remove extra closing brace in ExpresswayRoad.make. Full CI and deployment verification pending.
+
+- [ ] EXP-03 / EXP-12 VERIFY: user reported four civilian NPCs reversed (AE86 correct), no contacts or lights. Traffic-only yaw correction, SAT player/NPC contacts at physics tick, visible front/rear markers and one nearest-NPC road spotlight implemented. Verify visual lamp placement, orientation, FPS and CI; reciprocal NPC dynamics, native lamp meshes and per-NPC lighting remain pending.
