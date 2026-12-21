@@ -1,9 +1,9 @@
 import * as T from 'three';
 export const CAMERA_PRESETS=[
  {height:.04,distance:-2.55,lookY:.10,lookZ:-18,fov:78},
- {height:2.65,distance:7.1,lookY:.55,lookZ:-3.2,fov:62},
- {height:1.45,distance:4.9,lookY:.4,lookZ:-2.8,fov:65},
- {height:1.85,distance:6.2,lookY:.45,lookZ:-3.4,fov:65},
+ {height:2.15,distance:5.5,lookY:.45,lookZ:-1.8,fov:58},
+ {height:1.25,distance:3.85,lookY:.35,lookZ:-1.6,fov:60},
+ {height:1.6,distance:4.7,lookY:.4,lookZ:-2,fov:60},
  {height:.65,distance:-1.35,lookY:.55,lookZ:-20,fov:75}
 ] as const;
 export class RaceCamera{
@@ -23,7 +23,7 @@ export class RaceCamera{
  const lateral=chase&&speed>2?T.MathUtils.clamp(this.velocity.x/Math.max(speed,1)*(dynamic?2.8:1.15),-2.1,2.1):0;
  const a=this.initialized?1-Math.exp(-5*Math.max(0,dt)):1;
  this.offset=T.MathUtils.lerp(this.offset,lateral,a);
- const distance=chase?p.distance+Math.min(1.4,speed*.035)+this.acceleration*.055:p.distance*this.length/4.6;
+ const distance=chase?p.distance*this.length/4.6+Math.min(.65,speed*.016)+this.acceleration*.025:p.distance*this.length/4.6;
  this.desired.set(this.offset,p.height+this.kick,distance);root.localToWorld(this.desired);
  this.look.set(chase?-this.offset*.45:0,p.lookY,p.lookZ);root.localToWorld(this.look);
  // Follow fixed local poses exactly; only dynamic mode uses positional damping.
@@ -36,7 +36,7 @@ export class RaceCamera{
  const hit=this.ray.intersectObjects(this.obstacles,false)[0];if(hit)camera.position.copy(this.anchor).addScaledVector(this.direction,Math.max(.15,hit.distance-.25));}
  }
  camera.position.y=Math.max((this.ground?.(camera.position.x,camera.position.z)??0)+.22,camera.position.y);camera.up.set(0,1,0);camera.lookAt(this.target);
- const fov=p.fov+(chase?Math.min(12,speed*.27):Math.min(5,speed*.12));
+ const fov=p.fov+(chase?Math.min(7,speed*.16):Math.min(5,speed*.12));
  const next=Math.abs(camera.fov-fov)<=.001?fov:T.MathUtils.lerp(camera.fov,fov,this.initialized?a:1);
  if(camera.fov!==next){camera.fov=next;camera.updateProjectionMatrix();}
  this.initialized=true;
