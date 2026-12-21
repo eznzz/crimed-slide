@@ -1,9 +1,10 @@
+import {engineProfile,output} from '../vehicle/EngineProfile';
 import {fields,defaults,parseSetup,serializeSetup,type Setup} from '../vehicle/Setup';
 export function setupPanel(app:HTMLElement,car:string,setup:Setup){
  const panel=document.createElement('section');panel.className='setup-panel';panel.hidden=true;
  const title=document.createElement('h2');title.textContent='LIVE VEHICLE SETUP / '+car.toUpperCase();panel.append(title);
  const status=document.createElement('p');status.textContent='Changes apply immediately. Park before editing.';
- const power=document.createElement('p');panel.append(power);const updatePower=()=>{power.textContent='Estimated engine output: '+Math.round(286*setup.power)+' PS / '+Math.round(367*setup.power)+' Nm (shared baseline)';};
+ const power=document.createElement('p');panel.append(power);const base=output(engineProfile(car));const updatePower=()=>{power.textContent='Estimated engine output: '+Math.round(base.ps*setup.power)+' PS / '+Math.round(base.nm*setup.power)+' Nm (estimated crank output)';};
  const controls=new Map<string,HTMLInputElement>();
  const refresh=()=>{for(const [key,input] of controls){input.value=String(setup[key as keyof Setup]);input.nextElementSibling!.textContent=input.value;}updatePower();};
  for(const [key,label,min,max,step] of fields){const row=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');row.textContent=label;input.type='range';input.min=String(min);input.max=String(max);input.step=String(step);input.addEventListener('input',()=>{setup[key]=Number(input.value);out.textContent=input.value;updatePower();});row.append(input,out);panel.append(row);controls.set(key,input);}

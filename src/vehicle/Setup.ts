@@ -8,7 +8,7 @@ export const fields=[
  ['brake','Brake torque multiplier',.5,1.5,.05,1],
  ['handbrake','Handbrake torque Nm',200,8000,50,1800],
  ['finalDrive','Final drive ratio',2,7,.01,4.08],
- ['upshift','Upshift RPM',3000,7400,100,6800],
+ ['upshift','Upshift RPM',3000,9000,100,6800],
  ['downshift','Downshift RPM',900,4400,100,2300],
  ['lsd','LSD coupling',0,100,1,18]
 ] as const;
