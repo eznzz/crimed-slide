@@ -1,0 +1,2 @@
+# Night reflections
+Default: one static HDR PMREM capture of the dry parking scene before vehicle loading. Capture-only luminous panels at existing lamp positions. Environment intensity 0.75. No per-frame cube capture, no GLB/material changes. Shared environment, not individual parallax-corrected reflections. Existing material roughness, transmission and clearcoat are preserved. Compare with ?reflections=legacy&cars=10&fixedScale=1 and default reflections at the same camera and resolution. Validate glass, paint and asphalt; no measured performance claim yet.

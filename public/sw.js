@@ -12,7 +12,7 @@ self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url);
  if(req.method!=='GET'||url.origin!==scope.origin||!url.pathname.startsWith(scope.pathname)||req.headers.has('range'))return;
  const versionedModel=/\/models\/nissan-240sx(?:-optimized(?:-lod[12])?)?(?:-ktx2|-eco|-low)?\.glb$/.test(url.pathname)&&url.searchParams.has('v');
- const immutable=versionedModel||(/\/basis\/basis_transcoder\.(js|wasm)$/.test(url.pathname)&&url.searchParams.has('v'))||/\/assets\/[^/]+-[\w-]+\.(js|css|png|webp|woff2)$/.test(url.pathname);
+ const immutable=versionedModel||(/\/models\/(nissan_180sx|nissan_s15_drift|porsche_911_rauh-welt)\.glb$/.test(url.pathname)&&url.searchParams.has('v'))||(/\/basis\/basis_transcoder\.(js|wasm)$/.test(url.pathname)&&url.searchParams.has('v'))||/\/assets\/[^/]+-[\w-]+\.(js|css|png|webp|woff2)$/.test(url.pathname);
  if(req.mode==='navigate'||url.href===model){
   event.respondWith((async()=>{
    try{

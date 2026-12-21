@@ -15,6 +15,15 @@ export class VehiclePhysics {
  wheels=Object.fromEntries(wheelMounts().map(w=>[w.id,{omega:0,angle:0,slip:0,slipAngle:0,load:0}])) as Record<WheelId,{omega:number;angle:number;slip:number;slipAngle:number;load:number}>;
  private steer=0;private ax=0;private lateral=0;
  reset(){this.suspension.reset();this.drivetrain.reset();this.state=initial();this.previous=initial();this.steer=this.ax=this.lateral=0;for(const w of Object.values(this.wheels)){w.omega=w.angle=w.slip=w.slipAngle=w.load=0;}}
+ // Approximate solid perimeter; oriented footprint, no parked-car contacts.
+ resolveArenaBoundary(){
+ const q=this.state,c=Math.abs(Math.cos(q.yaw)),n=Math.abs(Math.sin(q.yaw));
+ const xLimit=48.55-(.9*c+2.3*n),zLimit=78.55-(.9*n+2.3*c);
+ let impact=0;
+ if(Math.abs(q.x)>xLimit){const sign=Math.sign(q.x);q.x=sign*xLimit;if(q.vx*sign>0){impact=Math.max(impact,Math.abs(q.vx));q.vx*=-.18;q.vz*=.8;}}
+ if(Math.abs(q.z)>zLimit){const sign=Math.sign(q.z);q.z=sign*zLimit;if(q.vz*sign>0){impact=Math.max(impact,Math.abs(q.vz));q.vz*=-.18;q.vx*=.8;}}
+ if(impact>0)q.yawRate*=.5;return impact;
+ }
  steeringFor(id:WheelId){return id.startsWith('F')?this.steer:0;}
  interpolate(a:number){const p=this.previous,q=this.state;return {x:p.x+(q.x-p.x)*a,z:p.z+(q.z-p.z)*a,yaw:p.yaw+(q.yaw-p.yaw)*a,vx:q.vx,vz:q.vz};}
  step(dt:number,input:DriverInput,surface:SurfaceSample,gripScale=1,sampleAt?:(x:number,z:number)=>SurfaceSample){

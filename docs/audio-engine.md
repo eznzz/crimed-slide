@@ -1,0 +1,2 @@
+# Audio Engine 2.0
+Procedural fallback: harmonic four-cylinder engine, load-dependent exhaust filtering, turbo, wheel-load-weighted tire slip and rolling noise, gear change transients, impact transients. Web Audio unlock on interaction, M mute. No external recorded samples yet. Impact is driven by normal approach speed at an approximate rectangular solid perimeter, not full mesh collision. Parked cars do not collide. No visual or listening acceptance yet.

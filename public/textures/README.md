@@ -1,0 +1,1 @@
+Optional local photographic assets. Set arena.json asphalt to {"baseColor":"asphalt/basecolor.jpg","normal":"asphalt/normal.jpg","roughness":"asphalt/roughness.jpg","tileMeters":2} and sky to "sky/night.hdr" only after licensed files are uploaded. Empty manifest retains procedural baseline. Record licenses and source URLs. No photographic binaries included yet.
