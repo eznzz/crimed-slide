@@ -104,13 +104,13 @@ async function boot(){
     perfTime+=elapsed;frames++;uiTime+=elapsed;
     if(!loaded){perfTime=0;frames=0;}else if(perfTime>=2){fps=frames/perfTime;if(frameCount){const sorted=Array.from(frameTimes.subarray(0,frameCount)).sort((a,b)=>a-b);p95=sorted[Math.ceil(frameCount*.95)-1];const tail=sorted.slice(-Math.max(1,Math.ceil(frameCount*.01)));low=1000/(tail.reduce((a,b)=>a+b,0)/tail.length);}const next=new URLSearchParams(location.search).get('fixedScale')==='1'?Math.min(devicePixelRatio,1):adaptive.update(fps,p95);if(next!==quality){quality=next;renderer.setPixelRatio(quality);}perfTime=0;frames=0;}
     if(input.consumeReset()){chase.reset();physics.reset();time=0;frameCount=0;frameIndex=0;}
-    const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded)physics.step(step,input.read(),sampleTrack(physics.state.x,physics.state.z),1,sampleTrack);});
+    const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded){physics.step(step,input.read(),sampleTrack(physics.state.x,physics.state.z),1,sampleTrack);audio.impact(physics.resolveArenaBoundary());}});
     const p=physics.interpolate(alpha);
     rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;
     if(loaded)shadows.set(0,p.x,p.z,p.yaw,1.8,4.6);
-    lights.update(input.read().brake>0);
+    lights.update(input.read().brake>0);if(loaded)audio.update(physics,input.read().throttle,sampleTrack(p.x,p.z),!test,mode);
     rig.body.rotation.x=physics.suspension.pitch;rig.body.rotation.z=physics.suspension.roll;
-    if(loaded&&uiTime>=.1){hud.update(physics,mode,audio.muted);hud.performance(fps,renderer.info.render.calls,renderer.info.render.triangles,quality,economy,low,p95,renderer.info.memory.textures,renderer.info.memory.geometries);audio.update(physics,input.read().throttle,sampleTrack(p.x,p.z),!test);uiTime=0;}
+    if(loaded&&uiTime>=.1){hud.update(physics,mode,audio.muted);hud.performance(fps,renderer.info.render.calls,renderer.info.render.triangles,quality,economy,low,p95,renderer.info.memory.textures,renderer.info.memory.geometries);uiTime=0;}
     if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:physics.steeringFor(id),test?time*2:physics.wheels[id].angle);
     spray.points.visible=false;
     chase.update(camera,rig.root,mode,dt,physics.state.vx,physics.state.vz);
