@@ -16,6 +16,7 @@ function parts(mesh:T.Mesh,mid:number){
  g.dispose();return result;
 }
 export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile){
+ if(car.id==='elf'){model.updateMatrixWorld(true);model.traverse(o=>{if(!(o instanceof T.Mesh)||!/^Object_(56|57|58|59|61|62|63|64)$/.test(o.name))return;const parent=o.parent;if(!parent)return;const inverse=parent.matrixWorld.clone().invert();o.matrix.copy(inverse);o.matrixAutoUpdate=false;});}
  const holder=alignParkedVehicle(model,car.length);holder.rotation.y=importedYawCorrection(car.id);
  holder.updateMatrixWorld(true);
  const candidates:{mesh:T.Mesh;tire:boolean;rim:boolean;brake:boolean}[]=[];

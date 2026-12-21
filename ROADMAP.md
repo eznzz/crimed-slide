@@ -73,3 +73,5 @@ Baseline: 2026-12-21, main at 8c9e5ca. This is the single cross-project backlog;
 
 ## Change log
 - 2026-12-21: Consolidated outstanding work and verification gates from development history and subsystem documentation. No gameplay changes in this roadmap commit. Backlog is a living inventory, not a claim of exhaustive source audit.
+
+- [ ] CAR-05 / CI 50746407554: Elf rear axle armature applies an extra rotation/translation to already positioned wheel vertices; normalize rear wheel mesh transforms before fitting. Verify real geometry and browser skinning. Traffic probability test passed (78/79 total before fix).
