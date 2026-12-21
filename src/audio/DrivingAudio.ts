@@ -4,7 +4,7 @@ import {unit,firingHz,limiterActive,impactLevel} from './Synthesis';
 import {EngineBank} from './EngineBank';
 type Band={filter:BiquadFilterNode;gain:GainNode};
 export class DrivingAudio{
- muted=false;private bank?:EngineBank;private ctx?:AudioContext;private master?:GainNode;private motor?:AudioWorkletNode;private fallback?:OscillatorNode;private motorGain?:GainNode;private fallbackGain?:GainNode;private motorFilter?:BiquadFilterNode;private turbo?:OscillatorNode;private turboGain?:GainNode;private roll?:Band;private wind?:Band;private noise?:AudioBuffer;private gear=0;private lastImpact=-1;private cut=false;
+ muted=false;private bank?:EngineBank;private ctx?:AudioContext;private master?:GainNode;private motor?:AudioWorkletNode;private fallback?:OscillatorNode;private motorGain?:GainNode;private fallbackGain?:GainNode;private motorFilter?:BiquadFilterNode;private turbo?:OscillatorNode;private turboGain?:GainNode;private roll?:Band;private wind?:Band;private noise?:AudioBuffer;private gear=0;private lastImpact=-1;private cut=false;private nextPop=0;onBackfire?:()=>void;
  unlock(){
  if(this.ctx){void this.ctx.resume().catch(()=>{});return;}
  try{
@@ -25,7 +25,7 @@ export class DrivingAudio{
  private burst(duration:number,hz:number,volume:number,q=.8){const c=this.ctx;if(!c||!this.master||!this.noise||c.state!=='running')return;const t=c.currentTime,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=this.noise;f.type='bandpass';f.frequency.value=hz;f.Q.value=q;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+duration);s.connect(f).connect(g).connect(this.master);s.start(t,Math.random());s.stop(t+duration+.01);s.onended=()=>{s.disconnect();f.disconnect();g.disconnect();};}
  impact(speed:number){if(!this.ctx||speed<1.5||this.ctx.currentTime-this.lastImpact<.12)return;this.lastImpact=this.ctx.currentTime;const v=impactLevel(speed);this.burst(.32,115,.95*v);this.burst(.17,850,.8*v);this.burst(.09,2700,.45*v,2);}
  update(p:VehiclePhysics,throttle:number,_surface:SurfaceSample,active:boolean,mode=1){
- const c=this.ctx;if(!c)return;const t=c.currentTime,rpm=p.drivetrain.rpm,speed=Math.hypot(p.state.vx,p.state.vz),load=unit(throttle);this.cut=limiterActive(rpm,load,this.cut);
+ const c=this.ctx;if(!c)return;const t=c.currentTime,rpm=p.drivetrain.rpm,speed=Math.hypot(p.state.vx,p.state.vz),load=unit(throttle);this.cut=limiterActive(rpm,load,this.cut);if(active&&this.cut&&c.state==='running'&&t>=this.nextPop){this.nextPop=t+.13+Math.random()*.09;this.burst(.085,260,.55,1);this.burst(.045,1300,.24,1.1);this.onBackfire?.();}
  const param=(a:AudioParam|undefined,v:number,tau=.055)=>a?.setTargetAtTime(v,t,tau);
  const gain=(g:GainNode|undefined,v:number)=>param(g?.gain,active?v:0,.065);
  param((this.motor?.parameters as unknown as Map<string,AudioParam>|undefined)?.get('rpm'),rpm,.035);param((this.motor?.parameters as unknown as ReadonlyMap<string,AudioParam>|undefined)?.get('load'),load);param((this.motor?.parameters as unknown as ReadonlyMap<string,AudioParam>|undefined)?.get('cut'),this.cut?1:0,.008);
