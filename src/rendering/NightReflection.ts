@@ -5,7 +5,7 @@ export function createNightReflection(renderer:T.WebGLRenderer,scene:T.Scene):T.
  const emitters=new T.Group();
  const geometry=new T.BoxGeometry(1.2,.12,.55);
  const material=new T.MeshBasicMaterial({color:new T.Color(0xffe6bc).multiplyScalar(12),toneMapped:false});
- for(const x of [-18,18])for(const z of [-18,18]){
+ for(const x of [-47,47])for(const z of [-48,48]){
  const panel=new T.Mesh(geometry,material);panel.position.set(x,7.88,z);emitters.add(panel);
  }
  const generator=new T.PMREMGenerator(renderer);
