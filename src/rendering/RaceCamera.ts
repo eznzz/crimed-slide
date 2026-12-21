@@ -25,11 +25,11 @@ export class RaceCamera{
  const a=this.initialized?1-Math.exp(-5*Math.max(0,dt)):1;
  this.offset=T.MathUtils.lerp(this.offset,lateral,a);
  const distance=chase&&this.wangan?T.MathUtils.clamp(p.distance*this.length/4.6+this.acceleration*.015,3.2,5.4):chase?p.distance*this.length/4.6+Math.min(.65,speed*.016)+this.acceleration*.025:p.distance*this.length/4.6;
- const fast=this.wangan?T.MathUtils.smoothstep(speed,15,85):0;this.phase+=safeDt*24;const shake=fast*.018;
+ const fast=this.wangan?T.MathUtils.smoothstep(speed,15,85):0;this.phase+=safeDt*24;const shake=fast*.025;
  this.desired.set(this.offset*(this.wangan?.45:1)+Math.sin(this.phase)*shake,p.height+this.kick+Math.cos(this.phase*1.7)*shake,distance);root.localToWorld(this.desired);
  this.look.set(chase?-this.offset*.45:0,p.lookY,p.lookZ);root.localToWorld(this.look);
  // Follow fixed local poses exactly; only dynamic mode uses positional damping.
- const follow=chase?(this.initialized?1-Math.exp(-9*safeDt):1):1;
+ const follow=chase?(this.initialized?1-Math.exp(-(this.wangan?22:9)*safeDt):1):1;
  camera.position.lerp(this.desired,follow);this.target.lerp(this.look,follow);
  if(chase&&this.obstacles.length){
  root.getWorldPosition(this.anchor);this.anchor.y+=.45;
