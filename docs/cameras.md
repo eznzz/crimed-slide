@@ -1,0 +1,2 @@
+# Driving cameras
+C cycles bumper, rear high (default), rear low, dynamic chase. Local positions relative to vehicle CG; dynamic lateral offset from local lateral velocity, distance and FOV from speed. Reset snaps camera. Fixed modes track vehicle yaw exactly. Cockpit/orbit removed from primary cycle; source modules retained. No obstacle collision or camera occlusion solver yet. Bumper position and framing require visual acceptance with original GLB.

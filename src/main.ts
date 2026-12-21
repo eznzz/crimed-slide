@@ -2,14 +2,13 @@ import * as T from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createNightReflection } from './rendering/NightReflection';
 import { AdaptiveQuality } from './rendering/AdaptiveQuality';
 import { FixedClock } from './core/GameLoop';
 import { VehicleRig } from './vehicle/VehicleRig';
 import { bindVehicle, alignVehicleBody } from './vehicle/BindVehicle';
-import { ChaseCamera } from './rendering/ChaseCamera';
+import { RaceCamera } from './rendering/RaceCamera';
 import { ContactShadows } from './rendering/ContactShadows';
 import { loadPhotographicArena } from './world/PhotographicArena';
 import { nightSky } from './world/NightSky';
@@ -20,7 +19,6 @@ import { sampleTrack } from './world/TrackSurface';
 import { WaterSpray } from './rendering/WaterSpray';
 import { DrivingAudio } from './audio/DrivingAudio';
 import { DrivingHud } from './ui/DrivingHud';
-import { CockpitCamera } from './rendering/CockpitCamera';
 import './style.css';
 import { VehicleTexturePool } from './vehicle/VehicleTexturePool';
 import { alignParkedVehicle } from './vehicle/AlignParkedVehicle';
@@ -67,16 +65,15 @@ async function boot(){
   const shadows=new ContactShadows(20);scene.add(shadows.mesh);shadows.mesh.visible=new URLSearchParams(location.search).get('contactShadows')!=='0';
   const requestedCars=Number(new URLSearchParams(location.search).get('cars')??'4');
   const carCount=Number.isFinite(requestedCars)?Math.max(1,Math.min(20,Math.floor(requestedCars))):4;
-  const chase=new ChaseCamera();chase.update(camera,rig.root,0);
-  const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,0.8,0);orbit.enableDamping=true;orbit.enabled=false;
+  const chase=new RaceCamera();chase.update(camera,rig.root,1,0,0,0);
   const physics=new VehiclePhysics(); const input=new KeyboardInput();
-  const audio=new DrivingAudio();const hud=new DrivingHud(app);const cockpit=new CockpitCamera();
-  let mode=0,loaded=false,economy=!originalModel&&textureProfile!=='full';const lod=new VehicleLod(rig.body);const textures=new VehicleTexturePool();
+  const audio=new DrivingAudio();const hud=new DrivingHud(app);
+  let mode=1,loaded=false,economy=!originalModel&&textureProfile!=='full';const lod=new VehicleLod(rig.body);const textures=new VehicleTexturePool();
   window.addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat){economy=!economy;setEconomyMaterials(rig.root,economy);spray.points.visible=!economy;}});
   window.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat)audio.toggle();});
   window.addEventListener('pointerdown',()=>audio.unlock());
   window.addEventListener('keydown',()=>audio.unlock());
-  window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=(mode+1)%3;orbit.enabled=mode===2;camera.fov=mode===1?75:55;camera.updateProjectionMatrix();if(orbit.enabled){orbit.target.copy(rig.root.position);orbit.update();}}});
+  window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=(mode+1)%4;chase.reset();}});
   loading(45,'LOADING DRIVER VEHICLE');
   void cacheReady.then(()=>loadVehicle(modelUrl)).then(async ({scene:model})=>{
     try{loading(65,'PREPARING VEHICLE FLEET');if(carCount>1){
@@ -105,7 +102,7 @@ async function boot(){
     if(loaded&&elapsed>0&&elapsed<1){frameTimes[frameIndex]=elapsed*1000;frameIndex=(frameIndex+1)%frameTimes.length;frameCount=Math.min(frameCount+1,frameTimes.length);}
     perfTime+=elapsed;frames++;uiTime+=elapsed;
     if(!loaded){perfTime=0;frames=0;}else if(perfTime>=2){fps=frames/perfTime;if(frameCount){const sorted=Array.from(frameTimes.subarray(0,frameCount)).sort((a,b)=>a-b);p95=sorted[Math.ceil(frameCount*.95)-1];const tail=sorted.slice(-Math.max(1,Math.ceil(frameCount*.01)));low=1000/(tail.reduce((a,b)=>a+b,0)/tail.length);}const next=new URLSearchParams(location.search).get('fixedScale')==='1'?Math.min(devicePixelRatio,1):adaptive.update(fps,p95);if(next!==quality){quality=next;renderer.setPixelRatio(quality);}perfTime=0;frames=0;}
-    if(input.consumeReset()){physics.reset();time=0;frameCount=0;frameIndex=0;}
+    if(input.consumeReset()){chase.reset();physics.reset();time=0;frameCount=0;frameIndex=0;}
     const alpha=clock.advance(dt,step=>{if(test)time+=step;else if(loaded)physics.step(step,input.read(),sampleTrack(physics.state.x,physics.state.z),1,sampleTrack);});
     const p=physics.interpolate(alpha);
     rig.root.position.x=p.x;rig.root.position.z=p.z;rig.root.rotation.y=p.yaw;
@@ -114,8 +111,8 @@ async function boot(){
     if(loaded&&uiTime>=.1){hud.update(physics,mode,audio.muted);hud.performance(fps,renderer.info.render.calls,renderer.info.render.triangles,quality,economy,low,p95,renderer.info.memory.textures,renderer.info.memory.geometries);audio.update(physics,input.read().throttle,sampleTrack(p.x,p.z),!test);uiTime=0;}
     if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:physics.steeringFor(id),test?time*2:physics.wheels[id].angle);
     spray.points.visible=false;
-    if(orbit.enabled){camera.up.set(0,1,0);orbit.update();}else if(mode===1)cockpit.update(camera,rig.body);else {camera.up.set(0,1,0);chase.update(camera,rig.root,dt);}
-    if(loaded&&!originalModel)lod.update(economy,mode,camera.position.distanceTo(rig.root.position));
+    chase.update(camera,rig.root,mode,dt,physics.state.vx,physics.state.vz);
+    if(loaded&&!originalModel)lod.update(economy,0,camera.position.distanceTo(rig.root.position));
     
     renderer.render(scene,camera);
     if(loaded&&!status.hidden){loading(100,'READY');status.hidden=true;hud.show();}
