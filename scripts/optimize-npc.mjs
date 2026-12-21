@@ -4,7 +4,7 @@ import {simplify,weld,textureCompress,join,flatten,dedup,normals} from '@gltf-tr
 import {MeshoptSimplifier} from 'meshoptimizer';
 import sharp from 'sharp';
 import {stat,writeFile} from 'node:fs/promises';
-const names=['1985_toyota_sprinter_trueno_ae86','2023_nissan_leaf_sv_plus','2006_isuzu_elf','2004_nissan_march__micra_1.2_k12'];
+const names=['2006_isuzu_elf','traffic-mitsubishi_gto_twin_turbo','traffic-nissan_laurel_club_s_c35','traffic-subaru_impreza_wrx_sti_hatchback_grf-b','traffic-toyota_altezza_sxe10','traffic-toyota_aristo_v300_rs_limited','traffic-toyota_vellfire'];
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);
 await MeshoptSimplifier.ready;
 const triangles=doc=>doc.getRoot().listMeshes().reduce((n,m)=>n+m.listPrimitives().reduce((s,p)=>s+(p.getMode()===4?Math.floor((p.getIndices()?.getCount()??p.getAttribute('POSITION')?.getCount()??0)/3):0),0),0);
@@ -17,7 +17,7 @@ for(const name of names){
  const source='public/models/'+name+'.glb';
  for(const [level,budget,size,error] of [[0,25000,1024,.025],[1,8000,512,.05],[2,1500,256,.12]]){
   const doc=await io.read(source),before=triangles(doc),sourcePrimitives=primitives(doc);
-  const animated=level<2&&!name.includes('sprinter');
+  const animated=level<2;
   // Flatten static NPC transforms before joining compatible material groups.
   if(!animated)await doc.transform(flatten());await doc.transform(dedup({propertyTypes:['Accessor','Texture']}),weld());
   const sourceMaterials=doc.getRoot().listMaterials().length;const mergedMaterials=batchMaterials(doc);
