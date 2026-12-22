@@ -23,6 +23,6 @@ export class ExpresswayLighting{
  for(let j=0;j<count;j++){const at=id*CHUNK+(j+.5)*CHUNK/count;for(const side of [-1,1])candidates.push({s:at,side,inside,distance:Math.hypot(at-s,inside?4.7:6.25)});}
  }
  candidates.sort((a,b)=>a.distance-b.distance);
- lights.forEach((l,i)=>{const c=candidates[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*(c.inside?4.7:6.25));l.position.set(p.x,p.y+(c.inside?5.5:8),p.z);l.color.copy(this.color);l.distance=28;l.intensity=mix(a.intensity,b.intensity)*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,18,28));});
+ lights.forEach((l,i)=>{const c=candidates[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*(c.inside?4.7:6.25));l.position.set(p.x,p.y+(c.inside?5.5:8),p.z);l.color.copy(this.color);l.distance=48;l.intensity=mix(a.intensity,b.intensity)*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,32,64));});
  }
 }
