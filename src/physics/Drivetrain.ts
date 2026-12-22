@@ -14,8 +14,10 @@ export function splitLsd(total:number,leftOmega:number,rightOmega:number,couplin
 }
 export class Drivetrain {
  constructor(private setup:Setup=defaults()){}
+ private improvedClutch=false;private capacity=420;
+ setImprovedClutch(enabled:boolean){this.improvedClutch=enabled;}
  private profile=engineProfile('240sx');private electric=false;
- configureEngine(id:string){this.profile=engineProfile(id);this.electric=id==='leaf';this.reset();}
+ configureEngine(id:string){this.profile=engineProfile(id);this.capacity=Math.max(420,...this.profile.curve.map(v=>v[1]*1.15));this.electric=id==='leaf';this.reset();}
  telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:0,clutchLossKw:0};
  rpm=900;gear=1;clutch=0;private shiftTime=0;private cooldown=0;
  reset(){this.telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:0,clutchLossKw:0};this.rpm=this.electric?0:900;this.gear=1;this.clutch=0;this.shiftTime=0;this.cooldown=0;}
@@ -49,7 +51,10 @@ export class Drivetrain {
   const idle=clamp((900-this.rpm)*0.4,0,90);
   const drag=12+0.018*omega;
   if(this.shiftTime>0){const target=clamp(shaft*ratio,900*2*Math.PI/60,(this.profile.redline-200)*2*Math.PI/60);omega+=(target-omega)*(1-Math.exp(-18*dt));}
-  const clutchTorque=this.shiftTime>0?0:clamp((omega-shaft*ratio)*2.5*Math.sqrt(Math.max(1,power)),-Math.max(420,...this.profile.curve.map(v=>v[1]*1.15))*Math.max(1,power),Math.max(420,...this.profile.curve.map(v=>v[1]*1.15))*Math.max(1,power))*this.clutch;
+  const capacity=this.capacity*Math.max(1,power);const stiffness=2.5*Math.sqrt(Math.max(1,power));const slip=omega-shaft*ratio;
+  // Implicit viscous coupling: stable even when stiffness is high at 120 Hz.
+  const k=capacity/8*this.clutch;const predictedSlip=slip+(combustion+idle-drag)*dt/this.profile.inertia;
+  const clutchTorque=this.shiftTime>0?0:this.improvedClutch?clamp(k*predictedSlip/(1+k*dt/this.profile.inertia),-capacity*this.clutch,capacity*this.clutch):clamp(slip*stiffness,-capacity,capacity)*this.clutch;
   this.telemetry.engineNm=combustion;this.telemetry.engineKw=combustion*omega/1000;this.telemetry.shaftKw=clutchTorque*shaft*ratio*.9/1000;this.telemetry.slipRpm=(omega-shaft*ratio)*60/(2*Math.PI);this.telemetry.clutchLossKw=Math.max(0,clutchTorque*(omega-shaft*ratio)/1000);
   omega+=(combustion+idle-drag-clutchTorque)*dt/this.profile.inertia;
   this.rpm=clamp(omega*60/(2*Math.PI),850,this.profile.redline);
