@@ -36,12 +36,12 @@ float macro=roadNoise(vRoadWear*vec2(0.55,0.065));
 float edge=smoothstep(4.65,5.75,abs(vRoadWear.x));
 float seam=1.0-smoothstep(0.012,0.035,abs(vRoadWear.x-1.625+0.045*sin(vRoadWear.y*0.17)));
 float crack=1.0-smoothstep(0.006,0.023,abs(fract(vRoadWear.y/13.0+roadNoise(vRoadWear*vec2(0.8,0.09))*0.13)-0.5)*13.0);
-diffuseColor.rgb*=mix(0.84,1.04,macro)*(1.0-0.18*wear)*(1.0-0.22*patch)*(1.0-0.30*edge)*(1.0-0.38*seam)*(1.0-0.30*crack);
+diffuseColor.rgb*=mix(0.98,1.18,macro)*(1.0-0.18*wear)*(1.0-0.22*patch)*(1.0-0.30*edge)*(1.0-0.38*seam)*(1.0-0.30*crack);
 `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 float damp=${wet.toFixed(3)}*smoothstep(0.28,0.8,roadNoise(vRoadWear*vec2(0.8,0.12)));
-roughnessFactor=clamp(roughnessFactor+0.30-0.04*wear+0.08*patch-0.08*damp,0.70,0.99);
+roughnessFactor=clamp(roughnessFactor+0.10-0.06*wear+0.08*patch-0.12*damp,0.55,0.92);
 `);
  };
- material.customProgramCacheKey=()=> 'wangan-asphalt-wear-v3-'+wet.toFixed(3);
+ material.customProgramCacheKey=()=> 'wangan-asphalt-wear-v4-'+wet.toFixed(3);
  material.needsUpdate=true;
 }
