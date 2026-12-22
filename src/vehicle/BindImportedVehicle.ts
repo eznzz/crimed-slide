@@ -21,9 +21,9 @@ export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile)
  const candidates:{mesh:T.Mesh;tire:boolean;rim:boolean;brake:boolean}[]=[];
  holder.traverse(o=>{if(!(o instanceof T.Mesh))return;const mat=Array.isArray(o.material)?o.material[0]:o.material;const n=o.name.toLowerCase(),m=mat.name.toLowerCase();
  const rules:Partial<Record<CarProfile['id'],[RegExp,RegExp,RegExp]>>={ae86:[/thick_tire/,/changea_rim|change_brake/,/caliper|sk_brake/],rx7:[/^ext_tyres$/,/^vs_rim_|^ext_ap_disc_/,/^ext_ap_caliper$/],r34:[/^ext_tyre$/,/^ext_thread$|^tc-iii$|^ext_wheel_lip_chrome$|^tciiicenter|^tciiinm|^rotor$/,/^endless_calpers$|^endless_logo$/],gt3rs:[/^ext_tyre$/,/^ext_rim_|^rim_chrome$|^ext_disc$/ ,/^ext_wheel_brake_caliper$/]};const rule=rules[car.id];
- const civilian= ['march'].includes(car.id);const tire=civilian?m==='tyre1':rule?rule[0].test(m):car.id==='s15'?/^tire(?:2)?__spec$/.test(m):/wheel.*(?:tire|tyre)/.test(n);
- const rim=car.id==='march'?/^mesh(13[0-6]|22[1-7]|23[1-7]|25[0-4]|24[89])_/.test(n):rule?rule[1].test(m):car.id==='s15'?/^blitz(?:03|_bolts|_bolts_gold|_cap)$/.test(m):/wheel.*(?:ssr|vs_kf)/.test(n);
- const brake=civilian?false:rule?rule[2].test(m+' '+n)||rule[2].test(m):car.id==='s15'?m==='rotor':/wheel.*brake/.test(n);
+ const tire=rule?rule[0].test(m):car.id==='s15'?/^tire(?:2)?__spec$/.test(m):/wheel.*(?:tire|tyre)/.test(n);
+ const rim=rule?rule[1].test(m):car.id==='s15'?/^blitz(?:03|_bolts|_bolts_gold|_cap)$/.test(m):/wheel.*(?:ssr|vs_kf)/.test(n);
+ const brake=rule?rule[2].test(m+' '+n)||rule[2].test(m):car.id==='s15'?m==='rotor':/wheel.*brake/.test(n);
  if(tire||rim||brake)candidates.push({mesh:o,tire,rim,brake});});
  const tires=candidates.filter(c=>c.tire);if(!tires.length)throw new Error('No tire geometry for '+car.id);
  const all=new T.Box3();for(const c of tires)all.union(new T.Box3().setFromObject(c.mesh,true));const mid=all.getCenter(new T.Vector3()).z;
@@ -33,11 +33,11 @@ export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile)
  const centers=new Map<WheelId,T.Vector3>(),radii=new Map<WheelId,number>(),axes=new Map<WheelId,T.Vector3>();
  for(const id of ids){const fitted=fitWheel(pending.filter(p=>p.id===id&&p.tire).map(p=>p.g),.5);centers.set(id,fitted.center);radii.set(id,fitted.radius);axes.set(id,fitted.axis);}
  const front=(centers.get('FL')!.z+centers.get('FR')!.z)/2,rear=(centers.get('RL')!.z+centers.get('RR')!.z)/2;
- const rearEngine=car.id==='911'||car.id==='gt3rs';const fraction=car.id==='march'?.62:rearEngine?.39:car.id==='rx7'?.50:(car.id==='r34')?.57:.54,cg=front+(rear-front)*(1-fraction),cgHeight=rearEngine?.48:.52;
+ const rearEngine=car.id==='911'||car.id==='gt3rs';const fraction=rearEngine?.39:car.id==='rx7'?.50:(car.id==='r34')?.57:.54,cg=front+(rear-front)*(1-fraction),cgHeight=rearEngine?.48:.52;
  if(rear-front<1.8||rear-front>3.2)throw new Error('Invalid wheelbase');
  for(const c of candidates)c.mesh.removeFromParent();
  holder.position.y-=cgHeight;holder.position.z-=cg;rig.body.add(holder);rig.root.position.y=cgHeight;
  const mounts:WheelMount[]=ids.map(id=>{const p=centers.get(id)!.clone();p.y-=cgHeight;p.z-=cg;const w=rig.wheels.get(id)!;w.steer.position.copy(p);w.axis.copy(axes.get(id)!);return {id,x:p.x,y:p.y,z:p.z,steer:id.startsWith('F'),driven:car.id==='r34'||id.startsWith(isFwd(car.id)?'F':'R')};});
  for(const part of pending){const p=centers.get(part.id)!;part.g.translate(-p.x,-p.y,-p.z);part.g.computeBoundingSphere();const w=rig.wheels.get(part.id)!;(part.brake?w.steer:w.spin).add(new T.Mesh(part.g,part.material));}
- return {mounts,radii,cgHeight,mass:({march:980,ae86:970,rx7:1300,r34:1560,gt3rs:1450,911:1320,s15:1240} as Record<string,number>)[car.id]??1220,frontWeightFraction:fraction};
+ return {mounts,radii,cgHeight,mass:({ae86:970,rx7:1300,r34:1560,gt3rs:1450,911:1320,s15:1240} as Record<string,number>)[car.id]??1220,frontWeightFraction:fraction};
 }
