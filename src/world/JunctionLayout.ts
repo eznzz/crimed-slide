@@ -27,3 +27,21 @@ export function junctionChunk(id:number):JunctionSpec|undefined{
  const spec=junctionAt(a);
  return spec&&!tunnel(a+1)?spec:undefined;
 }
+
+/** Merge touching strips before applying vehicle clearance. */
+export function driveIntervals(s:number,clearance:number):EdgePair[]{
+ const decks=[...junctionDecksAt(s)].sort((a,b)=>a[0]-b[0]);
+ const merged:[number,number][]=[];
+ for(const [a,b] of decks){
+  const last=merged[merged.length-1];
+  if(last&&a<=last[1]+1e-6)last[1]=Math.max(last[1],b);
+  else merged.push([a,b]);
+ }
+ return merged.map(([a,b]):EdgePair=>[Math.min(a+clearance,(a+b)/2),Math.max(b-clearance,(a+b)/2)]);
+}
+export function clampJunctionOffset(s:number,o:number,previousO:number,clearance:number):number{
+ const intervals=driveIntervals(s,clearance);
+ const distance=([a,b]:EdgePair,v:number)=>Math.max(a-v,0,v-b);
+ const chosen=intervals.reduce((best,next)=>distance(next,previousO)<distance(best,previousO)?next:best);
+ return Math.max(chosen[0],Math.min(chosen[1],o));
+}
