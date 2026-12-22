@@ -27,7 +27,7 @@ export function calibrate(doc,ordinal){
  holder.updateMatrixWorld(true);
  const buffer=root.listBuffers()[0]??doc.createBuffer();
  const emit=(object,parent)=>{const node=doc.createNode(object.name).setTranslation(object.position.toArray()).setRotation(object.quaternion.toArray()).setScale(object.scale.toArray());parent.addChild(node);
- if(object.userData.npcWheel)node.setExtras({npcWheel:object.userData.npcWheel});
+ if(object.userData.npcWheel)node.setExtras({npcWheel:object.userData.npcWheel});if(object.userData.npcWheelSpin)node.setExtras({npcWheelSpin:true});
  if(object instanceof T.Mesh){const original=mapping.get(object.geometry.getAttribute('position'));if(!original)throw new Error('Missing primitive mapping');const primitive=doc.createPrimitive().setMode(original.getMode()).setMaterial(original.getMaterial());for(const semantic of original.listSemantics())primitive.setAttribute(semantic,original.getAttribute(semantic));const indices=object.geometry.index;if(indices)primitive.setIndices(doc.createAccessor().setType('SCALAR').setArray(indices.array).setBuffer(buffer));node.setMesh(doc.createMesh().addPrimitive(primitive));}
  for(const child of object.children)emit(child,node);};
  for(const node of scene.listChildren())scene.removeChild(node);
