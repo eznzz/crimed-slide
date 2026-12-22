@@ -1,6 +1,17 @@
 import * as T from 'three';
 type P={x:number;z:number};
-function hull(p:P[]){p.sort((a,b)=>a.x-b.x||a.z-b.z);const cross=(a:P,b:P,c:P)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);const half=(q:P[])=>{const h:P[]=[];for(const v of q){while(h.length>1&&cross(h[h.length-2],h[h.length-1],v)<=0)h.pop();h.push(v);}h.pop();return h;};return half(p).concat(half(p.reverse()));}
+// Reusable monotone-chain workspace; input coordinates and hull predicate unchanged.
+class HullWorkspace{
+ private sorted:P[]=[];private chain:P[]=[];
+ build(points:P[],count:number,out:P[]){
+ const sorted=this.sorted,chain=this.chain;sorted.length=count;for(let i=0;i<count;i++)sorted[i]=points[i];
+ sorted.sort((a,b)=>a.x-b.x||a.z-b.z);
+ const cross=(a:P,b:P,c:P)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
+ let k=0;for(let i=0;i<count;i++){const v=sorted[i];while(k>1&&cross(chain[k-2],chain[k-1],v)<=0)k--;chain[k++]=v;}
+ const lower=k;for(let i=count-2;i>=0;i--){const v=sorted[i];while(k>lower&&cross(chain[k-2],chain[k-1],v)<=0)k--;chain[k++]=v;}
+ out.length=Math.max(0,k-1);for(let i=0;i<out.length;i++)out[i]=chain[i];return out;
+ }
+}
 export class GeometryShadows{
  private cache=new WeakMap<T.Object3D,T.Vector3[]>();
  private geometry=new T.BufferGeometry();
@@ -10,6 +21,9 @@ export class GeometryShadows{
  private readonly world=Array.from({length:1024},()=>new T.Vector3());
  private readonly projected=Array.from({length:3},()=>Array.from({length:1024},()=>({x:0,z:0})));
  private readonly center=new T.Vector3();
+ private readonly hullWorkspace=new HullWorkspace();
+ private readonly contours:P[][]=[[],[],[]];
+ private readonly masks=this.contours.map(poly=>({poly,alpha:0}));
  private readonly grid=new Float32Array(33*33*3);
  private readonly atlas=new Uint8Array(512*512*4);
  private readonly uv=new Float32Array(65536*2);
@@ -17,7 +31,7 @@ export class GeometryShadows{
  private readonly blur=new Float32Array(128*128);
  private readonly map=new T.DataTexture(this.atlas,512,512,T.RGBAFormat);
  private slot=0;
- readonly timings={projection:0,raster:0,filter:0,mesh:0};
+ readonly timings={projection:0,raster:0,filter:0,mesh:0,transform:0,hull:0};
  private readonly rowZ=new Float64Array(128);
  private readonly lo=new Float64Array(128);
  private readonly hi=new Float64Array(128);
@@ -33,20 +47,20 @@ export class GeometryShadows{
  this.geometry.setDrawRange(0,0);for(let i=0;i<65536;i++){this.colors[i*4]=this.debug?1:0;this.colors[i*4+2]=this.debug?1:0;this.colors[i*4+3]=1;}for(let i=0;i<this.atlas.length;i+=4)this.atlas[i]=this.atlas[i+1]=this.atlas[i+2]=255;
  this.mesh=new T.Mesh(this.geometry,new T.MeshBasicMaterial({map:this.map,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2}));this.mesh.frustumCulled=false;this.mesh.renderOrder=5;
  }
- begin(ms:number){this.average+=.025*(Math.min(50,ms)-this.average);if(++this.frame%60===0){if(this.average>19)this.budget=Math.max(0,this.budget-1);else if(this.average<17.3)this.budget=Math.min(2,this.budget+1);}this.count=0;this.slot=0;this.timings.projection=this.timings.raster=this.timings.filter=this.timings.mesh=0;}
+ begin(ms:number){this.average+=.025*(Math.min(50,ms)-this.average);if(++this.frame%60===0){if(this.average>19)this.budget=Math.max(0,this.budget-1);else if(this.average<17.3)this.budget=Math.min(2,this.budget+1);}this.count=0;this.slot=0;this.timings.projection=this.timings.raster=this.timings.filter=this.timings.mesh=this.timings.transform=this.timings.hull=0;}
  private proxy(root:T.Object3D){let p=this.cache.get(root);if(p)return p;root.updateWorldMatrix(true,true);const inverse=root.matrixWorld.clone().invert();p=[];const v=new T.Vector3(),m=new T.Matrix4();root.traverse(o=>{if(!(o instanceof T.Mesh)||!o.visible)return;const a=o.geometry.getAttribute('position');if(!a)return;m.multiplyMatrices(inverse,o.matrixWorld);const step=Math.max(1,Math.ceil(a.count/256));for(let i=0;i<a.count;i+=step){v.fromBufferAttribute(a,i).applyMatrix4(m);p!.push(v.clone());}});if(p.length>1024){const step=p.length/1024;p=Array.from({length:1024},(_,i)=>p![Math.floor(i*step)]);}this.cache.set(root,p);return p;}
  add(root:T.Object3D,lights:T.PointLight[],ground:(x:number,z:number)=>number,player=false){
- const start=performance.now();const proxy=this.proxy(root);if(proxy.length<3)return;root.updateWorldMatrix(true,false);const world=this.world;for(let i=0;i<proxy.length;i++)world[i].copy(proxy[i]).applyMatrix4(root.matrixWorld);const center=root.getWorldPosition(this.center);const y=ground(center.x,center.z);
- const contact=this.projected[0];for(let i=0;i<proxy.length;i++){contact[i].x=world[i].x;contact[i].z=world[i].z;}const masks:{poly:P[];alpha:number}[]=[{poly:hull(contact.slice(0,proxy.length)),alpha:.55}];
+ if(this.slot>=16)return;const start=performance.now();const proxy=this.proxy(root);if(proxy.length<3)return;root.updateWorldMatrix(true,false);const world=this.world;for(let i=0;i<proxy.length;i++)world[i].copy(proxy[i]).applyMatrix4(root.matrixWorld);const center=this.center.setFromMatrixPosition(root.matrixWorld);const y=ground(center.x,center.z);
+ const contact=this.projected[0];for(let i=0;i<proxy.length;i++){contact[i].x=world[i].x;contact[i].z=world[i].z;}const masks=this.masks;let maskCount=1;let hullStart=performance.now();this.timings.transform+=hullStart-start;this.hullWorkspace.build(contact,proxy.length,masks[0].poly);masks[0].alpha=.55;this.timings.hull+=performance.now()-hullStart;
  const nearest=lights.filter(l=>l.intensity>0&&l.position.y-y>2&&l.position.distanceTo(center)<l.distance).sort((a,b)=>a.position.distanceToSquared(center)-b.position.distanceToSquared(center)).slice(0,player?Math.max(1,this.budget):this.budget);
- for(const l of nearest){const projected=this.projected[masks.length];for(let i=0;i<proxy.length;i++){const v=world[i],k=T.MathUtils.clamp((l.position.y-y)/Math.max(.5,l.position.y-v.y),1,3);projected[i].x=l.position.x+(v.x-l.position.x)*k;projected[i].z=l.position.z+(v.z-l.position.z)*k;}const alpha=.55*T.MathUtils.clamp(l.intensity/350*(1-l.position.distanceTo(center)/l.distance),0,1);if(alpha>.015)masks.push({poly:hull(projected.slice(0,proxy.length)),alpha});}
+ for(const l of nearest){const lightStart=performance.now(),alpha=.55*T.MathUtils.clamp(l.intensity/350*(1-l.position.distanceTo(center)/l.distance),0,1);if(alpha<=.015)continue;const projected=this.projected[maskCount],lx=l.position.x,ly=l.position.y,lz=l.position.z,dy=ly-y;for(let i=0;i<proxy.length;i++){const v=world[i],k=T.MathUtils.clamp(dy/Math.max(.5,ly-v.y),1,3);projected[i].x=lx+(v.x-lx)*k;projected[i].z=lz+(v.z-lz)*k;}hullStart=performance.now();this.timings.transform+=hullStart-lightStart;this.hullWorkspace.build(projected,proxy.length,masks[maskCount].poly);masks[maskCount++].alpha=alpha;this.timings.hull+=performance.now()-hullStart;}
  if(this.slot>=16)return;
- let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;for(const {poly} of masks)for(const p of poly){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z);}if(minX===Infinity)return;minX-=.45;maxX+=.45;minZ-=.45;maxZ+=.45;
+ let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;for(let mi=0;mi<maskCount;mi++)for(const p of masks[mi].poly){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z);}if(minX===Infinity)return;minX-=.45;maxX+=.45;minZ-=.45;maxZ+=.45;
  const n=player?128:this.budget===2?96:64,dx=(maxX-minX)/n,dz=(maxZ-minZ)/n;
  const rasterStart=performance.now();this.timings.projection+=rasterStart-start;
  this.tile.fill(0);this.blur.fill(0);
  for(let row=1;row<n-1;row++)this.rowZ[row]=minZ+(row+.5)*dz;
- for(const {poly,alpha} of masks){
+ for(let mi=0;mi<maskCount;mi++){const {poly,alpha}=masks[mi];
  this.lo.fill(Infinity,0,n);this.hi.fill(-Infinity,0,n);
  for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];if(a.z===b.z)continue;
  const low=Math.min(a.z,b.z),high=Math.max(a.z,b.z);
