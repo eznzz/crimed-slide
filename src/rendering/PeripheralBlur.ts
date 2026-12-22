@@ -23,6 +23,11 @@ export class PeripheralBlur {
  }`});
  private quad=new T.Mesh(this.geometry,this.blur);
  
+ async warm(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Camera){
+ if(!renderer.extensions.has('EXT_color_buffer_float')){await renderer.compileAsync(scene,camera);return;}
+ const previous=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel(),material=this.quad.material;
+ try{renderer.setRenderTarget(this.full);await renderer.compileAsync(scene,camera);this.quad.material=this.blur;renderer.setRenderTarget(this.half);await renderer.compileAsync(this.scene,this.camera);this.quad.material=this.composite;renderer.setRenderTarget(null);await renderer.compileAsync(this.scene,this.camera);}finally{this.quad.material=material;renderer.setRenderTarget(previous,face,mip);}
+ }
  render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Camera,speed:number,dt:number,enabled:boolean,tunnel=0){
  const target=enabled?T.MathUtils.smoothstep(speed,25/3.6,210/3.6):0;
  this.strength=enabled?T.MathUtils.lerp(this.strength,target,1-Math.exp(-4*Math.min(.1,Math.max(0,dt)))):0;
