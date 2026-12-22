@@ -43,7 +43,14 @@ import { VehicleLod } from './vehicle/VehicleLod';
 import { optimizeBody, setEconomyMaterials } from './vehicle/OptimizeBody';
 import { registerCache } from './core/AssetCache';
 import { cars, selectCar } from './vehicle/CarCatalog';
-const params=new URLSearchParams(location.search);const selected=selectCar(params.get('car'));const calibrated=selected.id==='240sx';
+const params=new URLSearchParams(location.search);
+// Canonical Wangan FULL defaults; explicit URL overrides remain available for A/B.
+if(params.get('map')==='expressway'){
+  for(const [key,value] of Object.entries({cinematic:'1',cinemaV14:'1',liveReflection:'1',pbrAsphalt:'1',roadDetail:'1',continuousLighting:'1',geometryShadows:'1',contactShadows:'1',cameraCollision:'1',freeCamera:'1',cameraPullback:'1',speedBlur:'1',filmGrain:'1',stableShell:'1',bakedTunnel:'1',shaderWarmup:'1',traffic:'1',trafficModels:'1',fixedScale:'1'})){
+    if(!params.has(key))params.set(key,value);
+  }
+}
+const selected=selectCar(params.get('car'));const calibrated=selected.id==='240sx';
 const cacheReady=registerCache();
 const requestedProfile=new URLSearchParams(location.search).get('quality');
 const textureProfile=requestedProfile==='low'||requestedProfile==='full'?requestedProfile:'eco';
