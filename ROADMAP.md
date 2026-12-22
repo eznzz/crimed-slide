@@ -140,3 +140,6 @@ V14.5.5d: 160s FULL, six passing windows, shadow peak 18ms, final CPU 24.03ms. R
 
 ### V14.5.5e.1 — Geometry Projection (VERIFY)
 V14.5.5e benchmark: 110s, 8/11 passing, projection dominates shadow CPU. Reuse monotone-chain sort/chain/output workspaces and mask records; skip projections below existing alpha threshold and beyond existing atlas capacity; reuse updated root matrix for center. Preserve all sampled vertices, exact projection formula, hull predicate, mask resolution and filter. Transform and hull substage telemetry added; projection also includes light selection and bounds. No cross-instance proxy sharing or approximate hull caching. CI, contour equivalence and 180s FULL runtime pending. Target projection <=1ms, not measured. V15 deferred.
+
+### V15 — Expanded road reconstruction scope (PLANNED)
+See docs/wangan-v15-road-geometry.md: realistic pavement and markings, shoulders, swept barriers, deterministic endless road graph, selectable exits, multi-level junctions and topology-aware signs. Prototype diverge/rejoin before complex interchanges; preserve frozen FULL baseline. Runtime implementation pending.
