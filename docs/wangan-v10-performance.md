@@ -11,3 +11,4 @@ Compare identical 120-second runs on the same hardware, resolution, vehicle and 
 
 ## Fleet cleanup update
 Elf and Laurel removed from active fleet and asset build lists. Elf also removed from player catalog. Leaf removed from player catalog and asset build; not part of Wangan NPC fleet. Five NPC types remain; preserve 58% occupied-slot probability by scaling selection over 76 weight units (44/76).
+Lexus LC 500 (lc500) removed from player catalog, asset build and chassis calibration by user request.
