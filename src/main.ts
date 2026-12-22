@@ -29,6 +29,8 @@ import * as expresswayProfile from './world/ExpresswayProfile';
 import {WanganCity} from './world/WanganCity';
 import {ExpresswayRoad} from './world/ExpresswayRoad';
 import { vehicleSpec } from './vehicle/VehicleSpec';
+import {asphaltMicrostructure} from './world/AsphaltPBR';
+import {TRACK_WIDTH,TRACK_LENGTH} from './world/TrackSurface';
 import { createTestTrack } from './world/TestTrack';
 import { VehiclePhysics } from './physics/VehiclePhysics';
 import { KeyboardInput } from './core/KeyboardInput';
@@ -105,8 +107,20 @@ async function boot(){
   loading(15,'BUILDING ARENA');
   const mountain=params.get('map')==='mountain',expressway=params.get('map')==='expressway',road=mountain||expressway;const profile=expressway?expresswayProfile:mountainProfile;const {height,project,point,HALF_WIDTH}=profile;const routeSurface=expressway?expresswayProfile.surface:mountainProfile.mountainSurface;const cinematic=params.get('cinematic')==='1';const v14=cinematic&&params.get('cinemaV14')!=='0';const city=expressway?new WanganCity(v14,params.get('cityLight')==='1'):null;let cityReady=false;if(city){try{const asset=await loader().loadAsync(import.meta.env.BASE_URL+'models/super_low-poly_background_buildings.glb');cityReady=city.prepare(asset.scene);if(cityReady){scene.add(city.root);city.update(0);}else console.warn('Wangan city: unexpected building hierarchy');}catch(error){console.warn('Wangan city asset load failed (no legacy fallback)',error);}}const route=expressway?new ExpresswayRoad(params.get('bakedTunnel')!=='0',params.get('roadDetail')!=='0',params.get('pavementFx')==='1',cinematic,params.get('stableShell')!=='0',params.get('pbrAsphalt')!=='0',params.get('continuousLighting')!=='0'):mountain?new MountainRoad(params.get('pbrAsphalt')!=='0'):null;const track=route?route.root:createTestTrack();scene.add(track);route?.update(0);const traffic=expressway&&params.get('traffic')!=='0'?new ExpresswayTraffic(12,params.get('npcLights')==='1'):null;if(traffic){scene.add(traffic.root);traffic.update(0,0);}let trafficStarted=false;const warmup=params.get('shaderWarmup')!=='0';const loadNpc=async (file:string)=>{const base=import.meta.env.BASE_URL+'models/';const version='?v='+__CAR_VERSION__;if(params.get('npcKtx2')==='1'){try{return (await loader().loadAsync(base+file.replace(/\.glb$/,'-ktx2.glb')+version)).scene;}catch(e){console.warn('NPC KTX2 unavailable; using LOD WebP',file);}}return (await loader().loadAsync(base+file+version)).scene;};const highwayLights=expressway?Array.from({length:6},()=>{const l=new T.PointLight(0xffdfad,350,48,2);scene.add(l);return l;}):[];if(road){camera.far=650;if(expressway&&params.get('stableShell')!=='0')camera.near=.25;camera.updateProjectionMatrix();}
   if(!road&&new URLSearchParams(location.search).get('environment')!=='procedural')await loadPhotographicArena(track,scene);
+  if(!road&&params.get('pbrAsphalt')!=='0'){
+    track.traverse(o=>{
+      if(!(o instanceof T.Mesh)||o.name!=='arena-asphalt'||!(o.material instanceof T.MeshStandardMaterial))return;
+      const m=o.material;
+      if(!m.normalMap||!m.roughnessMap){
+        const maps=asphaltMicrostructure(TRACK_WIDTH*2,TRACK_LENGTH*2);
+        if(!m.normalMap){m.normalMap=maps.normalMap;m.normalScale.set(.65,.65);}else maps.normalMap.dispose();
+        if(!m.roughnessMap)m.roughnessMap=maps.roughnessMap;else maps.roughnessMap.dispose();
+        m.metalness=0;m.needsUpdate=true;
+      }
+    });
+  }
   loading(35,'BAKING REFLECTIONS');
-  if(!road)for(const x of [-47,47])for(const z of [-48,48]){const pole=new T.Mesh(new T.CylinderGeometry(.12,.16,8,8),new T.MeshStandardMaterial({color:0x555963}));pole.position.set(x,4,z);scene.add(pole);const lamp=new T.Mesh(new T.BoxGeometry(1,.15,.45),new T.MeshBasicMaterial({color:0xffe6bc}));lamp.position.set(x,8,z);scene.add(lamp);const light=new T.PointLight(0xffe6bc,1800,75,2);light.position.set(x,7.8,z);scene.add(light);}
+  if(!road)for(const x of [-47,47])for(const z of [-48,48]){const pole=new T.Mesh(new T.CylinderGeometry(.12,.16,8,8),new T.MeshStandardMaterial({color:0x555963}));pole.position.set(x,4,z);scene.add(pole);const lamp=new T.Mesh(new T.BoxGeometry(1,.15,.45),new T.MeshBasicMaterial({color:0xffe6bc}));lamp.position.set(x,8,z);scene.add(lamp);const light=new T.PointLight(0xffe6bc,1800,75,2);light.position.set(x,7.8,z);scene.add(light);highwayLights.push(light);}
   if(legacyReflections){const pmrem=new T.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env).texture;scene.environmentIntensity=.22;env.dispose();pmrem.dispose();}
   else if(road){const pmrem=new T.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(scene.background as T.Texture).texture;pmrem.dispose();scene.environmentIntensity=.55;}
   else {scene.environment=createNightReflection(renderer,scene).texture;scene.environmentIntensity=.55;}
