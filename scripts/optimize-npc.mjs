@@ -1,11 +1,11 @@
 import {NodeIO} from '@gltf-transform/core';
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
-import {simplify,weld,textureCompress,join,flatten,dedup,normals,prune} from '@gltf-transform/functions';
+import {simplify,weld,textureCompress,join,flatten,dedup,prune} from '@gltf-transform/functions';
 import {MeshoptSimplifier} from 'meshoptimizer';
 import sharp from 'sharp';
 import {calibrate} from './calibrate-npc-wheels.mjs';
 import {stat,writeFile} from 'node:fs/promises';
-const names=['2006_isuzu_elf','traffic-mitsubishi_gto_twin_turbo','traffic-nissan_laurel_club_s_c35','traffic-subaru_impreza_wrx_sti_hatchback_grf-b','traffic-toyota_altezza_sxe10','traffic-toyota_aristo_v300_rs_limited','traffic-toyota_vellfire'];
+const names=['traffic-mitsubishi_gto_twin_turbo','traffic-subaru_impreza_wrx_sti_hatchback_grf-b','traffic-toyota_altezza_sxe10','traffic-toyota_aristo_v300_rs_limited','traffic-toyota_vellfire'];
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);
 await MeshoptSimplifier.ready;
 const triangles=doc=>doc.getRoot().listMeshes().reduce((n,m)=>n+m.listPrimitives().reduce((s,p)=>s+(p.getMode()===4?Math.floor((p.getIndices()?.getCount()??p.getAttribute('POSITION')?.getCount()??0)/3):0),0),0);
@@ -16,7 +16,7 @@ function batchMaterials(doc){const root=doc.getRoot(),canonical=[];let merged=0;
 
 for(const name of names){
  const source='public/models/'+name+'.glb';
- for(const [level,budget,size,error] of [[0,25000,1024,.025],[1,8000,512,.05],[2,1500,256,.12]]){
+ for(const [level,budget,size,error] of [[0,25000,1024,.025]]){
   const doc=await io.read(source),before=triangles(doc),sourcePrimitives=primitives(doc);
   const animated=level<2;
   const laurel=name.includes('nissan_laurel');
@@ -31,14 +31,8 @@ for(const name of names){
   // Laurel wheel islands are reconstructed at runtime from disconnected geometry.
   // Joining by material avoids hundreds of named mesh draw calls; preserve material names.
   await doc.transform(join({keepNamed:animated&&!laurel}),weld(),prune());
-  // Distant Laurel can relax normal/tangent seams after static batching.
-  const targeted=level===2&&(laurel||name.includes('isuzu_elf'));
-  if(targeted){for(const mesh of doc.getRoot().listMeshes())for(const p of mesh.listPrimitives()){p.setAttribute('TANGENT',null);p.setAttribute('NORMAL',null);}await doc.transform(weld());}
   const joinedTriangles=triangles(doc);
-  await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,budget/Math.max(1,joinedTriangles)),error,lockBorder:false}));
-  // A second pass relaxes geometric error only for distant LODs.
-  if(level>0&&triangles(doc)>budget*1.25)await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Math.min(1,budget/Math.max(1,triangles(doc))),error:targeted?.65:level===2?.35:.15,lockBorder:false}));
-  if(targeted)await doc.transform(normals());
+  if(joinedTriangles>budget)await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:budget/joinedTriangles,error,lockBorder:false}));
   await doc.transform(textureCompress({encoder:sharp,resize:[size,size],targetFormat:'webp'}));
   const calibratedWheels=animated?calibrate(doc,names.indexOf(name)):0;if(calibratedWheels===4)await doc.transform(prune());
   const target='public/models/'+name+'-npc-lod'+level+'.glb';
