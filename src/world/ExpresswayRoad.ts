@@ -130,7 +130,26 @@ export class ExpresswayRoad{
  yield g;
  const count=inside?20:8,lamps=new T.InstancedMesh(this.box,this.lamp,count),posts=new T.InstancedMesh(this.box,this.steel,count),d=new T.Object3D();for(let i=0;i<count;i++){const s=a+(Math.floor(i/2)+.5)*CHUNK/(count/2),side=i%2?1:-1,p=point(s,side*(inside?4.7:6.25));d.position.set(p.x,p.y+(inside?5.5:8),p.z);d.scale.set(.4,.14,1.5);d.updateMatrix();lamps.setMatrixAt(i,d.matrix);d.position.y=p.y+(inside?5.65:4);d.scale.set(.13,inside?.25:8,.13);d.updateMatrix();posts.setMatrixAt(i,d.matrix);}if(inside)g.add(lamps,posts);else{const legacy=new T.Group();legacy.name='legacy-street-lights';legacy.add(lamps,posts);g.add(legacy);this.replaceStreetLights(id,g);}
  yield g;
- if(!inside){if(id%3===0){const p=point(a+80),sign=new T.Mesh(new T.PlaneGeometry(6.4,1.6),this.signMaterial);sign.position.set(p.x,p.y+6.6,p.z);g.add(sign);for(const side of [-1,1]){const q=point(a+80,side*6.3),post=new T.Mesh(this.box,this.steel);post.position.set(q.x,q.y+3.6,q.z);post.scale.set(.22,7.2,.22);g.add(post);}const beam=new T.Mesh(this.box,this.steel);beam.position.set(p.x,p.y+7.5,p.z);beam.scale.set(13,.25,.25);g.add(beam);}}
+ if(id%3===0){
+ const station=a+80,p=point(station),q=point(station+1),yaw=Math.atan2(p.x-q.x,p.z-q.z);
+ const gantry=new T.Group();gantry.position.set(p.x,p.y,p.z);gantry.rotation.y=yaw;g.add(gantry);
+ const low=inside?4.8:5.2,h=inside?.65:1.2,top=low+h;
+ const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=inside?256:384;const ctx=canvas.getContext('2d')!;
+ ctx.fillStyle='#07583e';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.strokeStyle='#e7eee8';ctx.lineWidth=8;ctx.strokeRect(12,12,canvas.width-24,canvas.height-24);
+ ctx.fillStyle='#f0f3ed';ctx.font='bold 92px sans-serif';ctx.fillText('B',55,115);ctx.strokeRect(35,25,100,110);ctx.fillText('湾岸線',175,112);ctx.font='52px sans-serif';ctx.fillText('Bayshore Route',175,180);
+ ctx.font='44px sans-serif';ctx.fillText('KP '+(station/1000).toFixed(1)+' km',175,canvas.height-35);ctx.font='bold 125px sans-serif';ctx.fillText('↑',1320,155);
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+ const signMat=new T.MeshStandardMaterial({map:tex,roughness:.72,metalness:0,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.12});
+ const sign=new T.Mesh(new T.PlaneGeometry(inside?4.8:5.4,h),signMat);sign.position.set(0,low+h/2,.095);gantry.add(sign);
+ // Per-chunk sign resources are released with their geometry.
+ sign.geometry.addEventListener('dispose',()=>{tex.dispose();signMat.dispose();});
+ const box=(x:number,y:number,z:number,sx:number,sy:number,sz:number,mat:T.Material=this.steel)=>{const m=new T.Mesh(this.box,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);gantry.add(m);return m;};
+ const width=inside?4.8:5.4;box(0,low+h/2,0,width+.08,h+.08,.14);
+ const tube=(from:T.Vector3,to:T.Vector3,radius:number)=>{const v=to.clone().sub(from),m=new T.Mesh(new T.CylinderGeometry(radius,radius,v.length(),12),this.steel);m.position.copy(from).add(to).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());gantry.add(m);};
+ if(inside){for(const x of [-1.6,1.6]){tube(new T.Vector3(x,top,0),new T.Vector3(x,5.75,0),.045);box(x,5.75,0,.24,.08,.24);}}
+ else{const span=w+1.05,beamY=top+.32;for(const side of [-1,1]){const x=side*span;box(x,.18,0,.75,.36,.75,this.concrete);box(x,.39,0,.55,.08,.55);tube(new T.Vector3(x,.43,0),new T.Vector3(x,beamY,0),.18);tube(new T.Vector3(x,beamY-.8,0),new T.Vector3(x-side*.8,beamY,0),.075);}tube(new T.Vector3(-span,beamY,0),new T.Vector3(span,beamY,0),.16);for(const x of [-1.8,1.8])tube(new T.Vector3(x,top,0),new T.Vector3(x,beamY,0),.055);}
+ }
+
  yield g;
  if(inside){
  // Closed exterior shell.
