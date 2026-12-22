@@ -8,6 +8,7 @@ export function optimizeBody(body:T.Group){
  const visible=(o:T.Object3D)=>{for(let n:T.Object3D|null=o;n&&n!==body;n=n.parent)if(!n.visible)return false;return true;};
  body.traverse(o=>{
   if(!(o instanceof T.Mesh)||o instanceof T.SkinnedMesh||Array.isArray(o.material)||o.material.transparent||(o.material instanceof T.MeshPhysicalMaterial&&o.material.transmission>0)||o.geometry.morphAttributes.position?.length||!visible(o)||o.matrixWorld.determinant()<=0||o.children.length>0)return;
+  if(/light|lamp|emissive|brake|tail|glow/i.test(o.name+' '+o.material.name))return;
   const layers=buckets.get(o.material)??new Map<number,T.Mesh[]>();const list=layers.get(o.layers.mask)??[];list.push(o);layers.set(o.layers.mask,list);buckets.set(o.material,layers);
  });
  const retired=new Set<T.BufferGeometry>();
@@ -33,6 +34,7 @@ function economyMaterial(m:T.Material):T.Material{
  if(!(m instanceof T.MeshPhysicalMaterial)||m.transparent||m.transmission>0)return m;
  const cached=simplified.get(m);if(cached)return cached;
  const n=new T.MeshStandardMaterial({color:m.color,map:m.map,normalMap:m.normalMap,normalScale:m.normalScale,roughness:m.roughness,roughnessMap:m.roughnessMap,metalness:m.metalness,metalnessMap:m.metalnessMap,aoMap:m.aoMap,emissive:m.emissive,emissiveMap:m.emissiveMap,emissiveIntensity:m.emissiveIntensity,side:m.side,alphaTest:m.alphaTest,vertexColors:m.vertexColors});
+ n.name=m.name;
  simplified.set(m,n);return n;
 }
 export function setEconomyMaterials(root:T.Object3D,enabled:boolean){
