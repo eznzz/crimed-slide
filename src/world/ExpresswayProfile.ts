@@ -1,5 +1,6 @@
 import {sampleAsphalt} from '../physics/SurfaceModel';
-export const CHUNK=160,HALF_WIDTH=5.8;
+import {MAIN_HALF_WIDTH} from './RoadCrossSection';
+export const CHUNK=160,HALF_WIDTH=MAIN_HALF_WIDTH;
 const x=(s:number)=>48*(1-Math.cos(s/240))+24*(1-Math.cos(s/95));
 const dx=(s:number)=>48/240*Math.sin(s/240)+24/95*Math.sin(s/95);
 const ddx=(s:number)=>48/240**2*Math.cos(s/240)+24/95**2*Math.cos(s/95);
