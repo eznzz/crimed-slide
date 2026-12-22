@@ -1,3 +1,6 @@
+import {junctionChunk} from './JunctionLayout';
+import {junctionMeshData} from './JunctionMeshData';
+import type {StripData} from './ExpresswayStripData';
 import {MAIN_SECTION,MARK_WIDTH} from './RoadCrossSection';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -45,7 +48,15 @@ export class ExpresswayRoad{
  private tunnelTexture(ceiling:boolean){const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const ctx=canvas.getContext('2d')!;const data=ctx.createImageData(256,256);let seed=12345;for(let y=0;y<256;y++)for(let x=0;x<256;x++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const noise=(seed>>>24)/255;const base=(ceiling?143:178)+noise*24-12;const i=(y*256+x)*4;data.data[i]=base;data.data[i+1]=base+2;data.data[i+2]=base+3;data.data[i+3]=255;}ctx.putImageData(data,0,0);ctx.fillStyle='#777b7b';ctx.fillRect(0,0,256,2);ctx.fillRect(0,0,2,256);if(!ceiling){ctx.fillStyle='#a1a5a4';ctx.fillRect(0,127,256,2);ctx.fillStyle='#777c7b';ctx.fillRect(0,253,256,3);}const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;return tex;}
  private strip(start:number,end:number,a:number,b:number,ya:number,yb:number,mat:T.Material){const data=stripData(start,end,a,b,ya,yb);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(data.position,3));g.setAttribute('uv',new T.BufferAttribute(data.uv,2));g.setIndex(new T.BufferAttribute(data.index,1));g.setAttribute('normal',new T.BufferAttribute(data.normal,3));return new T.Mesh(g,mat);}
 
- private *make(id:number){const g=new T.Group(),a=id*CHUNK,b=a+CHUNK,inside=tunnel(a+1),w=HALF_WIDTH;const modeled=!inside&&this.modelBarriers&&this.addModelBarriers(g,a,b,w);g.add(this.strip(a,b,-w,w,0,0,inside&&this.bakedAsphalt?this.bakedAsphalt:this.asphalt));for(const side of [-1,1]){const o=side*w;if(!modeled)g.add(this.strip(a,b,inside?o+side*.7:o,inside?o+side*.7:o,inside?.48:0,inside?5.8:1.05,inside?this.tunnelWall:this.concrete),this.strip(a,b,inside?o+side*.7:o,inside?o+side*1.05:o+side*.35,inside?5.8:1.05,inside?5.8:1.05,this.concrete));g.add(this.strip(a,b,side*MAIN_SECTION.edge-MARK_WIDTH/2,side*MAIN_SECTION.edge+MARK_WIDTH/2,.02,.02,this.paint));}if(inside)g.add(this.strip(a,b,-w-.7,w+.7,5.8,5.8,this.tunnelRoof));for(let s=a;s<b;s+=16)for(const o of MAIN_SECTION.dividers)g.add(this.strip(s,s+7,o-MARK_WIDTH/2,o+MARK_WIDTH/2,.02,.02,this.paint));
+ private *make(id:number){const g=new T.Group(),a=id*CHUNK,b=a+CHUNK,inside=tunnel(a+1),w=HALF_WIDTH;const spec=new URLSearchParams(location.search).get('junctions')==='1'?junctionChunk(id):undefined;
+ if(spec){
+  const data=junctionMeshData(spec,a,b,point);
+  const add=(data:StripData,mat:T.Material)=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(data.position,3));geo.setAttribute('uv',new T.BufferAttribute(data.uv,2));geo.setAttribute('normal',new T.BufferAttribute(data.normal,3));geo.setIndex(new T.BufferAttribute(data.index,1));g.add(new T.Mesh(geo,mat));};
+  for(const strip of data.pavement)add(strip,this.asphalt);
+  for(const strip of data.markings)add(strip,this.paint);
+  yield g;return g;
+ }
+ const modeled=!inside&&this.modelBarriers&&this.addModelBarriers(g,a,b,w);g.add(this.strip(a,b,-w,w,0,0,inside&&this.bakedAsphalt?this.bakedAsphalt:this.asphalt));for(const side of [-1,1]){const o=side*w;if(!modeled)g.add(this.strip(a,b,inside?o+side*.7:o,inside?o+side*.7:o,inside?.48:0,inside?5.8:1.05,inside?this.tunnelWall:this.concrete),this.strip(a,b,inside?o+side*.7:o,inside?o+side*1.05:o+side*.35,inside?5.8:1.05,inside?5.8:1.05,this.concrete));g.add(this.strip(a,b,side*MAIN_SECTION.edge-MARK_WIDTH/2,side*MAIN_SECTION.edge+MARK_WIDTH/2,.02,.02,this.paint));}if(inside)g.add(this.strip(a,b,-w-.7,w+.7,5.8,5.8,this.tunnelRoof));for(let s=a;s<b;s+=16)for(const o of MAIN_SECTION.dividers)g.add(this.strip(s,s+7,o-MARK_WIDTH/2,o+MARK_WIDTH/2,.02,.02,this.paint));
  yield g;
  const count=inside?20:8,lamps=new T.InstancedMesh(this.box,this.lamp,count),posts=new T.InstancedMesh(this.box,this.steel,count),d=new T.Object3D();for(let i=0;i<count;i++){const s=a+(Math.floor(i/2)+.5)*CHUNK/(count/2),side=i%2?1:-1,p=point(s,side*(inside?4.7:6.25));d.position.set(p.x,p.y+(inside?5.5:8),p.z);d.scale.set(.4,.14,1.5);d.updateMatrix();lamps.setMatrixAt(i,d.matrix);d.position.y=p.y+(inside?5.65:4);d.scale.set(.13,inside?.25:8,.13);d.updateMatrix();posts.setMatrixAt(i,d.matrix);}g.add(lamps,posts);
  yield g;
