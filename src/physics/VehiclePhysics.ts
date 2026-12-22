@@ -10,8 +10,9 @@ export interface DriverInput {throttle:number;brake:number;steer:number;handbrak
 const initial=()=>({x:0,z:0,yaw:0,vx:0,vz:0,yawRate:0});
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 export class VehiclePhysics {
- private mounts=wheelMounts();private mass:number=s.mass;private radii=new Map<WheelId,number>();
- configure(mounts:WheelMount[],radii:Map<WheelId,number>,mass:number,cgHeight:number,fraction:number){this.mounts=mounts;this.radii=radii;this.mass=mass;this.suspension.configure(mounts,mass,cgHeight,fraction);}
+ private mounts=wheelMounts();private mass:number=s.mass;private radii=new Map<WheelId,number>();private wangan=false;private cgHeight:number=s.cgHeight;private fraction:number=s.frontWeightFraction;
+ setWangan(enabled:boolean){this.wangan=enabled;this.suspension.configure(this.mounts,this.mass,this.cgHeight*(enabled?.72:1),this.fraction);}
+ configure(mounts:WheelMount[],radii:Map<WheelId,number>,mass:number,cgHeight:number,fraction:number){this.mounts=mounts;this.radii=radii;this.mass=mass;this.cgHeight=cgHeight;this.fraction=fraction;this.setWangan(this.wangan);}
  state=initial(); previous=initial();
  readonly setup=defaults();
  readonly drivetrain=new Drivetrain(this.setup);
@@ -35,7 +36,13 @@ export class VehiclePhysics {
   const q=this.state;this.previous={...q};
   const c=Math.cos(q.yaw),n=Math.sin(q.yaw);
   const u=-n*q.vx-c*q.vz, v=c*q.vx-n*q.vz;
-  this.steer+=clamp(steeringTarget(input.steer,Math.hypot(u,v))*this.setup.steering-this.steer,-2.8*dt*this.setup.steerRate,2.8*dt*this.setup.steerRate);
+  const speed=Math.hypot(u,v),wheelbase=Math.max(1,Math.max(...this.mounts.map(m=>m.z))-Math.min(...this.mounts.map(m=>m.z)));
+  const blend=this.wangan?clamp((speed-20)/15,0,1):0;
+  const target=steeringTarget(input.steer,speed)*this.setup.steering;
+  const limit=Math.atan(4.5*wheelbase/Math.max(1,speed*speed));
+  const desired=target+(clamp(target,-limit,limit)-target)*blend;
+  const rate=2.8-2.2*blend;
+  this.steer+=clamp(desired-this.steer,-rate*dt*this.setup.steerRate,rate*dt*this.setup.steerRate);
   this.suspension.step(dt,this.ax,this.lateral);
   const frontDriven=this.mounts.some(w=>w.steer&&w.driven),rearDriven=this.mounts.some(w=>!w.steer&&w.driven);const torque=this.drivetrain.step(dt,input.throttle,frontDriven&&!rearDriven?this.wheels.FL.omega:this.wheels.RL.omega,frontDriven&&!rearDriven?this.wheels.FR.omega:this.wheels.RR.omega,frontDriven&&!rearDriven?0:input.handbrake);
   let forwardForce=0,rightForce=0,moment=0;
@@ -62,7 +69,7 @@ export class VehiclePhysics {
   this.ax=forwardForce/this.mass;this.lateral=rightForce/this.mass;
   q.vx+=(-n*this.ax+c*this.lateral)*dt;q.vz+=(-c*this.ax-n*this.lateral)*dt;
   if(heightAt){const gx=(heightAt(q.x+.5,q.z)-heightAt(q.x-.5,q.z)),gz=(heightAt(q.x,q.z+.5)-heightAt(q.x,q.z-.5));q.vx-=9.81*gx*dt;q.vz-=9.81*gz*dt;}
-  q.yawRate+=(moment/1900-q.yawRate*0.15)*dt;
+  q.yawRate+=(moment/(1900*(1+.35*blend))-q.yawRate*(.15+.65*blend))*dt;
   q.yaw+=q.yawRate*dt;q.x+=q.vx*dt;q.z+=q.vz*dt;
  }
 }
