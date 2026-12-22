@@ -1,4 +1,4 @@
-import {roadPaint} from './RoadPaint';
+import {roadPaint,hqTexture} from './RoadPaint';
 import * as T from 'three';
 import {CHUNK,HALF_WIDTH,point} from './ExpresswayProfile';
 export function roadDetailTextures(){
@@ -12,8 +12,10 @@ export class ExpresswayDetail{
  private amberLamp=new T.MeshBasicMaterial({color:0xffb35b});
  private underConcrete=new T.MeshStandardMaterial({color:0x858e89,roughness:.96,emissive:0x304b39,emissiveIntensity:.23});
  private underLamp=new T.MeshBasicMaterial({color:0xc9f2d4});
- private signTexture(kind:'left'|'right'|'route'){const canvas=document.createElement('canvas');canvas.width=512;canvas.height=kind==='route'?160:128;const ctx=canvas.getContext('2d')!;ctx.fillStyle=kind==='route'?'#145e45':'#f1e9d8';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle=kind==='route'?'#f5e8bc':'#b52924';if(kind==='route'){ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.strokeRect(5,5,502,150);ctx.font='bold 34px sans-serif';ctx.fillText('B  湾岸線  Bayshore Route',18,55);ctx.font='28px sans-serif';ctx.fillText('直進  THROUGH TRAFFIC  ↑',18,115);}else{for(let x=30;x<480;x+=120){ctx.beginPath();const k=kind==='right'?1:-1;ctx.moveTo(x+60-k*35,12);ctx.lineTo(x+60+k*35,64);ctx.lineTo(x+60-k*35,116);ctx.lineTo(x+60-k*35,86);ctx.lineTo(x+60+k*5,64);ctx.lineTo(x+60-k*35,42);ctx.closePath();ctx.fill();}}const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;return new T.MeshStandardMaterial({map:t,roughness:.78,metalness:0,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.08});}
- private leftSign=this.signTexture('left');private rightSign=this.signTexture('right');private routeSign=this.signTexture('route');
+ private chevron= hqTexture('chevron_right');
+ private leftSign=this.curveSign(true);private rightSign=this.curveSign(false);
+ private curveSign(left:boolean){const map=this.chevron.clone();map.wrapS=map.wrapT=T.ClampToEdgeWrapping;if(left){map.repeat.x=-1;map.offset.x=1;}return new T.MeshStandardMaterial({map,roughness:.78,metalness:0});}
+ private signBack=new T.MeshStandardMaterial({color:0x9ca3a6,roughness:.8,metalness:.45});
  private tunnelWhite=new T.MeshBasicMaterial({color:0xe8f2ff});
  private tunnelDark=new T.MeshStandardMaterial({color:0x343e45,roughness:.85});
  private tunnelService=new T.MeshStandardMaterial({color:0x65727b,roughness:.8,metalness:.25});
@@ -32,9 +34,9 @@ export class ExpresswayDetail{
  type Item={s:number;o:number;y:number;x:number;h:number;z:number;angle?:number};const tracks:Item[]=[],seams:Item[]=[],rails:Item[]=[],reflectors:Item[]=[],beams:Item[]=[],markings:Item[]=[],panels:Item[]=[],frames:Item[]=[],amberLights:Item[]=[];
  const zone=((id%12)+12)%12,amber=zone<=2,underpass=zone===3||zone===4;
  const urban=zone>=8;const gantry:Item[]=[],leftBoards:Item[]=[],rightBoards:Item[]=[],routeBoards:Item[]=[];
- if(urban&&!inside){for(let s=a+12;s<a+CHUNK-8;s+=16){const p=point(s),before=point(s-8),after=point(s+8),turn=after.x+before.x-2*p.x;const side=turn>0?-1:1;if(Math.abs(turn)>.035){const o=side*(HALF_WIDTH+.43);(turn>0?rightBoards:leftBoards).push({s,o,y:1.55,x:1.15,h:.32,z:.045});gantry.push({s:s+.09,o,y:1.30,x:.075,h:.65,z:.075});}}}
+ if(urban&&!inside){for(let s=a+12;s<a+CHUNK-8;s+=16){const p=point(s),before=point(s-8),after=point(s+8),turn=after.x+before.x-2*p.x;const side=turn>0?-1:1;if(Math.abs(turn)>.035){const o=side*(HALF_WIDTH+.43);(turn>0?rightBoards:leftBoards).push({s,o,y:1.55,x:.45,h:.60,z:.025});gantry.push({s:s+.07,o,y:1.22,x:.065,h:.62,z:.065});}}}
 
- batch(this.steel,gantry);batch(this.leftSign,leftBoards);batch(this.rightSign,rightBoards);batch(this.routeSign,routeBoards);
+ batch(this.steel,gantry);batch(this.leftSign,leftBoards);batch(this.rightSign,rightBoards);
  const deck:Item[]=[],columns:Item[]=[],utilities:Item[]=[],greenLights:Item[]=[];
  if(underpass&&!inside){for(let s=a+2;s<a+CHUNK;s+=4){deck.push({s,o:0,y:7.25,x:15.6,h:.65,z:4.08});for(const side of [-1,1])utilities.push({s,o:side*4.8,y:6.78,x:.16,h:.18,z:4.08});}for(let s=a+4;s<a+CHUNK;s+=8){deck.push({s,o:0,y:6.55,x:15.4,h:.65,z:.55});for(const side of [-1,1]){greenLights.push({s,o:side*3.8,y:6.14,x:.22,h:.12,z:2.1});if((s-a-4)%16===0){columns.push({s,o:side*7.0,y:3.35,x:1.05,h:6.7,z:1.3},{s,o:side*7.0,y:.35,x:1.65,h:.7,z:1.9},{s,o:side*7.0,y:6.35,x:1.7,h:.6,z:2.1});}}}}
  batch(this.underConcrete,deck.concat(columns));batch(this.steel,utilities);batch(this.underLamp,greenLights);
@@ -59,5 +61,5 @@ export class ExpresswayDetail{
  batch(this.tunnelDark,vents.concat(recess));batch(this.tunnelService,cable.concat(service));batch(this.tunnelWhite,fixtures);
  if(pavementFx){batch(this.rubber,tracks);batch(this.seam,seams);}batch(this.steel,rails);batch(this.reflector,reflectors);batch(this.concrete,beams);flush();
  }
- dispose(){this.box.dispose();for(const m of [this.rubber,this.seam,this.steel,this.reflector,this.concrete,this.marking,this.amberPanel,this.amberLamp,this.underConcrete,this.underLamp,this.leftSign,this.rightSign,this.routeSign,this.tunnelWhite,this.tunnelDark,this.tunnelService]){if(m instanceof T.MeshBasicMaterial||m instanceof T.MeshStandardMaterial)m.map?.dispose();m.dispose();}}
+ dispose(){this.chevron.dispose();this.box.dispose();for(const m of [this.rubber,this.seam,this.steel,this.reflector,this.concrete,this.marking,this.amberPanel,this.amberLamp,this.underConcrete,this.underLamp,this.leftSign,this.rightSign,this.signBack,this.tunnelWhite,this.tunnelDark,this.tunnelService]){if(m instanceof T.MeshBasicMaterial||m instanceof T.MeshStandardMaterial)m.map?.dispose();m.dispose();}}
 }
