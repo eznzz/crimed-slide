@@ -9,7 +9,7 @@ const profiles=[
 function zone(s:number){const k=((Math.floor(s/CHUNK)%12)+12)%12;return k<3?0:k<5?1:k<8?2:3;}
 export class ExpresswayLighting{
  private color=new T.Color();private ambient=new T.Color();
- update(s:number,lights:T.PointLight[],hemisphere:T.HemisphereLight,cinematic=false,v14=false){
+ update(s:number,lights:T.PointLight[],hemisphere:T.HemisphereLight,cinematic=false,v14=false,forward=0,continuous=true){
  const boundary=Math.round(s/CHUNK)*CHUNK,a=profiles[zone(boundary-1)],b=profiles[zone(boundary+1)],t=T.MathUtils.smoothstep(s,boundary-24,boundary+24);
  const mix=(x:number,y:number)=>T.MathUtils.lerp(x,y,t);
  this.color.copy(a.lightColor).lerp(b.lightColor,t);this.ambient.copy(a.ambientColor).lerp(b.ambientColor,t);
@@ -22,7 +22,7 @@ export class ExpresswayLighting{
  const inside=zone(id*CHUNK+1)===2,count=inside?10:4;
  for(let j=0;j<count;j++){const at=id*CHUNK+(j+.5)*CHUNK/count;for(const side of [-1,1])candidates.push({s:at,side,inside,distance:Math.hypot(at-s,inside?4.7:6.25)});}
  }
- candidates.sort((a,b)=>a.distance-b.distance);
- lights.forEach((l,i)=>{const c=candidates[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*(c.inside?4.7:6.25));l.position.set(p.x,p.y+(c.inside?5.5:8),p.z);l.color.copy(this.color);l.distance=48;l.intensity=mix(a.intensity,b.intensity)*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,32,64));});
+ candidates.sort((a,b)=>(a.distance-(continuous?Math.sign(forward)*(a.s-s)*.22:0))-(b.distance-(continuous?Math.sign(forward)*(b.s-s)*.22:0)));
+ lights.forEach((l,i)=>{const c=candidates[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*(c.inside?4.7:6.25));l.position.set(p.x,p.y+(c.inside?5.5:8),p.z);const profile=profiles[zone(c.s)];l.color.copy(continuous?profile.lightColor:this.color);l.distance=continuous?64:48;l.intensity=(continuous?profile.intensity:mix(a.intensity,b.intensity))*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,continuous?42:32,continuous?80:64));});
  }
 }
