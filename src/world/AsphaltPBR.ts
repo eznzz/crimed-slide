@@ -1,6 +1,6 @@
 import * as T from 'three';
 // Road UVs are in two-metre units; repeat 4 gives a 0.5 m tile.
-export function asphaltMicrostructure(repeatX=4,repeatY=4){
+export function asphaltMicrostructure(){
  const n=256, h=new Float32Array(n*n),rough=new Uint8Array(n*n*4),normal=new Uint8Array(n*n*4);
  const hash=(x:number,y:number)=>{let v=Math.imul(x,374761393)+Math.imul(y,668265263);v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967295;};
  const mod=(x:number,m:number)=>(x%m+m)%m;
@@ -14,6 +14,6 @@ export function asphaltMicrostructure(repeatX=4,repeatY=4){
  normal.set([Math.round((q.x*.5+.5)*255),Math.round((q.y*.5+.5)*255),Math.round((q.z*.5+.5)*255),255],i);
  const r=Math.round(255*(.35+.55*v));rough.set([r,r,r,255],i);
  }
- const texture=(data:Uint8Array)=>{const t=new T.DataTexture(data,n,n,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeatX,repeatY);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;};
+ const texture=(data:Uint8Array)=>{const t=new T.DataTexture(data,n,n,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(4,4);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;};
  return {normalMap:texture(normal),roughnessMap:texture(rough)};
 }
