@@ -7,7 +7,7 @@ export function roadDetailTextures(){
  ctx.putImageData(data,0,0);const bump=new T.CanvasTexture(canvas);bump.wrapS=bump.wrapT=T.RepeatWrapping;bump.repeat.set(3,3);return bump;
 }
 export class ExpresswayDetail{
- private marking=roadPaint();
+ private marking=roadPaint(true);
  private amberPanel=new T.MeshStandardMaterial({color:0x74716a,roughness:.82,emissive:0x5b3210,emissiveIntensity:.24});
  private amberLamp=new T.MeshBasicMaterial({color:0xffb35b});
  private underConcrete=new T.MeshStandardMaterial({color:0x858e89,roughness:.96,emissive:0x304b39,emissiveIntensity:.23});
@@ -42,7 +42,7 @@ export class ExpresswayDetail{
  for(let s=a+24;s<a+CHUNK-8;s+=80)for(const o of [-3.25,0,3.25]){
   const base=arrowPositions.length/3;
   for(const [x,z] of [[-.12,-1.7],[.12,-1.7],[.12,.45],[.55,.45],[0,1.7],[-.55,.45],[-.12,.45]]){
-   const p=point(s+z,o+x);arrowPositions.push(p.x,p.y+.035,p.z);arrowUV.push((o+x)/2,(s+z)/2);
+   const p=point(s+z,o+x);arrowPositions.push(p.x,p.y+.035,p.z);arrowUV.push((x+.55)/1.1,(z+1.7)/3.4);
   }
   for(const i of [0,1,2,0,2,6,3,4,5])arrowIndices.push(base+i);
  }
