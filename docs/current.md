@@ -1,0 +1,20 @@
+# Current project baseline — V14.4
+Updated 2026-12-22. PR #35 merged (ccb44bb4). This document supersedes conflicting historical subsystem notes; ROADMAP.md tracks outstanding work.
+
+## Runtime
+Three.js / TypeScript / Vite; fixed 120 Hz physics, three maps (Industrial Arena, Mountain Pass, Expressway Run). Player fleet: 240SX, 180SX, S15, R34, AE86, RX-7, 911, GT3 RS. Traffic: GTO, Impreza, Altezza, Aristo, Vellfire; five loaded templates, up to eight active models, bounded pools. AI following, braking, lane changes and collision handling implemented; visual and behavioral acceptance pending. Optimized NPC GLBs generated at build; optional KTX2 fallback.
+
+## Wangan rendering
+V13–14: streamed road chunks, tunnel zones, city GLB option, chase camera, HDR peripheral blur, grain, zone lighting. V14.2 optional 64px cube reflections on player body; V14.3 movement-aware capture cadence (0.75 s minimum, 8 m movement or 3 s refresh), stable shell strips, experimental NPC lamps and independent unlit city mode. Exact optical anchors and emissive masks not implemented. Road lighting is not full scene reflection; global shadow maps disabled, contact shadows approximate planar decals. NPC shadows and profile-conforming projections pending. Tunnel flicker fix requires visual confirmation.
+
+## V14.4 startup
+Default Expressway shaderWarmup=1 gates gameplay until NPC templates, texture uploads, sampled road zones, compileAsync, optional cube capture and first postprocess render complete. Not exhaustive: first NPC attachments and render-target variants can still compile. Progress is stage-based, not time estimate. Existing light budget unchanged; variant reduction pending.
+
+## Latest observed benchmark (user log, 2026-12-22)
+Dynamic reflections enabled, cinematic, scale 1. Warmup 18.965 s; vehicle ready 29.529 s from performance time origin. NPC load .708 s, compile .294 s, textures 7.000 s, scene compile .298 s, reflections 8.595 s, postprocess 1.176 s. Programs 194 at ready, 277 after initial slow submissions. Worst slow submission 795.8 ms; first 10 s 52.90 FPS, 1% low 4.74, P99 65.7 ms, six slow frames, max frame 783 ms. Subsequent nine windows: ~60 FPS, P95 17.4–17.5 ms, GPU mean 7.84–8.42 ms, zero frames >50 ms; eight of nine meet all targets. Five templates loaded. Vellfire calibration reports eight clusters; user reports other four models' wheels static and Vellfire wobble. No matched cold/reload A/B yet. These are observed results, not universal guarantees.
+
+## Reproduction
+Use map=expressway and same car, route, browser, resolution. Append &cinematic=1&cityBuildings=1&perfTrace=1. Compare shaderWarmup=0/1 and liveReflection=0/1 independently, cold and reload, 120 s after ready. Record warmup, slow render, benchmark logs; target 59.5 FPS, 1% low >=50, P95 <=18 ms, P99 <=22 ms, zero >50 ms frames after ready. Separate startup from steady state. stableShell=0 control; filmGrain=0 isolates geometry flicker; npcLights=1 and cityLight=1 experimental. No claim of passing all gates.
+
+## Next
+V14.5: wheel node metadata and four-corner axis calibration; profile-conforming player/NPC shadows; asphalt microstructure, normal/roughness and wetness; localized road reflections; remaining shader variants. V15: continuous road cross-section geometry (see wangan-v15-road-geometry.md). Preserve asset licensing gate and historical audio acceptance requirements.
