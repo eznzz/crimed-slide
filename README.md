@@ -1,6 +1,6 @@
 # CRIMED SLIDE
 
-Summer driving simulator on wet asphalt after rain. Independent implementation using Three.js and TypeScript.
+Night driving simulator on wet asphalt after rain. Independent implementation using Three.js and TypeScript.
 
 ## Run
 
@@ -13,11 +13,11 @@ npm test
 npm run build
 ```
 
-Playable alpha: nine vehicles, Industrial Arena, Mountain Pass and Expressway Run. WASD/arrows to drive, Space handbrake, R reset, C camera, M mute, F2 setup. Experimental audio: `?audioEngine=v8`. [Play alpha](https://eznzz.github.io/crimed-slide/). Asset attribution and license verification remain release gates.
+Playable alpha: eight player vehicles, Industrial Arena, Mountain Pass and Expressway Run. WASD/arrows to drive, Space handbrake, R reset, C camera, M mute, F2 setup. Experimental audio: `?audioEngine=v8`. [Play alpha](https://eznzz.github.io/crimed-slide/). Asset attribution and license verification remain release gates.
 
 ## Architecture
 
-Fixed 120 Hz simulation clock, separate physics and presentation. Surface parameters are provisional tuning values, not measured tire data. See subsystem documentation in `docs/` for current implementation and limitations.
+Fixed 120 Hz simulation clock, separate physics and presentation. Surface parameters are provisional tuning values, not measured tire data. See [current implementation and validation status](docs/current.md) for the V14.4 baseline. Older subsystem notes are historical unless explicitly reconciled there.
 
 ## Development roadmap
 
