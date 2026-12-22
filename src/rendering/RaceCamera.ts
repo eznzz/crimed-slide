@@ -7,7 +7,7 @@ export const CAMERA_PRESETS=[
  {height:.65,distance:-1.35,lookY:.55,lookZ:-20,fov:75}
 ] as const;
 export class RaceCamera{
- private pullbackEnabled=false;private pullback=0;private speedLens=0;private shakeTime=0;
+ private pullbackEnabled=false;private pullback=0;private speedLens=0;private shakeTime=0;private roadTravel=0;
  setPullback(enabled:boolean){this.pullbackEnabled=enabled;}
  private desired=new T.Vector3();private target=new T.Vector3();private look=new T.Vector3();private velocity=new T.Vector3();private q=new T.Quaternion();private initialized=false;private offset=0;private speed=0;private acceleration=0;private kick=0;private ground?:(x:number,z:number)=>number;private length=4.6;private wangan=false;
  setWangan(enabled:boolean){this.wangan=enabled;}
@@ -16,7 +16,7 @@ export class RaceCamera{
  impact(speed:number){this.kick=Math.min(.35,this.kick+speed*.018);}
  private anchor=new T.Vector3();private ray=new T.Raycaster();private direction=new T.Vector3();private obstacles:T.Object3D[]=[];
  setObstacles(objects:T.Object3D[]){this.obstacles=objects;}
- reset(){this.pullback=0;this.speedLens=0;this.shakeTime=0;this.initialized=false;this.offset=0;this.speed=0;this.acceleration=0;this.kick=0;}
+ reset(){this.pullback=0;this.speedLens=0;this.shakeTime=0;this.roadTravel=0;this.initialized=false;this.offset=0;this.speed=0;this.acceleration=0;this.kick=0;}
  update(camera:T.PerspectiveCamera,root:T.Object3D,mode:number,dt:number,vx:number,vz:number){
  const p=CAMERA_PRESETS[mode]??CAMERA_PRESETS[1],speed=Math.hypot(vx,vz);
  root.updateWorldMatrix(true,false);root.getWorldQuaternion(this.q);
@@ -30,9 +30,9 @@ export class RaceCamera{
  this.speedLens=T.MathUtils.lerp(this.speedLens,fast,1-Math.exp(-3.5*safeDt));
  const pullTarget=this.pullbackEnabled&&this.wangan&&chase?T.MathUtils.clamp(.28*fast+.025*this.acceleration,-.12,.42):0;this.pullback+=(pullTarget-this.pullback)*(1-Math.exp(-3*safeDt));
  const distance=chase&&this.wangan?p.distance*this.length/4.6+this.pullback:chase?p.distance*this.length/4.6+Math.min(.65,speed*.016)+this.acceleration*.025:p.distance*this.length/4.6;
- this.shakeTime+=safeDt;const shake=this.wangan&&chase?this.speedLens:0;const jitterX=shake*(.018*Math.sin(this.shakeTime*43)+.009*Math.sin(this.shakeTime*71));const jitterY=shake*(.024*Math.sin(this.shakeTime*51)+.012*Math.sin(this.shakeTime*83));
+ this.shakeTime+=safeDt;this.roadTravel+=speed*safeDt;const shake=this.wangan&&chase?T.MathUtils.smoothstep(speed,15/3.6,220/3.6):0;const phase=(this.roadTravel%16)/16;const seam=phase<.22?Math.exp(-phase*24)*Math.sin(phase*75):0;const jitterX=0;const jitterY=shake*(.012*Math.sin(this.shakeTime*47)+.009*Math.sin(this.shakeTime*79)+.035*seam);
  this.desired.set(jitterX+this.offset*(this.wangan?.38:1),this.wangan&&chase?p.height*.60-.08*this.speedLens:p.height+(this.wangan?0:this.kick),distance);this.desired.y+=jitterY;root.localToWorld(this.desired);
- this.look.set(chase?-this.offset*.45:0,p.lookY,p.lookZ-(this.wangan&&chase?.45*this.speedLens:0));root.localToWorld(this.look);
+ this.look.set(chase?-this.offset*.45:0,p.lookY+jitterY*.65,p.lookZ-(this.wangan&&chase?.45*this.speedLens:0));root.localToWorld(this.look);
  // Follow fixed local poses exactly; only dynamic mode uses positional damping.
  const follow=this.wangan?1:chase?(this.initialized?1-Math.exp(-(this.wangan?22:9)*safeDt):1):1;
  camera.position.lerp(this.desired,follow);this.target.lerp(this.look,follow);
