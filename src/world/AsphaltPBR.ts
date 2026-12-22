@@ -33,12 +33,15 @@ float repairWear(vec2 p){vec2 cell=floor(vec2(p.x/1.6,p.y/18.0));vec2 f=fract(ve
 float wear=wheelWear(vRoadWear);
 float patch=repairWear(vRoadWear);
 float macro=roadNoise(vRoadWear*vec2(0.55,0.065));
-diffuseColor.rgb*=mix(0.72,1.05,macro)*(1.0-0.18*wear)*(1.0-0.22*patch);
+float edge=smoothstep(4.65,5.75,abs(vRoadWear.x));
+float seam=1.0-smoothstep(0.012,0.035,abs(vRoadWear.x-1.625+0.045*sin(vRoadWear.y*0.17)));
+float crack=1.0-smoothstep(0.006,0.023,abs(fract(vRoadWear.y/13.0+roadNoise(vRoadWear*vec2(0.8,0.09))*0.13)-0.5)*13.0);
+diffuseColor.rgb*=mix(0.64,0.90,macro)*(1.0-0.18*wear)*(1.0-0.22*patch)*(1.0-0.30*edge)*(1.0-0.38*seam)*(1.0-0.30*crack);
 `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 float damp=${wet.toFixed(3)}*smoothstep(0.28,0.8,roadNoise(vRoadWear*vec2(0.8,0.12)));
-roughnessFactor=clamp(roughnessFactor+0.15-0.10*wear+0.12*patch-0.30*damp,0.24,0.98);
+roughnessFactor=clamp(roughnessFactor+0.30-0.04*wear+0.08*patch-0.08*damp,0.70,0.99);
 `);
  };
- material.customProgramCacheKey=()=> 'wangan-asphalt-wear-v1-'+wet.toFixed(3);
+ material.customProgramCacheKey=()=> 'wangan-asphalt-wear-v2-'+wet.toFixed(3);
  material.needsUpdate=true;
 }
