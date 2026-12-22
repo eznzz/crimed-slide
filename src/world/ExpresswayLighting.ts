@@ -15,7 +15,14 @@ export class ExpresswayLighting{
  this.color.copy(a.lightColor).lerp(b.lightColor,t);this.ambient.copy(a.ambientColor).lerp(b.ambientColor,t);
  hemisphere.color.copy(this.ambient);hemisphere.intensity=mix(a.fill,b.fill);
  const spacing=mix(a.spacing,b.spacing),offset=mix(a.offset,b.offset),height=mix(a.height,b.height);
- // Keep two lights only; move their pools with the car rather than adding lights to streamed chunks.
- lights.forEach((l,i)=>{const at=s+(i===0?-spacing*.35:spacing*.55),p=point(at,(i===0?-1:1)*offset);l.position.set(p.x,p.y+height,p.z);l.color.copy(this.color);const pulse=.65+.35*Math.cos(2*Math.PI*(s/spacing+i*.5));l.intensity=mix(a.intensity,b.intensity)*(v14?(.55+.35*pulse):cinematic?(.65+.85*pulse):1);l.distance=28;});
+ // Match the physical lamp positions in ExpresswayRoad.make. Reassign only
+ // outside the useful pool radius, fading by distance before switching.
+ const candidates:{s:number;side:number;inside:boolean;distance:number}[]=[];
+ for(let id=Math.floor(s/CHUNK)-1;id<=Math.floor(s/CHUNK)+1;id++){
+ const inside=zone(id*CHUNK+1)===2,count=inside?10:4;
+ for(let j=0;j<count;j++){const at=id*CHUNK+(j+.5)*CHUNK/count;for(const side of [-1,1])candidates.push({s:at,side,inside,distance:Math.hypot(at-s,inside?4.7:6.25)});}
+ }
+ candidates.sort((a,b)=>a.distance-b.distance);
+ lights.forEach((l,i)=>{const c=candidates[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*(c.inside?4.7:6.25));l.position.set(p.x,p.y+(c.inside?5.5:8),p.z);l.color.copy(this.color);l.distance=28;l.intensity=mix(a.intensity,b.intensity)*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,18,28));});
  }
 }
