@@ -30,6 +30,8 @@ float roadNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(
 float wheelWear(vec2 p){float lane=mod(p.x+1.625,3.25)-1.625;return exp(-pow((abs(lane)-0.78)/0.24,2.0))*(0.55+0.45*roadNoise(vec2(p.x*0.7,p.y*0.08)));}
 float repairWear(vec2 p){vec2 cell=floor(vec2(p.x/1.6,p.y/18.0));vec2 f=fract(vec2(p.x/1.6,p.y/18.0));return step(0.86,roadHash(cell))*smoothstep(0.03,0.07,f.x)*(1.0-smoothstep(0.90,0.96,f.x))*smoothstep(0.08,0.13,f.y)*(1.0-smoothstep(0.78,0.84,f.y));}
 `).replace('#include <map_fragment>',`#include <map_fragment>
+// Lift dark source albedo in linear space while retaining aggregate detail.
+diffuseColor.rgb=clamp(diffuseColor.rgb*1.65+vec3(0.035),vec3(0.0),vec3(0.65));
 float wear=wheelWear(vRoadWear);
 float patch=repairWear(vRoadWear);
 float macro=roadNoise(vRoadWear*vec2(0.55,0.065));
@@ -42,6 +44,6 @@ float damp=${wet.toFixed(3)}*smoothstep(0.28,0.8,roadNoise(vRoadWear*vec2(0.8,0.
 roughnessFactor=clamp(roughnessFactor+0.10-0.06*wear+0.08*patch-0.12*damp,0.55,0.92);
 `);
  };
- material.customProgramCacheKey=()=> 'wangan-asphalt-wear-v4-'+wet.toFixed(3);
+ material.customProgramCacheKey=()=> 'wangan-asphalt-wear-v5-'+wet.toFixed(3);
  material.needsUpdate=true;
 }
