@@ -54,3 +54,6 @@ FULL is the sole acceptance configuration; STANDARD/MINIMAL deferred. Benchmark 
 
 ### V14.5.5b — Shadow Atlas CPU optimization (VERIFY)
 FULL benchmark: mean shadow CPU per interval 2.75–9.50ms, peak 17.3ms. Reuse world/projected vertex buffers, initialize invariant colors once, sample unique road grid vertices rather than each triangle corner, upload only used position/UV ranges. Preserve existing mask resolution, filtering, alpha union and adaptive budget. Full RGBA atlas upload and hull sorting remain. Target mean <=1.5ms, peak <=3ms, not measured yet. Next: incremental reflection capture and residual shader stalls. FULL only; STANDARD/MINIMAL deferred.
+
+### V14.5.5c — Incremental reflections (VERIFY)
+User confirms PBR asphalt visible; preserve material. FULL only. Runtime cube capture uses one face per frame, fixed probe origin per cycle, two 64px HalfFloat cube targets, publish only after six faces with mipmaps and PMREM refresh. Startup warmup remains synchronous. Log face count, pending face, cycle CPU time and graphics configuration (flags, not material validation). Tradeoffs: additional cube memory, temporal mismatch between faces, final PMREM cost; residual shader stalls not solved. CI and runtime pending.
