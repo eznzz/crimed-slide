@@ -56,8 +56,8 @@ export class ExpresswayRoad{
  private roof=new T.MeshStandardMaterial({color:0x41464c,roughness:.9,side:T.DoubleSide});
  private paint=new T.MeshBasicMaterial({color:0xc9c9b8,side:T.DoubleSide});
  private lamp=new T.MeshBasicMaterial({color:0xffe6bb});
- private smoothBarriers=new URLSearchParams(location.search).get('smoothBarriers')==='1';
- private noisePanels=new URLSearchParams(location.search).get('noisePanels')==='1';
+ private smoothBarriers=new URLSearchParams(location.search).get('smoothBarriers')!=='0';
+ private noisePanels=new URLSearchParams(location.search).get('noisePanels')!=='0';
  private panelMaterial=new T.MeshStandardMaterial({color:0xb1bdc4,roughness:.83,metalness:.12,side:T.DoubleSide});
  private steel=new T.MeshStandardMaterial({color:0x555e68,metalness:.5,roughness:.6});
  private box=new T.BoxGeometry(1,1,1);private windows=new T.MeshBasicMaterial({color:0xe5bc77});private signMaterial:T.MeshBasicMaterial;
