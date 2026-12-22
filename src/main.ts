@@ -85,14 +85,14 @@ function fail(label:string){stage.textContent=label;status.classList.add('failed
 document.querySelector('#loading-retry')!.addEventListener('click',()=>location.reload());
 loading(5,'INITIALIZING ENGINE');
 async function boot(){
-  const scene=new T.Scene();scene.background=nightSky(params.get('map')==='expressway');scene.backgroundIntensity=.65;scene.fog=new T.FogExp2(params.get('map')==='expressway'?0x141517:0x111a28,params.get('map')==='expressway'?.0055:.003);
+  const scene=new T.Scene();scene.background=nightSky(true);scene.backgroundIntensity=.78;scene.fog=new T.FogExp2(0x141517,params.get('map')==='expressway'?.0055:.003);
   const camera=new T.PerspectiveCamera(55,1,0.1,300);
   const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1));
   const basisManager=new T.LoadingManager();basisManager.setURLModifier(url=>/basis_transcoder\.(js|wasm)$/.test(url)?url+'?v='+T.REVISION:url);
   const ktx2=new KTX2Loader(basisManager).setTranscoderPath(import.meta.env.BASE_URL+'basis/').setWorkerLimit(2).detectSupport(renderer);
   const loader=()=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);
   const loadVehicle=async(url:string)=>{if(useKtx2){try{return await loader().loadAsync(variantUrl(url));}catch(e){console.warn('KTX2 unavailable, using WebP',e);}}if(!originalModel&&import.meta.env.PROD&&textureProfile!=='full'){try{return await loader().loadAsync(url.replace(/\.glb(?=\?|$)/,'-'+textureProfile+'.glb'));}catch(e){console.warn('Texture profile unavailable, using FULL',e);}}try{return await loader().loadAsync(url);}catch(e){if(!fleetOptimized)throw e;console.warn('Optimized fleet asset unavailable; using original',e);return loader().loadAsync(import.meta.env.BASE_URL+'models/'+selected.file+'?v='+__CAR_VERSION__);}};
-  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=params.get('map')==='expressway'?.72:.85;renderer.shadowMap.enabled=false;app.prepend(renderer.domElement);
+  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.72;renderer.shadowMap.enabled=false;app.prepend(renderer.domElement);
   const legacyReflections=new URLSearchParams(location.search).get('reflections')==='legacy';
   const hemisphere=new T.HemisphereLight(0x819bcf,0x252b36,.25);scene.add(hemisphere);const wanganLighting=new ExpresswayLighting();
   const sun=new T.DirectionalLight(0x9cbaff,.15);sun.position.set(8,15,5);sun.castShadow=false;scene.add(sun);
