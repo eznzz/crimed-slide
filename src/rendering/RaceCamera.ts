@@ -15,6 +15,8 @@ export class RaceCamera{
  setGround(fn?:(x:number,z:number)=>number){this.ground=fn;}
  setLength(length:number){this.length=length;}
  impact(speed:number){this.kick=Math.min(.35,this.kick+speed*.018);}
+ private corridor?:(p:T.Vector3)=>boolean;private probe=new T.Vector3();private safe=new T.Vector3();
+ setCorridor(fn?:(p:T.Vector3)=>boolean){this.corridor=fn;}
  private anchor=new T.Vector3();private ray=new T.Raycaster();private direction=new T.Vector3();private obstacles:T.Object3D[]=[];
  setObstacles(objects:T.Object3D[]){this.obstacles=objects;}
  reset(){this.lag.set(0,0,0);this.lagVelocity.set(0,0,0);this.pullback=0;this.speedLens=0;this.shakeTime=0;this.roadTravel=0;this.initialized=false;this.offset=0;this.speed=0;this.acceleration=0;this.kick=0;}
@@ -31,7 +33,7 @@ export class RaceCamera{
  this.speedLens=T.MathUtils.lerp(this.speedLens,fast,1-Math.exp(-3.5*safeDt));
  const pullTarget=this.pullbackEnabled&&this.wangan&&chase?T.MathUtils.clamp(.28*fast+.025*this.acceleration,-.12,.42):0;this.pullback+=(pullTarget-this.pullback)*(1-Math.exp(-3*safeDt));
  const distance=chase&&this.wangan?p.distance*this.length/4.6+this.pullback:chase?p.distance*this.length/4.6+Math.min(.65,speed*.016)+this.acceleration*.025:p.distance*this.length/4.6;
- this.shakeTime+=safeDt;this.roadTravel+=speed*safeDt;const shake=this.wangan&&chase?T.MathUtils.smoothstep(speed,15/3.6,220/3.6):0;const phase=(this.roadTravel%16)/16;const seam=phase<.22?Math.exp(-phase*24)*Math.sin(phase*75):0;const jitterX=0;const jitterY=shake*(.012*Math.sin(this.shakeTime*47)+.009*Math.sin(this.shakeTime*79)+.035*seam);
+ this.shakeTime+=safeDt;this.roadTravel+=speed*safeDt;const shake=this.wangan&&chase?T.MathUtils.smoothstep(speed,15/3.6,220/3.6):0;const phase=(this.roadTravel%16)/16;const seam=phase<.22?Math.exp(-phase*24)*Math.sin(phase*75):0;const hoodShake=this.wangan&&mode===4?T.MathUtils.smoothstep(speed,10/3.6,180/3.6):0;const jitterX=hoodShake*.004*Math.sin(this.shakeTime*31);const jitterY=(shake+hoodShake*.65)*(.012*Math.sin(this.shakeTime*47)+.009*Math.sin(this.shakeTime*79)+.035*seam);
  this.desired.set(jitterX+this.offset*(this.wangan?.38:1),this.wangan&&chase?p.height*.60-.08*this.speedLens:p.height+(this.wangan?0:this.kick),distance);if(this.wangan&&chase)this.desired.y+=Math.tan(T.MathUtils.degToRad(2))*distance;root.localToWorld(this.desired);
  this.look.set(chase?-this.offset*.45:0,p.lookY,p.lookZ-(this.wangan&&chase?.45*this.speedLens:0));root.localToWorld(this.look);
  // Follow fixed local poses exactly; only dynamic mode uses positional damping.
@@ -43,7 +45,14 @@ export class RaceCamera{
  if(distance>.3){this.ray.set(this.anchor,this.direction.normalize());this.ray.near=.15;this.ray.far=distance;
  const hit=this.ray.intersectObjects(this.obstacles,false)[0];if(hit)camera.position.copy(this.anchor).addScaledVector(this.direction,Math.max(.15,hit.distance-.25));}
  }
- camera.position.y=Math.max((this.ground?.(camera.position.x,camera.position.z)??0)+.22,camera.position.y);camera.up.set(0,1,0);camera.lookAt(this.target);if(this.wangan&&chase)camera.rotateX(jitterY*.32);
+ if(this.corridor){
+ root.getWorldPosition(this.anchor);this.anchor.y+=.45;
+ this.direction.subVectors(camera.position,this.anchor);
+ const steps=Math.max(1,Math.ceil(this.direction.length()/.25));
+ this.safe.copy(this.anchor);
+ if(this.corridor(this.anchor)){for(let i=1;i<=steps;i++){this.probe.copy(this.anchor).addScaledVector(this.direction,i/steps);if(!this.corridor(this.probe))break;this.safe.copy(this.probe);}camera.position.copy(this.safe);}
+ }
+ camera.position.y=Math.max((this.ground?.(camera.position.x,camera.position.z)??0)+.22,camera.position.y);camera.up.set(0,1,0);camera.lookAt(this.target);if(this.wangan&&(chase||mode===4))camera.rotateX(jitterY*.32);if(hoodShake)camera.rotateZ(hoodShake*.0015*Math.sin(this.shakeTime*23));
  const fov=this.wangan&&chase?p.fov+26*this.speedLens:p.fov+(chase?Math.min(7,speed*.16):Math.min(5,speed*.12));
  const next=Math.abs(camera.fov-fov)<=.001?fov:T.MathUtils.lerp(camera.fov,fov,this.initialized?(this.wangan&&chase?1-Math.exp(-2.5*safeDt):a):1);
  if(camera.fov!==next){camera.fov=next;camera.updateProjectionMatrix();}
