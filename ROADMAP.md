@@ -1,6 +1,6 @@
 # CRIMED SLIDE — Living roadmap
 
-Baseline: 2026-12-21, main at 8c9e5ca. This is the single cross-project backlog; subsystem docs retain technical details. No dates or completion percentages are assumed.
+Baseline: 2026-12-22, V14.4 (PR #35). Current status below supersedes historical entries where they conflict.
 
 ## Maintenance rules
 - Update this file in the same commit/package as every feature, fix or validation; add newly discovered unfinished work, retain stable task IDs and dependencies.
@@ -10,16 +10,24 @@ Baseline: 2026-12-21, main at 8c9e5ca. This is the single cross-project backlog;
 - Preserve approved 240SX v7 audio, original-model default, approved night sky and 1000 PS limit. Do not reintroduce removed vehicles. Keep experimental features reversible.
 - For each development session: inspect current main and CI, implement coherent tasks, run available tests, update roadmap and subsystem docs, verify deployment when available. Report blockers rather than inventing results.
 
+## Current sprint — V14.5 (planned, not implemented)
+- [ ] EXP-13 P0: Fix imported wheel node recognition, four-corner calibration, Vellfire eccentricity and caliper separation; verify all five NPCs.
+- [ ] EXP-14 P1: Profile-conforming contact shadows for player and NPCs; localized road lamp and vehicle-light reflections.
+- [ ] EXP-15 P1: Asphalt PBR microstructure, normal/roughness maps, wetness, tire wear and filtering.
+- [ ] OPT-05 P0: Remaining startup shader variants, reflection warmup and cold/reload A/B. V14.4 observed 194→277 programs, 796 ms slow submission; nine subsequent 10 s windows had no >50 ms frames.
+- [ ] EXP-16 VERIFY: V14.3 stable tunnel shell; stationary visual test still pending. Exact NPC lamp anchors/masks remain TODO.
+- [ ] EXP-17 TODO: V15 continuous road geometry, after V14.5 acceptance; see docs/wangan-v15-road-geometry.md.
+
 ## P0 — stability and verification
 - [ ] QA-01 VERIFY: Confirm current Expressway and audio builds/deployment; inspect failures and fix regressions. CI 50745529806 and Alpha 50745529612 failed: Elf fitted radius. Truck-specific radius limit adjusted; rerun pending.
-- [ ] QA-02 TODO: Browser smoke tests across all thirteen cars and three maps; steering, reverse, reset, camera modes, F2, audio unlock/mute, loading and cache updates.
+- [ ] QA-02 TODO: Browser smoke tests across all eight player cars and three maps; steering, reverse, reset, camera modes, F2, audio unlock/mute, loading and cache updates.
 - [ ] QA-03 TODO: Verify GT3 plate remains static while wheels spin; confirm regression test covers actual GLB hierarchy and all wheel orientations.
 - [ ] QA-04 TODO: Audit active source, docs and assets for remnants of removed vehicle; do not rewrite history without approval.
 - [ ] QA-05 TODO: Measure FPS, p95, 1% low, draw calls, triangles, GPU memory, load time and audio CPU on target hardware; compare traffic on/off, original/optimized and v7/v8.
 - [ ] QA-06 TODO: Verify asset attribution and redistribution terms, especially AE86 noncommercial/share-alike and legacy audio assets, before broader release.
 
 ## P1 — Expressway Run / Living Wangan
-- [ ] EXP-01 VERIFY: Existing endless highway, tunnel streaming, 24 visual NPCs, illuminated windows, signage and recycled lights; test chunk transitions, reset, long sessions and performance.
+- [ ] EXP-01 VERIFY: Existing endless highway, tunnel streaming, up to eight active NPC models, illuminated windows, signage and recycled lights; test chunk transitions, reset, long sessions and performance.
 - [ ] EXP-02 TODO: Traffic following, safe gaps, variable speeds, braking, lane changes, overtaking and player avoidance; deterministic bounded spawn/recycle without visible teleport or overlaps.
 - [ ] EXP-03 TODO: Player/NPC collision geometry, impulse response, damage-free recovery, brake lights and collision audio; fixed-step tests.
 - [ ] EXP-04 TODO: Spatial NPC engine/road sounds, distance attenuation, Doppler, voice budget and tunnel integration (depends on EXP-02).
@@ -40,10 +48,10 @@ Baseline: 2026-12-21, main at 8c9e5ca. This is the single cross-project backlog;
 - [ ] AUD-06 TODO: Audio graph lifecycle, mute/fallback behavior, clipping, DC, aliasing, sample-rate and CPU regression; compare v7/v8 before any default change.
 
 ## P1 — Fleet and physics
-- [ ] CAR-05 VERIFY: Leaf, Elf, Alphard and March player integration; actual wheel geometry tests, orientation, FWD/EV behavior, truck dual tires, lamps, suspension and acoustic calibration. Provisional specs; asset licensing gate QA-06.
+- [ ] CAR-05 BLOCKED: Historical removed-player fleet work; outside current approved eight-car scope. Do not restore without approval.
 - [ ] EXP-12 VERIFY: Approved five-model traffic, 26 paint variants, 32% empty slots; pooled instances, shared geometry and exact material allowlists. Missing assets leave empty slots. Wheel animation, LOD, draw-call budget, paint visual verification and runtime validation remain.
-- [ ] CAR-01 VERIFY: Nine-car integration, geometry, axes, mass, drivetrain, camera and 1000 PS limit; validate each car visually and dynamically.
-- [ ] CAR-02 TODO: LC500 lamp material identification; per-car emissive/headlight tests; separate exhaust outlets and flame origins; preserve approved 240SX.
+- [ ] CAR-01 VERIFY: Eight-car integration, geometry, axes, mass, drivetrain, camera and 1000 PS limit; validate each car visually and dynamically.
+- [ ] CAR-02 TODO: per-car emissive/headlight tests; separate exhaust outlets and flame origins; preserve approved 240SX.
 - [ ] CAR-03 TODO: Per-car final drive, shift thresholds, inertia, brake balance, tire and suspension defaults; validate setup constraints and power/torque curves.
 - [ ] CAR-04 TODO: AWD front/rear shaft behavior and torque distribution for R34; replace fixed split with calibrated model.
 - [ ] PHY-01 TODO: Vehicle footprint-aware road barriers and collision tests; avoid body penetration.
@@ -67,7 +75,7 @@ Baseline: 2026-12-21, main at 8c9e5ca. This is the single cross-project backlog;
 - [ ] INF-03 TODO: Evaluate gamepad/touch input and replay/telemetry as future scope, subject to user priorities.
 
 ## Completed baseline (implementation, not blanket acceptance)
-- Fixed 120 Hz physics, four-wheel dynamics, F2 setup, thirteen-car selection, 1000 PS cap, three maps, night rendering, optional optimized assets, v7 audio and experimental v8.0–8.3.
+- Fixed 120 Hz physics, four-wheel dynamics, F2 setup, historical thirteen-car selection, 1000 PS cap, three maps, night rendering, optional optimized assets, v7 audio and experimental v8.0–8.3.
 - v8.2 CI #187 and Alpha #128 succeeded. Subsequent versions require their own verification.
 - Living Wangan initial implementation: 67a6328. Audio v8.3: 618c67a.
 
