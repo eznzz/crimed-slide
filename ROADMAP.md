@@ -95,3 +95,6 @@ Imported Object3D wheel pivots and suffixed spin names accepted; spin metadata p
 
 ## V14.5.1a — targeted axle fit (VERIFY)
 User visual acceptance: GTO, Impreza, Aristo rotate correctly; Altezza and Vellfire rotate with wobble. Altezza front wheels are pre-steered in source. Added referenced-vertex covariance axis estimation and oriented bounds center/radius for these two models only, neutralized fitted Altezza front steering, persisted axle metadata. Fit is heuristic, not circle regression; rejected fits retain prior behavior. Exact hub measurements, caliper separation, asset rebuild and 360-degree visual validation remain pending.
+
+## V14.5.2 — asphalt microstructure (VERIFY)
+V14.5.1a user visual acceptance: all five NPC models now rotate correctly across the two test rounds; caliper separation and automated geometry checks remain open. V14.5.2 adds deterministic 256² tileable normal and roughness textures, approximately 8 mm aggregate cell spacing, 0.5 m repeat, mipmaps, anisotropy 4 and dielectric metalness 0. Existing albedo retained. Default on; pbrAsphalt=0 restores previous material. Macro wetness, tire wear refinement and localized lighting remain pending. Compare identical route/camera with pbrAsphalt=0/1; inspect close-up and distant shimmer, GPU and startup timings. No CI or visual acceptance yet.
