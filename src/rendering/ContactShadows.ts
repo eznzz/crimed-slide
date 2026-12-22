@@ -13,6 +13,7 @@ export class ContactShadows{
  const map=new T.DataTexture(data,n,n,T.RGBAFormat);map.magFilter=T.LinearFilter;map.minFilter=T.LinearFilter;map.needsUpdate=true;
  const geometry=new T.PlaneGeometry(1,1);geometry.rotateX(-Math.PI/2);
  this.mesh=new T.InstancedMesh(geometry,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,toneMapped:false,side:T.DoubleSide}),capacity);
+ const material=this.mesh.material as T.MeshBasicMaterial;if(!debug){material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.a *= diffuseColor.r; diffuseColor.rgb = vec3(0.0);');};material.customProgramCacheKey=()=> 'contact-shadow-alpha-v1';}
  this.mesh.frustumCulled=false;this.mesh.renderOrder=5;this.mesh.count=0;this.transform.scale.set(0,0,0);this.transform.updateMatrix();for(let i=0;i<capacity;i++)this.mesh.setMatrixAt(i,this.transform.matrix);this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
  }
  clearFrom(i:number){this.mesh.count=Math.min(this.mesh.count,i);}
@@ -20,7 +21,7 @@ export class ContactShadows{
  if(i<0||i>=this.mesh.instanceMatrix.count)return;
  const o=this.transform;o.position.set(x,(heightAt?.(x,z)??0)+.10,z);o.rotation.set(0,yaw,0,'YXZ');
  if(heightAt){const c=Math.cos(yaw),n=Math.sin(yaw);o.rotation.x=Math.atan2(heightAt(x+n,z+c)-heightAt(x-n,z-c),2);o.rotation.z=Math.atan2(heightAt(x+c,z-n)-heightAt(x-c,z+n),2);}
- o.scale.set(width*2.2,1,length*1.45);o.updateMatrix();this.mesh.setMatrixAt(i,o.matrix);this.mesh.setColorAt(i,this.debug?this.color.set(0xff00ff):this.color.setRGB(1-strength,1-strength,1-strength));this.mesh.count=Math.max(this.mesh.count,i+1);this.mesh.instanceMatrix.needsUpdate=true;if(this.mesh.instanceColor)this.mesh.instanceColor.needsUpdate=true;
+ o.scale.set(width*2.2,1,length*1.45);o.updateMatrix();this.mesh.setMatrixAt(i,o.matrix);this.mesh.setColorAt(i,this.debug?this.color.set(0xff00ff):this.color.setRGB(strength,strength,strength));this.mesh.count=Math.max(this.mesh.count,i+1);this.mesh.instanceMatrix.needsUpdate=true;if(this.mesh.instanceColor)this.mesh.instanceColor.needsUpdate=true;
  }
  cast(i:number,x:number,z:number,yaw:number,width:number,length:number,lights:T.PointLight[],heightAt?:(x:number,z:number)=>number){
  const y=heightAt?.(x,z)??0;
