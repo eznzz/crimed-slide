@@ -17,3 +17,28 @@ export function asphaltMicrostructure(){
  const texture=(data:Uint8Array)=>{const t=new T.DataTexture(data,n,n,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(4,4);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;};
  return {normalMap:texture(normal),roughnessMap:texture(rough)};
 }
+
+/** World-station anchored macro wear. UVs are two-metre units. */
+export function applyAsphaltWear(material:T.MeshStandardMaterial,wetness:number){
+ const wet=Math.max(0,Math.min(1,wetness));
+ material.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vRoadWear;').replace('#include <uv_vertex>','#include <uv_vertex>\nvRoadWear=uv*2.0;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+varying vec2 vRoadWear;
+float roadHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float roadNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(roadHash(i),roadHash(i+vec2(1,0)),f.x),mix(roadHash(i+vec2(0,1)),roadHash(i+vec2(1,1)),f.x),f.y);}
+float wheelWear(vec2 p){float lane=mod(p.x+1.625,3.25)-1.625;return exp(-pow((abs(lane)-0.78)/0.24,2.0))*(0.55+0.45*roadNoise(vec2(p.x*0.7,p.y*0.08)));}
+float repairWear(vec2 p){vec2 cell=floor(vec2(p.x/1.6,p.y/18.0));vec2 f=fract(vec2(p.x/1.6,p.y/18.0));return step(0.86,roadHash(cell))*smoothstep(0.03,0.07,f.x)*(1.0-smoothstep(0.90,0.96,f.x))*smoothstep(0.08,0.13,f.y)*(1.0-smoothstep(0.78,0.84,f.y));}
+`).replace('#include <map_fragment>',`#include <map_fragment>
+float wear=wheelWear(vRoadWear);
+float patch=repairWear(vRoadWear);
+float macro=roadNoise(vRoadWear*vec2(0.55,0.065));
+diffuseColor.rgb*=mix(0.72,1.05,macro)*(1.0-0.18*wear)*(1.0-0.22*patch);
+`).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+float damp=${wet.toFixed(3)}*smoothstep(0.28,0.8,roadNoise(vRoadWear*vec2(0.8,0.12)));
+roughnessFactor=clamp(roughnessFactor+0.15-0.10*wear+0.12*patch-0.30*damp,0.24,0.98);
+`);
+ };
+ material.customProgramCacheKey=()=> 'wangan-asphalt-wear-v1-'+wet.toFixed(3);
+ material.needsUpdate=true;
+}
