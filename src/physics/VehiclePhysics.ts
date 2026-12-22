@@ -23,6 +23,7 @@ export class VehiclePhysics {
  readonly drivetrain=new Drivetrain(this.setup);
  readonly suspension=new Suspension(this.setup);
  wheels=Object.fromEntries(wheelMounts().map(w=>[w.id,{omega:0,angle:0,slip:0,slipAngle:0,load:0}])) as Record<WheelId,{omega:number;angle:number;slip:number;slipAngle:number;load:number}>;
+ private softSteering=false;setSoftSteering(enabled:boolean){this.softSteering=enabled;}
  private steer=0;private ax=0;private lateral=0;
  reset(){this.suspension.reset();this.drivetrain.reset();this.state=initial();this.previous=initial();this.steer=this.ax=this.lateral=0;for(const w of Object.values(this.wheels)){w.omega=w.angle=w.slip=w.slipAngle=w.load=0;}}
  // Approximate solid perimeter; oriented footprint, no parked-car contacts.
@@ -43,10 +44,10 @@ export class VehiclePhysics {
   const u=-n*q.vx-c*q.vz, v=c*q.vx-n*q.vz;
   const speed=Math.hypot(u,v),wheelbase=this.wheelbase;
   const blend=this.wangan?clamp((speed-20)/15,0,1):0;
-  const target=steeringTarget(input.steer,speed)*this.setup.steering;
+  const low=this.softSteering?clamp(speed/14,0,1):1;const target=steeringTarget(input.steer,speed)*this.setup.steering*(.65+.35*low);
   const limit=Math.max(.045,Math.atan(9*wheelbase/Math.max(1,speed*speed)));
   const desired=target+(clamp(target,-limit,limit)-target)*blend;
-  const rate=2.8-1.4*blend;
+  const rate=(2.8-1.4*blend)*(.42+.58*low);
   this.steer+=clamp(desired-this.steer,-rate*dt*this.setup.steerRate,rate*dt*this.setup.steerRate);
   this.suspension.step(dt,this.ax,this.lateral);
   const frontDriven=this.mounts.some(w=>w.steer&&w.driven),rearDriven=this.mounts.some(w=>!w.steer&&w.driven);const torque=this.drivetrain.step(dt,input.throttle,frontDriven&&!rearDriven?this.wheels.FL.omega:this.wheels.RL.omega,frontDriven&&!rearDriven?this.wheels.FR.omega:this.wheels.RR.omega,frontDriven&&!rearDriven?0:input.handbrake);
