@@ -5,3 +5,6 @@
 - V15.4: verify seams, normals, UV continuity, no coplanar faces, no gaps on slopes and curves; preserve cooperative streaming, shared materials, bounded draw calls and disposal.
 - Acceptance: 120 s matched A/B, 60 FPS target, P95 <=18 ms, P99 <=22 ms, zero post-warmup frames >50 ms. Inspect chunk boundaries and tunnel portals at low and high speed.
 - V14.2 follow-up: per-model exhaust outlet calibration, localized wet road reflection (planar or depth-aware SSR), independent city shading, shader prewarm. Cube probe is experimental and disabled by default.
+
+### V15.1a — Shared cross section and graph foundation (VERIFY)
+User approved V15 including rare junctions, topology-linked 3/2 lane transitions, purposeful sustained curves (no gratuitous zigzags), worn red anti-skid surface, advance warnings, red-white chevrons, banking, hatched shoulders and anticipatory NPC braking. Shared 3.25m lanes, .925m shoulders, .15m markings and 11.6m deck; traffic centers and render/strip markings aligned. Added pure 2/3-lane taper and directed segment/link validation helpers with unit tests. Runtime remains single three-lane legacy profile: no active branches, lane transitions or alignment reconstruction yet; these require coordinated physics, traffic, camera and streaming migration. FULL baseline untouched. CI and runtime verification pending.
