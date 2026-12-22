@@ -16,8 +16,9 @@ export class Drivetrain {
  constructor(private setup:Setup=defaults()){}
  private profile=engineProfile('240sx');private electric=false;
  configureEngine(id:string){this.profile=engineProfile(id);this.electric=id==='leaf';this.reset();}
+ telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:0,clutchLossKw:0};
  rpm=900;gear=1;clutch=0;private shiftTime=0;private cooldown=0;
- reset(){this.rpm=this.electric?0:900;this.gear=1;this.clutch=0;this.shiftTime=0;this.cooldown=0;}
+ reset(){this.telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:0,clutchLossKw:0};this.rpm=this.electric?0:900;this.gear=1;this.clutch=0;this.shiftTime=0;this.cooldown=0;}
  step(dt:number,throttle:number,leftOmega:number,rightOmega:number,handbrake=0){
   throttle=clamp(throttle,0,1);
   const shaft=Math.max(0,(leftOmega+rightOmega)/2);if(this.electric){const ratio=this.profile.ratios[0]*this.setup.finalDrive;this.rpm=shaft*ratio*60/(2*Math.PI);this.gear=1;this.clutch=1;return splitLsd(throttle*engineTorque(this.rpm,this.profile.curve)*limitedPowerScale(this.profile,this.setup.power)*ratio*.94,leftOmega,rightOmega,this.setup.lsd);}
@@ -49,6 +50,7 @@ export class Drivetrain {
   const drag=12+0.018*omega;
   if(this.shiftTime>0){const target=clamp(shaft*ratio,900*2*Math.PI/60,(this.profile.redline-200)*2*Math.PI/60);omega+=(target-omega)*(1-Math.exp(-18*dt));}
   const clutchTorque=this.shiftTime>0?0:clamp((omega-shaft*ratio)*2.5*Math.sqrt(Math.max(1,power)),-Math.max(420,...this.profile.curve.map(v=>v[1]*1.15))*Math.max(1,power),Math.max(420,...this.profile.curve.map(v=>v[1]*1.15))*Math.max(1,power))*this.clutch;
+  this.telemetry.engineNm=combustion;this.telemetry.engineKw=combustion*omega/1000;this.telemetry.shaftKw=clutchTorque*shaft*ratio*.9/1000;this.telemetry.slipRpm=(omega-shaft*ratio)*60/(2*Math.PI);this.telemetry.clutchLossKw=Math.max(0,clutchTorque*(omega-shaft*ratio)/1000);
   omega+=(combustion+idle-drag-clutchTorque)*dt/this.profile.inertia;
   this.rpm=clamp(omega*60/(2*Math.PI),850,this.profile.redline);
   return splitLsd(clutchTorque*ratio*0.9,leftOmega,rightOmega,this.setup.lsd);
