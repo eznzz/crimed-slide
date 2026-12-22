@@ -128,3 +128,6 @@ FULL benchmark: mean shadow CPU per interval 2.75–9.50ms, peak 17.3ms. Reuse w
 
 ### V14.5.5c — Incremental reflections (VERIFY)
 User confirms PBR asphalt visible; preserve material. FULL only. Runtime cube capture uses one face per frame, fixed probe origin per cycle, two 64px HalfFloat cube targets, publish only after six faces with mipmaps and PMREM refresh. Startup warmup remains synchronous. Log face count, pending face, cycle CPU time and graphics configuration (flags, not material validation). Tradeoffs: additional cube memory, temporal mismatch between faces, final PMREM cost; residual shader stalls not solved. CI and runtime pending.
+
+### V14.5.5c-hotfix — Restore FULL baseline (VERIFY)
+V14.5.5c failed runtime acceptance: 1/14 passing intervals, worst frame 3917.3ms, GPU interval mean up to 32.33ms. Restore V14.5.5b single-target synchronous CubeCamera capture, retain FULL configuration and cycle telemetry; reflectionCaptureMode=synchronous, facesRendered counts six per completed capture including warmup, pendingFace=-1. No quality changes. Root cause unconfirmed; differing scene complexity and cache state preclude controlled attribution. CI and 120s FULL benchmark required before further optimization.
