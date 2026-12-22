@@ -27,7 +27,7 @@ export class ExpresswayTraffic{
  private optics=new WeakMap<T.Group,T.Group>();private aim=new T.Vector3();
  private glowTexture?:T.DataTexture;
  private bindOptics(model:T.Group,id:string){
- const anchors:Record<string,number[][]>={gto:[[.785,.477,-1.991],[.70,.57,2.12]],impreza:[[.533,.626,-1.954],[.70,.78,2.02]],altezza:[[.612,.574,-1.896],[.70,.65,2.03]],aristo:[[.72,.62,-2.20],[.73,.69,2.20]],vellfire:[[.680,.674,-2.126],[.826,1.203,2.248]]};
+ const anchors:Record<string,number[][]>={gto:[[.591,.380,-2.035],[.538,.714,2.134]],impreza:[[.539,.626,-1.956],[.691,.848,1.970]],altezza:[[.611,.577,-1.902],[.513,.764,2.095]],aristo:[[.72,.62,-2.20],[.73,.69,2.20]],vellfire:[[.700,.656,-2.126],[.626,1.170,2.180]]};
  if(!this.glowTexture){const n=64,data=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const r=Math.hypot((x+.5-n/2)/(n/2),(y+.5-n/2)/(n/2)),i=(y*n+x)*4;data[i]=data[i+1]=data[i+2]=255;data[i+3]=Math.round(255*Math.exp(-5*r*r)*Math.max(0,1-r*r));}this.glowTexture=new T.DataTexture(data,n,n);this.glowTexture.needsUpdate=true;this.glowTexture.magFilter=T.LinearFilter;this.glowTexture.minFilter=T.LinearFilter;}
  const group=new T.Group();group.name='npc-optical-glints';const pair=anchors[id];if(pair)for(let end=0;end<2;end++){const [x,y,z]=pair[end];for(const side of [-1,1]){const material=new T.SpriteMaterial({map:this.glowTexture,color:end?0xff1910:0xffffff,opacity:end?.82:.88,transparent:true,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});const sprite=new T.Sprite(material);sprite.position.set(side*x,y,z+(end?.045:-.045));sprite.scale.set(end?.29:.34,end?.20:.23,1);group.add(sprite);}}
  model.add(group);this.optics.set(model,group);return group;
