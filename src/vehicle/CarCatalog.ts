@@ -8,8 +8,7 @@ export const cars=[
  {id:'rx7',name:'Mazda RX-7 VeilSide',file:'1997_veilside_fortune_mazda_rx-7_fd_tokyo_drift.glb',length:4.5,cylinders:4,tone:1.45,exhaust:1.1,engine:'Rotary-inspired approximation'},
  {id:'r34',name:'Nissan Skyline GT-R R34',file:'nissan_skyline_gtr_r34_v-spec.glb',length:4.6,cylinders:6,tone:.85,exhaust:1.15,engine:'RB26-inspired I6'},
  {id:'gt3rs',name:'Porsche 911 GT3 RS',file:'porsche_911_gt3_rs_weissach.glb',length:4.57,cylinders:6,tone:1.3,exhaust:.92,engine:'GT3-inspired flat-six'}
-,
- {id:'march',name:'Nissan March K12',file:'2004_nissan_march__micra_1.2_k12.glb',length:3.72,cylinders:4,tone:1.2,exhaust:.65,engine:'I4 FWD'}
+
 ] as const;
 export type CarProfile=typeof cars[number];
 export function selectCar(id:string|null):CarProfile{return cars.find(c=>c.id===id)??cars[0];}
@@ -17,5 +16,5 @@ export function selectCar(id:string|null):CarProfile{return cars.find(c=>c.id===
 // Forward-axis corrections from in-game visual feedback, relative to automatic length alignment.
 export function importedYawCorrection(id:string){return ['ae86','rx7','r34','gt3rs'].includes(id)?Math.PI:0;}
 
-export const civilianIds=['march'] as const;
-export const isFwd=(id:string)=>['march'].includes(id);
+export const civilianIds=[] as const;
+export const isFwd=(_id:string)=>false;
