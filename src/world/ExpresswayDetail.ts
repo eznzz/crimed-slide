@@ -6,7 +6,7 @@ export function roadDetailTextures(){
  ctx.putImageData(data,0,0);const bump=new T.CanvasTexture(canvas);bump.wrapS=bump.wrapT=T.RepeatWrapping;bump.repeat.set(3,3);return bump;
 }
 export class ExpresswayDetail{
- private marking=new T.MeshStandardMaterial({color:0xd9d8c8,roughness:.86});
+ private marking=new T.MeshBasicMaterial({color:0xbdbdae});
  private amberPanel=new T.MeshStandardMaterial({color:0x74716a,roughness:.82,emissive:0x5b3210,emissiveIntensity:.24});
  private amberLamp=new T.MeshBasicMaterial({color:0xffb35b});
  private underConcrete=new T.MeshStandardMaterial({color:0x858e89,roughness:.96,emissive:0x304b39,emissiveIntensity:.23});
@@ -31,13 +31,13 @@ export class ExpresswayDetail{
  type Item={s:number;o:number;y:number;x:number;h:number;z:number;angle?:number};const tracks:Item[]=[],seams:Item[]=[],rails:Item[]=[],reflectors:Item[]=[],beams:Item[]=[],markings:Item[]=[],panels:Item[]=[],frames:Item[]=[],amberLights:Item[]=[];
  const zone=((id%12)+12)%12,amber=zone<=2,underpass=zone===3||zone===4;
  const urban=zone>=8;const gantry:Item[]=[],leftBoards:Item[]=[],rightBoards:Item[]=[],routeBoards:Item[]=[];
- if(urban&&!inside){for(let s=a+12;s<a+CHUNK-8;s+=16){const p=point(s),before=point(s-8),after=point(s+8),turn=after.x+before.x-2*p.x;const side=turn>0?-1:1;if(Math.abs(turn)>.035){(turn>0?rightBoards:leftBoards).push({s,o:side*(HALF_WIDTH+.12),y:1.55,x:1.65,h:.48,z:.08});gantry.push({s,o:side*(HALF_WIDTH+.12),y:1.05,x:.09,h:1.5,z:.09});}for(let j=0;j<4;j++)markings.push({s:s+j*.65,o:side*(HALF_WIDTH-.38),y:.028,x:.09,h:.012,z:.66,angle:side*Math.PI/3});}if(id%2===0){const s=a+80;for(const side of [-1,1])gantry.push({s,o:side*6.35,y:3.5,x:.25,h:7,z:.25});gantry.push({s,o:0,y:7,x:13,h:.32,z:.4});routeBoards.push({s,o:0,y:6.25,x:6.5,h:1.5,z:.12});}}
+ if(urban&&!inside){for(let s=a+12;s<a+CHUNK-8;s+=16){const p=point(s),before=point(s-8),after=point(s+8),turn=after.x+before.x-2*p.x;const side=turn>0?-1:1;if(Math.abs(turn)>.035){(turn>0?rightBoards:leftBoards).push({s,o:side*(HALF_WIDTH+.12),y:1.55,x:1.65,h:.48,z:.08});gantry.push({s,o:side*(HALF_WIDTH+.12),y:1.05,x:.09,h:1.5,z:.09});}}if(id%2===0){const s=a+80;for(const side of [-1,1])gantry.push({s,o:side*6.35,y:3.5,x:.25,h:7,z:.25});gantry.push({s,o:0,y:7,x:13,h:.32,z:.4});routeBoards.push({s,o:0,y:6.25,x:6.5,h:1.5,z:.12});}}
  batch(this.steel,gantry);batch(this.leftSign,leftBoards);batch(this.rightSign,rightBoards);batch(this.routeSign,routeBoards);
  const deck:Item[]=[],columns:Item[]=[],utilities:Item[]=[],greenLights:Item[]=[];
  if(underpass&&!inside){for(let s=a+2;s<a+CHUNK;s+=4){deck.push({s,o:0,y:7.25,x:15.6,h:.65,z:4.08});for(const side of [-1,1])utilities.push({s,o:side*4.8,y:6.78,x:.16,h:.18,z:4.08});}for(let s=a+4;s<a+CHUNK;s+=8){deck.push({s,o:0,y:6.55,x:15.4,h:.65,z:.55});for(const side of [-1,1]){greenLights.push({s,o:side*3.8,y:6.14,x:.22,h:.12,z:2.1});if((s-a-4)%16===0){columns.push({s,o:side*7.0,y:3.35,x:1.05,h:6.7,z:1.3},{s,o:side*7.0,y:.35,x:1.65,h:.7,z:1.9},{s,o:side*7.0,y:6.35,x:1.7,h:.6,z:2.1});}}}}
  batch(this.underConcrete,deck.concat(columns));batch(this.steel,utilities);batch(this.underLamp,greenLights);
- for(let s=a+4;s<a+CHUNK-4;s+=8)for(const side of [-1,1])markings.push({s,o:side*(HALF_WIDTH-.23),y:.025,x:.12,h:.012,z:.48,angle:side*Math.PI/4});
- for(let s=a+40;s<a+CHUNK-8;s+=80)for(const o of [-3.7,0,3.7]){markings.push({s,o,y:.027,x:.14,h:.012,z:2.4});for(const side of [-1,1])markings.push({s:s+1.1,o:o+side*.28,y:.027,x:.14,h:.012,z:.9,angle:side*Math.PI/4});}
+ 
+ for(let s=a+40;s<a+CHUNK-8;s+=80)for(const o of [-3.25,0,3.25]){markings.push({s,o,y:.023,x:.14,h:.002,z:2.4});for(const side of [-1,1])markings.push({s:s+1.1,o:o+side*.28,y:.027,x:.14,h:.012,z:.9,angle:side*Math.PI/4});}
  if(amber&&!inside&&!newPanels){for(let s=a+1;s<a+CHUNK;s+=2)for(const side of [-1,1]){panels.push({s,o:side*(HALF_WIDTH+.20),y:2.65,x:.16,h:3.2,z:1.98});frames.push({s:s-1,o:side*(HALF_WIDTH+.12),y:2.65,x:.16,h:3.3,z:.09});}for(let s=a+4;s<a+CHUNK;s+=8)for(const side of [-1,1]){frames.push({s,o:side*(HALF_WIDTH+.1),y:4.25,x:.24,h:.15,z:7.96});amberLights.push({s,o:side*(HALF_WIDTH-.04),y:3.9,x:.18,h:.13,z:1.1});}}
  batch(this.marking,markings);batch(this.amberPanel,panels);batch(this.steel,frames);batch(this.amberLamp,amberLights);
  for(let s=a+2;s<a+CHUNK;s+=4){for(const lane of [-3.7,0,3.7])for(const side of [-1,1])tracks.push({s,o:lane+side*.78,y:.012,x:.22,h:.008,z:3.98});}
