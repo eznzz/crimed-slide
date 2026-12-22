@@ -31,7 +31,7 @@ export class ExpresswayRoad{
  if(!inside){const buildings=new T.InstancedMesh(this.box,this.facadeMaterial(),16);for(let i=0;i<16;i++){const s=a+(i%8+.5)*20,p=point(s,(i<8?-1:1)*(22+8*Math.sin(id*3+i))),h=12+24*Math.abs(Math.sin(id*7+i*2));d.position.set(p.x,p.y+h/2-5,p.z);d.scale.set(10,h,15);d.updateMatrix();buildings.setMatrixAt(i,d.matrix);}g.add(buildings);if(id%3===0){const p=point(a+80),sign=new T.Mesh(new T.PlaneGeometry(6.4,1.6),this.signMaterial);sign.position.set(p.x,p.y+6.6,p.z);g.add(sign);for(const side of [-1,1]){const q=point(a+80,side*6.3),post=new T.Mesh(this.box,this.steel);post.position.set(q.x,q.y+3.6,q.z);post.scale.set(.22,7.2,.22);g.add(post);}const beam=new T.Mesh(this.box,this.steel);beam.position.set(p.x,p.y+7.5,p.z);beam.scale.set(13,.25,.25);g.add(beam);}}
  yield g;
  if(inside){
- // Closed exterior shell, independent of the worker's prepared strip sequence.
+ // Closed exterior shell.
  const shell=(o:number,y:number,width:number,h:number,start:number,end:number)=>{const count=Math.ceil((end-start)/4),mesh=new T.InstancedMesh(this.box,this.concrete,count);for(let i=0;i<count;i++){const len=(end-start)/count,s=start+(i+.5)*len,p=point(s,o),q=point(s+1,o);d.position.set(p.x,p.y+y,p.z);d.rotation.set(0,Math.atan2(q.x-p.x,q.z-p.z),0);d.scale.set(width,h,len+.15);d.updateMatrix();mesh.setMatrixAt(i,d.matrix);}g.add(mesh);};
  for(const side of [-1,1])shell(side*(w+1.35),2.9,1.3,5.8,a,b);
  shell(0,6.25,2*w+4,.9,a,b);
@@ -52,7 +52,7 @@ export class ExpresswayRoad{
  if(!this.building){const i=wanted.find(i=>!this.chunks.has(i));if(i===undefined)break;this.building={id:i,job:this.make(i)};}
  const build=this.building;const urgent=initial||jump||build.id===c;
  do{const result=build.job.next();build.group=result.value;if(result.done){this.chunks.set(build.id,result.value);this.root.add(result.value);this.building=undefined;completed++;break;}}while(urgent||performance.now()<deadline);
- this.prepared=undefined;if(this.building||(!initial&&!jump&&performance.now()>=deadline))break;
+ if(this.building||(!initial&&!jump&&performance.now()>=deadline))break;
  }
  for(const [i,g] of this.chunks)if(i<c-3||i>c+5){this.root.remove(g);g.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();else if(o instanceof T.Mesh&&o.geometry!==this.box)o.geometry.dispose();});this.chunks.delete(i);}
  }
