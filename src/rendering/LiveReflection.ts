@@ -18,9 +18,9 @@ export class LiveReflection {
  update(renderer:T.WebGLRenderer,scene:T.Scene,car:T.Object3D,dt:number){
  this.elapsed+=dt;this.bind(car);car.getWorldPosition(this.pos);
  if(this.face<0){if(this.elapsed<.75||(this.elapsed<3&&this.last.distanceTo(this.pos)<8))return;this.elapsed=0;this.position(car);if(this.probe.coordinateSystem!==renderer.coordinateSystem){this.probe.coordinateSystem=renderer.coordinateSystem;this.probe.updateCoordinateSystem();}this.face=0;this.captureMs=0;}
- const start=performance.now(),visible=car.visible,previous=renderer.getRenderTarget(),oldFace=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel(),xr=renderer.xr.enabled,generate=this.staging.texture.generateMipmaps;
+ const start=performance.now(),visible=car.visible,previous=renderer.getRenderTarget(),oldFace=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel(),xr=renderer.xr.enabled,captureTarget=this.staging,generate=captureTarget.texture.generateMipmaps;
  try{car.visible=false;renderer.xr.enabled=false;this.staging.texture.generateMipmaps=this.face===5;renderer.setRenderTarget(this.staging,this.face);renderer.render(scene,this.probe.children[this.face] as T.Camera);this.facesRendered++;this.face++;if(this.face===6){this.publish();this.face=-1;}}
- finally{this.staging.texture.generateMipmaps=generate;renderer.setRenderTarget(previous,oldFace,mip);renderer.xr.enabled=xr;car.visible=visible;this.lastCaptureMs=performance.now()-start;this.captureMs+=this.lastCaptureMs;if(this.face<0)this.lastCycleMs=this.captureMs;}
+ finally{captureTarget.texture.generateMipmaps=generate;renderer.setRenderTarget(previous,oldFace,mip);renderer.xr.enabled=xr;car.visible=visible;this.lastCaptureMs=performance.now()-start;this.captureMs+=this.lastCaptureMs;if(this.face<0)this.lastCycleMs=this.captureMs;}
  }
  dispose(){for(const [m,original] of this.materials){m.envMap=original.map;m.envMapIntensity=original.intensity;m.needsUpdate=true;}this.materials.clear();this.target.dispose();this.staging.dispose();}
 }
