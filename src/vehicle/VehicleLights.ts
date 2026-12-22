@@ -10,19 +10,23 @@ export class VehicleLights{
  const frontZ=this.body.worldToLocal(new T.Vector3(bounds.min.x,bounds.min.y,bounds.min.z)).z;
  const rearZ=this.body.worldToLocal(new T.Vector3(bounds.max.x,bounds.max.y,bounds.max.z)).z;
  const width=bounds.max.x-bounds.min.x;
+ const anchors={front:[] as T.Vector3[],rear:[] as T.Vector3[]};
  this.body.traverse(o=>{
  if(!(o instanceof T.Mesh)||Array.isArray(o.material)||!(o.material instanceof T.MeshStandardMaterial))return;
  const name=o.name.toLowerCase(),mat=o.material.name.toLowerCase();
  const rear=name.includes('taillights_ok_tail')||mat==='tail'||(this.car==='ae86'&&mat==='ae86mi_light1'&&/sm_light_b/.test(name))||(this.car==='rx7'&&mat==='tailight')||(this.car==='r34'&&/taillights_brake|light_brake_center/.test(name))||(this.car==='gt3rs'&&/^(tailght_emissive|ext_tl_third_brake)$/.test(mat));
  const front=name.includes('misc_a_240sx_headlight')||mat==='240sx_headlight__spec'||(this.car==='ae86'&&mat==='ae86mi_light1'&&/sk_light_f/.test(name))||(this.car==='rx7'&&/^headlight_[lr]$/.test(mat))||(this.car==='r34'&&/^(lamp_[ab]|lights_high)_/.test(name))||(this.car==='gt3rs'&&/^(headlight_led|frontlight)$/.test(mat));
  if(!rear&&!front)return;
- const copy=o.material.clone();copy.emissive.set(rear?0xff0803:0xfff0d8);copy.emissiveMap=copy.map;copy.emissiveIntensity=rear?(this.v14?.85:1.8):(this.v14?1.5:2.5);o.material=copy;
+ if(/spoiler|wing|badge|logo|license|plate|housing|reflector/.test(name+' '+mat))return;
+ const box=new T.Box3().setFromObject(o);if(!box.isEmpty())anchors[rear?'rear':'front'].push(this.body.worldToLocal(box.getCenter(new T.Vector3())));
+ const copy=o.material.clone();copy.emissive.set(rear?0xff0803:0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=rear?(this.v14?.85:1.8):(this.v14?1.5:2.5);o.material=copy;
  (rear?this.rear:this.front).push(copy);
  });
  for(const side of [-1,1]){
  const x=center.x+side*width*.34;
- const lamp=new T.SpotLight(0xffefd8,this.v14?480:950,65,.32,.55,2);lamp.position.set(x,.04,frontZ+.08);lamp.target.position.set(x,-.45,frontZ-22);this.body.add(lamp,lamp.target);
- const tail=new T.PointLight(0xff1308,this.v14?1.5:5,3,2);tail.position.set(x,.08,rearZ+.06);this.body.add(tail);
+ const anchor=(list:T.Vector3[],z:number)=>{const a=list.filter(p=>(p.x-center.x)*side>0).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];return a??new T.Vector3(x,.04,z);};const frontAnchor=anchor(anchors.front,frontZ),rearAnchor=anchor(anchors.rear,rearZ);
+ const lamp=new T.SpotLight(0xffefd8,this.v14?480:950,65,.32,.55,2);lamp.position.copy(frontAnchor);lamp.position.z-=.06;lamp.target.position.set(frontAnchor.x,frontAnchor.y-.49,frontAnchor.z-22);this.body.add(lamp,lamp.target);
+ const tail=new T.PointLight(0xff1308,this.v14?.65:1.2,2.2,2);tail.position.copy(rearAnchor);tail.position.z+=.08;this.body.add(tail);
  }
  }
  update(brake:boolean){if(brake===this.brake)return;this.brake=brake;for(const m of this.rear)m.emissiveIntensity=brake?(this.v14?2.2:5):(this.v14?.85:1.8);}
