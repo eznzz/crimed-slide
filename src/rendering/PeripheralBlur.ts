@@ -3,8 +3,9 @@ import * as T from 'three';
 export class PeripheralBlur {
  private full=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});
  private half=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false});
+ private grainTexture=(()=>{const data=new Uint8Array(256*256);let seed=123456789;for(let i=0;i<data.length;i++){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;data[i]=seed>>>24;}const t=new T.DataTexture(data,256,256,T.RedFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=t.magFilter=T.NearestFilter;t.needsUpdate=true;return t;})();private grainFrame=0;
  private depth=new T.DepthTexture(1,1);private time=0;
- constructor(private cinematic=false){this.full.depthTexture=this.depth;this.quad.frustumCulled=false;this.scene.add(this.quad);this.composite.uniforms.cinema.value=cinematic?1:0;this.blur.uniforms.cinema.value=cinematic?1:0;}
+ constructor(private cinematic=false,private v14=false,private grainEnabled=true){this.full.depthTexture=this.depth;this.quad.frustumCulled=false;this.scene.add(this.quad);this.composite.uniforms.cinema.value=cinematic?1:0;this.blur.uniforms.cinema.value=cinematic?1:0;this.composite.uniforms.v14.value=v14?1:0;this.composite.uniforms.grainEnabled.value=grainEnabled?1:0;}
  private size=new T.Vector2();private width=0;private height=0;private strength=0;
  private scene=new T.Scene();private camera=new T.Camera();private geometry=new T.PlaneGeometry(2,2);
  private vertex='varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -12,13 +13,13 @@ export class PeripheralBlur {
  void main(){vec2 d=(vUv-vec2(.5,.52))*amount*.24;vec2 r=pixel*9.;vec4 sum=texture2D(source,vUv)*2.;vec3 glow=vec3(0.);
  for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 ring=vec2(cos(a),sin(a))*r;vec3 c=texture2D(source,vUv+ring+d*(float(i)/7.-.5)*3.).rgb;sum+=vec4(c,1.);glow+=max(c-vec3(.65),vec3(0.));}
  gl_FragColor=vec4(sum.rgb*.1,dot(glow*.125,vec3(.2126,.7152,.0722))*cinema);}`});
- private composite=new T.ShaderMaterial({vertexShader:this.vertex,depthTest:false,depthWrite:false,uniforms:{source:{value:this.full.texture},soft:{value:this.half.texture},depthMap:{value:this.depth},nearPlane:{value:.1},farPlane:{value:650},time:{value:0},amount:{value:0},cinema:{value:0},tunnel:{value:0}},fragmentShader:`varying vec2 vUv;uniform sampler2D source;uniform sampler2D soft;uniform sampler2D depthMap;uniform float nearPlane;uniform float farPlane;uniform float time;uniform float amount;uniform float cinema;uniform float tunnel;
+ private composite=new T.ShaderMaterial({vertexShader:this.vertex,depthTest:false,depthWrite:false,uniforms:{source:{value:this.full.texture},soft:{value:this.half.texture},depthMap:{value:this.depth},nearPlane:{value:.1},farPlane:{value:650},time:{value:0},amount:{value:0},cinema:{value:0},tunnel:{value:0},v14:{value:0},grainEnabled:{value:1},noiseMap:{value:this.grainTexture},noiseOffset:{value:new T.Vector2()}},fragmentShader:`varying vec2 vUv;uniform sampler2D source;uniform sampler2D soft;uniform sampler2D depthMap;uniform float nearPlane;uniform float farPlane;uniform float time;uniform float amount;uniform float cinema;uniform float tunnel;uniform float v14;uniform float grainEnabled;uniform sampler2D noiseMap;uniform vec2 noiseOffset;
  void main(){vec2 p=(vUv-vec2(.5,.48))*vec2(2.5,1.7);float mask=smoothstep(.40,.85,length(p))*amount;
  float z=texture2D(depthMap,vUv).r;float dist=nearPlane*farPlane/(farPlane-z*(farPlane-nearPlane));float distant=smoothstep(18.,95.,dist)*.94;float outside=smoothstep(.15,.37,abs(vUv.x-.5))*smoothstep(8.,28.,dist)*.96;mask=max(mask,max(distant,outside));
- vec4 blurred=texture2D(soft,vUv);vec3 c=mix(texture2D(source,vUv).rgb,blurred.rgb,mask);if(cinema>.5){float haze=smoothstep(65.,230.,dist)*(1.-tunnel)*.18;c=mix(c,vec3(.035,.065,.105),haze);float edge=smoothstep(.18,.46,abs(vUv.x-.5))*smoothstep(18.,65.,dist)*(1.-tunnel);c*=1.-edge*.48;c+=blurred.a*vec3(1.,.72,.52)*.65;float lum=dot(c,vec3(.2126,.7152,.0722));c=mix(c*vec3(.78,.92,1.12),c*vec3(1.10,1.02,.86),smoothstep(.06,.8,lum));c*=1.-smoothstep(.45,1.25,length(p))*(.12+.17*amount);}gl_FragColor=vec4(c,1.);
+ vec4 blurred=texture2D(soft,vUv);vec3 c=mix(texture2D(source,vUv).rgb,blurred.rgb,mask);if(cinema>.5){float haze=smoothstep(65.,230.,dist)*(1.-tunnel)*.18;c=mix(c,vec3(.035,.065,.105),haze);float edge=smoothstep(.18,.46,abs(vUv.x-.5))*smoothstep(18.,65.,dist)*(1.-tunnel);c*=1.-edge*.48;c+=mix(blurred.a*.65,min(blurred.a,.65)*.32,v14)*vec3(1.,.72,.52);float lum=dot(c,vec3(.2126,.7152,.0722));c=mix(c*vec3(.78,.92,1.12),c*vec3(1.10,1.02,.86),smoothstep(.06,.8,lum));c*=1.-smoothstep(.45,1.25,length(p))*(.12+.17*amount);}gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- vec3 hash=fract(vec3(floor(gl_FragCoord.xy),mod(floor(time*48.),1024.))*.1031);hash+=dot(hash,hash.yzx+33.33);float grain=fract((hash.x+hash.y)*hash.z)-.5;gl_FragColor.rgb=clamp(gl_FragColor.rgb+grain*mix(.085,mix(.14,.045,smoothstep(.05,.75,dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722)))),cinema),0.,1.);
+ vec3 hash=fract(vec3(floor(gl_FragCoord.xy),mod(floor(time*48.),1024.))*.1031);hash+=dot(hash,hash.yzx+33.33);float grain=fract((hash.x+hash.y)*hash.z)-.5;gl_FragColor.rgb=clamp(gl_FragColor.rgb+mix(grain,texture2D(noiseMap,(floor(gl_FragCoord.xy)+noiseOffset)/256.).r-.5,v14)*grainEnabled*mix(.085,mix(.14,.045,smoothstep(.05,.75,dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722)))),cinema),0.,1.);
  }`});
  private quad=new T.Mesh(this.geometry,this.blur);
  
@@ -28,8 +29,8 @@ export class PeripheralBlur {
  if(!enabled||!renderer.extensions.has('EXT_color_buffer_float')){renderer.render(scene,camera);return;}
  renderer.getDrawingBufferSize(this.size);const w=Math.max(1,this.size.x),h=Math.max(1,this.size.y);
  if(w!==this.width||h!==this.height){this.width=w;this.height=h;this.full.setSize(w,h);this.half.setSize(Math.max(1,Math.floor(w/2)),Math.max(1,Math.floor(h/2)));}
- this.composite.uniforms.tunnel.value=tunnel;this.time+=dt;this.composite.uniforms.time.value=this.time; if(camera instanceof T.PerspectiveCamera){this.composite.uniforms.nearPlane.value=camera.near;this.composite.uniforms.farPlane.value=camera.far;}this.blur.uniforms.pixel.value.set(1/w,1/h);this.blur.uniforms.amount.value=this.strength;this.composite.uniforms.amount.value=this.strength;
+ this.composite.uniforms.tunnel.value=tunnel;this.time+=dt;this.grainFrame++;this.composite.uniforms.noiseOffset.value.set((Math.imul(this.grainFrame,73)&255),(Math.imul(this.grainFrame,151)&255));this.composite.uniforms.time.value=this.time; if(camera instanceof T.PerspectiveCamera){this.composite.uniforms.nearPlane.value=camera.near;this.composite.uniforms.farPlane.value=camera.far;}this.blur.uniforms.pixel.value.set(1/w,1/h);this.blur.uniforms.amount.value=this.strength;this.composite.uniforms.amount.value=this.strength;
  try{renderer.setRenderTarget(this.full);renderer.render(scene,camera);this.quad.material=this.blur;renderer.setRenderTarget(this.half);renderer.render(this.scene,this.camera);this.quad.material=this.composite;renderer.setRenderTarget(null);renderer.render(this.scene,this.camera);}finally{renderer.setRenderTarget(null);}
  }
- dispose(){this.full.dispose();this.half.dispose();this.geometry.dispose();this.blur.dispose();this.composite.dispose();}
+ dispose(){this.grainTexture.dispose();this.full.dispose();this.half.dispose();this.geometry.dispose();this.blur.dispose();this.composite.dispose();}
 }
