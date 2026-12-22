@@ -9,7 +9,7 @@ export class ContactShadows{
  const map=new T.CanvasTexture(canvas);
  const geometry=new T.PlaneGeometry(1,1);geometry.rotateX(-Math.PI/2);
  this.mesh=new T.InstancedMesh(geometry,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,toneMapped:false}),capacity);
- this.mesh.frustumCulled=false;this.mesh.count=0;this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ this.mesh.frustumCulled=false;this.mesh.count=0;this.transform.scale.set(0,0,0);this.transform.updateMatrix();for(let i=0;i<capacity;i++)this.mesh.setMatrixAt(i,this.transform.matrix);this.mesh.instanceMatrix.needsUpdate=true;this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
  }
  set(i:number,x:number,z:number,yaw:number,width:number,length:number,heightAt?:(x:number,z:number)=>number){
  if(i<0||i>=this.mesh.instanceMatrix.count)return;
