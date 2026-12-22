@@ -92,3 +92,6 @@ Baseline: 2026-12-22, V14.4 (PR #35). Current status below supersedes historical
 
 ## V14.5.1 wheel fix — verification pending
 Imported Object3D wheel pivots and suffixed spin names accepted; spin metadata persisted in GLB. Candidate clusters constrained by physical corner, four distinct corners required before attaching, largest candidate vertical bounds used as provisional hub Y/Z. No measured per-model hub fit or caliper separation yet. Rebuild NPC assets and verify four animated wheels per model, no wobble or body motion; invalid calibration must remain static rather than rotate incorrect geometry.
+
+## V14.5.1a — targeted axle fit (VERIFY)
+User visual acceptance: GTO, Impreza, Aristo rotate correctly; Altezza and Vellfire rotate with wobble. Altezza front wheels are pre-steered in source. Added referenced-vertex covariance axis estimation and oriented bounds center/radius for these two models only, neutralized fitted Altezza front steering, persisted axle metadata. Fit is heuristic, not circle regression; rejected fits retain prior behavior. Exact hub measurements, caliper separation, asset rebuild and 360-degree visual validation remain pending.
