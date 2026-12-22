@@ -1,0 +1,30 @@
+import * as T from 'three';
+// Keep the central road and chase vehicle sharp; HUD remains outside WebGL.
+export class PeripheralBlur {
+ private full=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});
+ private half=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false});
+ private size=new T.Vector2();private width=0;private height=0;private strength=0;
+ private scene=new T.Scene();private camera=new T.Camera();private geometry=new T.PlaneGeometry(2,2);
+ private vertex='varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+ private blur=new T.ShaderMaterial({vertexShader:this.vertex,depthTest:false,depthWrite:false,toneMapped:false,uniforms:{source:{value:this.full.texture},amount:{value:0}},fragmentShader:`varying vec2 vUv;uniform sampler2D source;uniform float amount;
+ void main(){vec2 d=(vUv-vec2(.5,.52))*amount*.035;
+ gl_FragColor=texture2D(source,vUv)*.4+(texture2D(source,vUv+d)+texture2D(source,vUv-d))*.2+(texture2D(source,vUv+d*2.)+texture2D(source,vUv-d*2.))*.1;}`});
+ private composite=new T.ShaderMaterial({vertexShader:this.vertex,depthTest:false,depthWrite:false,uniforms:{source:{value:this.full.texture},soft:{value:this.half.texture},amount:{value:0}},fragmentShader:`varying vec2 vUv;uniform sampler2D source;uniform sampler2D soft;uniform float amount;
+ void main(){vec2 p=(vUv-vec2(.5,.48))*vec2(2.,1.5);float mask=smoothstep(.55,1.,length(p))*amount;
+ gl_FragColor=mix(texture2D(source,vUv),texture2D(soft,vUv),mask);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`});
+ private quad=new T.Mesh(this.geometry,this.blur);
+ constructor(){this.quad.frustumCulled=false;this.scene.add(this.quad);}
+ render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Camera,speed:number,dt:number,enabled:boolean){
+ const target=enabled?T.MathUtils.smoothstep(speed,25,300/3.6):0;
+ this.strength=enabled?T.MathUtils.lerp(this.strength,target,1-Math.exp(-4*Math.min(.1,Math.max(0,dt)))):0;
+ if(this.strength<.005){renderer.render(scene,camera);return;}
+ renderer.getDrawingBufferSize(this.size);const w=Math.max(1,this.size.x),h=Math.max(1,this.size.y);
+ if(w!==this.width||h!==this.height){this.width=w;this.height=h;this.full.setSize(w,h);this.half.setSize(Math.max(1,Math.floor(w/2)),Math.max(1,Math.floor(h/2)));}
+ this.blur.uniforms.amount.value=this.strength;this.composite.uniforms.amount.value=this.strength;
+ try{renderer.setRenderTarget(this.full);renderer.render(scene,camera);this.quad.material=this.blur;renderer.setRenderTarget(this.half);renderer.render(this.scene,this.camera);this.quad.material=this.composite;renderer.setRenderTarget(null);renderer.render(this.scene,this.camera);}finally{renderer.setRenderTarget(null);}
+ }
+ dispose(){this.full.dispose();this.half.dispose();this.geometry.dispose();this.blur.dispose();this.composite.dispose();}
+}
