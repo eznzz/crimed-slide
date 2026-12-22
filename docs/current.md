@@ -18,3 +18,6 @@ Use map=expressway and same car, route, browser, resolution. Append &cinematic=1
 
 ## Next
 V14.5: wheel node metadata and four-corner axis calibration; profile-conforming player/NPC shadows; asphalt microstructure, normal/roughness and wetness; localized road reflections; remaining shader variants. V15: continuous road cross-section geometry (see wangan-v15-road-geometry.md). Preserve asset licensing gate and historical audio acceptance requirements.
+
+## V14.5.1 wheel fix — verification pending
+Imported Object3D wheel pivots and suffixed spin names accepted; spin metadata persisted in GLB. Candidate clusters constrained by physical corner, four distinct corners required before attaching, largest candidate vertical bounds used as provisional hub Y/Z. No measured per-model hub fit or caliper separation yet. Rebuild NPC assets and verify four animated wheels per model, no wobble or body motion; invalid calibration must remain static rather than rotate incorrect geometry.
