@@ -39,9 +39,9 @@ export class VehiclePhysics {
   const speed=Math.hypot(u,v),wheelbase=Math.max(1,Math.max(...this.mounts.map(m=>m.z))-Math.min(...this.mounts.map(m=>m.z)));
   const blend=this.wangan?clamp((speed-20)/15,0,1):0;
   const target=steeringTarget(input.steer,speed)*this.setup.steering;
-  const limit=Math.atan(4.5*wheelbase/Math.max(1,speed*speed));
+  const limit=Math.max(.045,Math.atan(9*wheelbase/Math.max(1,speed*speed)));
   const desired=target+(clamp(target,-limit,limit)-target)*blend;
-  const rate=2.8-2.2*blend;
+  const rate=2.8-1.4*blend;
   this.steer+=clamp(desired-this.steer,-rate*dt*this.setup.steerRate,rate*dt*this.setup.steerRate);
   this.suspension.step(dt,this.ax,this.lateral);
   const frontDriven=this.mounts.some(w=>w.steer&&w.driven),rearDriven=this.mounts.some(w=>!w.steer&&w.driven);const torque=this.drivetrain.step(dt,input.throttle,frontDriven&&!rearDriven?this.wheels.FL.omega:this.wheels.RL.omega,frontDriven&&!rearDriven?this.wheels.FR.omega:this.wheels.RR.omega,frontDriven&&!rearDriven?0:input.handbrake);
@@ -69,7 +69,7 @@ export class VehiclePhysics {
   this.ax=forwardForce/this.mass;this.lateral=rightForce/this.mass;
   q.vx+=(-n*this.ax+c*this.lateral)*dt;q.vz+=(-c*this.ax-n*this.lateral)*dt;
   if(heightAt){const gx=(heightAt(q.x+.5,q.z)-heightAt(q.x-.5,q.z)),gz=(heightAt(q.x,q.z+.5)-heightAt(q.x,q.z-.5));q.vx-=9.81*gx*dt;q.vz-=9.81*gz*dt;}
-  q.yawRate+=(moment/(1900*(1+.35*blend))-q.yawRate*(.15+.65*blend))*dt;
+  q.yawRate+=(moment/(1900*(1+.15*blend))-q.yawRate*(.15+.20*blend))*dt;
   q.yaw+=q.yawRate*dt;q.x+=q.vx*dt;q.z+=q.vz*dt;
  }
 }
