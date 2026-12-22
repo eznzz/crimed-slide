@@ -1,0 +1,1 @@
+HQ source-derived prototype. Native resolution, no upscaling. Normal and roughness estimated from luminance, not measured PBR. Edge blend requires visual tiling review. Marking alpha extracted by luminance; atlas symbols not validated against Japanese standards. No runtime integration yet.
