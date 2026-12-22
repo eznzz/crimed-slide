@@ -1,0 +1,4 @@
+import {describe,it,expect} from 'vitest';
+import {crossSection,transitionSection,MAIN_LANES} from './RoadCrossSection';
+import {mainSegment,validateConnection} from './RoadGraph';
+describe('V15 road foundation',()=>{it('aligns lanes and markings',()=>{const s=crossSection(3);expect(s.halfWidth).toBeCloseTo(5.8);expect(s.centers).toEqual([...MAIN_LANES]);expect(s.dividers).toEqual([-1.625,1.625]);});it('anchors the retained road edge during taper',()=>{expect(transitionSection(3,2,0,1).right).toBeCloseTo(5.8);expect(transitionSection(3,2,1,1).right).toBeCloseTo(2.55);expect(transitionSection(3,2,1,1).left).toBeCloseTo(-5.8);});it('validates lane links',()=>{const a=mainSegment(0,160),b=mainSegment(1,160);expect(validateConnection(a,b,{from:a.id,to:b.id,lanes:[{from:2,to:2}]})).toBe(true);expect(validateConnection(a,b,{from:a.id,to:b.id,lanes:[{from:3,to:2}]})).toBe(false);});});
