@@ -7,14 +7,14 @@ export const CAMERA_PRESETS=[
  {height:.65,distance:-1.35,lookY:.55,lookZ:-20,fov:75}
 ] as const;
 export class RaceCamera{
- private desired=new T.Vector3();private target=new T.Vector3();private look=new T.Vector3();private velocity=new T.Vector3();private q=new T.Quaternion();private initialized=false;private offset=0;private speed=0;private acceleration=0;private kick=0;private ground?:(x:number,z:number)=>number;private length=4.6;private wangan=false;private phase=0;
+ private desired=new T.Vector3();private target=new T.Vector3();private look=new T.Vector3();private velocity=new T.Vector3();private q=new T.Quaternion();private initialized=false;private offset=0;private speed=0;private acceleration=0;private kick=0;private ground?:(x:number,z:number)=>number;private length=4.6;private wangan=false;
  setWangan(enabled:boolean){this.wangan=enabled;}
  setGround(fn?:(x:number,z:number)=>number){this.ground=fn;}
  setLength(length:number){this.length=length;}
  impact(speed:number){this.kick=Math.min(.35,this.kick+speed*.018);}
  private anchor=new T.Vector3();private ray=new T.Raycaster();private direction=new T.Vector3();private obstacles:T.Object3D[]=[];
  setObstacles(objects:T.Object3D[]){this.obstacles=objects;}
- reset(){this.initialized=false;this.offset=0;this.speed=0;this.acceleration=0;this.kick=0;this.phase=0;}
+ reset(){this.initialized=false;this.offset=0;this.speed=0;this.acceleration=0;this.kick=0;}
  update(camera:T.PerspectiveCamera,root:T.Object3D,mode:number,dt:number,vx:number,vz:number){
  const p=CAMERA_PRESETS[mode]??CAMERA_PRESETS[1],speed=Math.hypot(vx,vz);
  root.updateWorldMatrix(true,false);root.getWorldQuaternion(this.q);
@@ -24,12 +24,12 @@ export class RaceCamera{
  const lateral=chase&&speed>2?T.MathUtils.clamp(this.velocity.x/Math.max(speed,1)*(dynamic?2.8:1.15),-2.1,2.1):0;
  const a=this.initialized?1-Math.exp(-5*Math.max(0,dt)):1;
  this.offset=T.MathUtils.lerp(this.offset,lateral,a);
- const distance=chase&&this.wangan?T.MathUtils.clamp(p.distance*this.length/4.6+this.acceleration*.015,3.2,5.4):chase?p.distance*this.length/4.6+Math.min(.65,speed*.016)+this.acceleration*.025:p.distance*this.length/4.6;
- const fast=this.wangan?T.MathUtils.smoothstep(speed,15,85):0;this.phase+=safeDt*24;const shake=fast*.025;
- this.desired.set(this.offset*(this.wangan?.45:1)+Math.sin(this.phase)*shake,p.height+this.kick+Math.cos(this.phase*1.7)*shake,distance);root.localToWorld(this.desired);
+ const distance=chase&&this.wangan?T.MathUtils.clamp(p.distance*.76*this.length/4.6,2.9,4.3):chase?p.distance*this.length/4.6+Math.min(.65,speed*.016)+this.acceleration*.025:p.distance*this.length/4.6;
+ const fast=this.wangan?T.MathUtils.smoothstep(speed,15,85):0;
+ this.desired.set(this.offset*(this.wangan?.18:1),this.wangan&&chase?p.height*.88:p.height+(this.wangan?0:this.kick),distance);root.localToWorld(this.desired);
  this.look.set(chase?-this.offset*.45:0,p.lookY,p.lookZ);root.localToWorld(this.look);
  // Follow fixed local poses exactly; only dynamic mode uses positional damping.
- const follow=chase?(this.initialized?1-Math.exp(-(this.wangan?22:9)*safeDt):1):1;
+ const follow=this.wangan?1:chase?(this.initialized?1-Math.exp(-(this.wangan?22:9)*safeDt):1):1;
  camera.position.lerp(this.desired,follow);this.target.lerp(this.look,follow);
  if(chase&&this.obstacles.length){
  root.getWorldPosition(this.anchor);this.anchor.y+=.45;
@@ -37,9 +37,9 @@ export class RaceCamera{
  if(distance>.3){this.ray.set(this.anchor,this.direction.normalize());this.ray.near=.15;this.ray.far=distance;
  const hit=this.ray.intersectObjects(this.obstacles,false)[0];if(hit)camera.position.copy(this.anchor).addScaledVector(this.direction,Math.max(.15,hit.distance-.25));}
  }
- if(chase&&this.wangan){root.getWorldPosition(this.anchor);this.direction.subVectors(camera.position,this.anchor);if(this.direction.length()>6)camera.position.copy(this.anchor).add(this.direction.setLength(6));}
+ if(chase&&this.wangan){root.getWorldPosition(this.anchor);this.direction.subVectors(camera.position,this.anchor);if(this.direction.length()>4.8)camera.position.copy(this.anchor).add(this.direction.setLength(4.8));}
  camera.position.y=Math.max((this.ground?.(camera.position.x,camera.position.z)??0)+.22,camera.position.y);camera.up.set(0,1,0);camera.lookAt(this.target);
- const fov=this.wangan&&chase?65+17*fast:p.fov+(chase?Math.min(7,speed*.16):Math.min(5,speed*.12));
+ const fov=this.wangan&&chase?60+4*fast:p.fov+(chase?Math.min(7,speed*.16):Math.min(5,speed*.12));
  const next=Math.abs(camera.fov-fov)<=.001?fov:T.MathUtils.lerp(camera.fov,fov,this.initialized?a:1);
  if(camera.fov!==next){camera.fov=next;camera.updateProjectionMatrix();}
  this.initialized=true;
