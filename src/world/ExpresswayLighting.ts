@@ -9,13 +9,13 @@ const profiles=[
 function zone(s:number){const k=((Math.floor(s/CHUNK)%12)+12)%12;return k<3?0:k<5?1:k<8?2:3;}
 export class ExpresswayLighting{
  private color=new T.Color();private ambient=new T.Color();
- update(s:number,lights:T.PointLight[],hemisphere:T.HemisphereLight){
+ update(s:number,lights:T.PointLight[],hemisphere:T.HemisphereLight,cinematic=false){
  const boundary=Math.round(s/CHUNK)*CHUNK,a=profiles[zone(boundary-1)],b=profiles[zone(boundary+1)],t=T.MathUtils.smoothstep(s,boundary-24,boundary+24);
  const mix=(x:number,y:number)=>T.MathUtils.lerp(x,y,t);
  this.color.copy(a.lightColor).lerp(b.lightColor,t);this.ambient.copy(a.ambientColor).lerp(b.ambientColor,t);
  hemisphere.color.copy(this.ambient);hemisphere.intensity=mix(a.fill,b.fill);
  const spacing=mix(a.spacing,b.spacing),offset=mix(a.offset,b.offset),height=mix(a.height,b.height);
  // Keep two lights only; move their pools with the car rather than adding lights to streamed chunks.
- lights.forEach((l,i)=>{const at=s+(i===0?-spacing*.35:spacing*.55),p=point(at,(i===0?-1:1)*offset);l.position.set(p.x,p.y+height,p.z);l.color.copy(this.color);l.intensity=mix(a.intensity,b.intensity);l.distance=28;});
+ lights.forEach((l,i)=>{const at=s+(i===0?-spacing*.35:spacing*.55),p=point(at,(i===0?-1:1)*offset);l.position.set(p.x,p.y+height,p.z);l.color.copy(this.color);const pulse=.65+.35*Math.cos(2*Math.PI*(s/spacing+i*.5));l.intensity=mix(a.intensity,b.intensity)*(cinematic?(.65+.85*pulse):1);l.distance=28;});
  }
 }
