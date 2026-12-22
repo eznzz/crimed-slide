@@ -5,7 +5,7 @@ import {paintTrafficBody,trafficPaintSource} from './TrafficPaint';
 
 import {alignParkedVehicle} from '../vehicle/AlignParkedVehicle';
 import {setEconomyMaterials} from '../vehicle/OptimizeBody';
-import {trafficFleet,chooseTraffic,type TrafficEntry} from './TrafficFleet';
+import {trafficFleet,chooseTraffic,chooseTrafficColor,type TrafficEntry} from './TrafficFleet';
 import {resolveTrafficContact,type ContactState} from './TrafficContact';
 import {point,project,HALF_WIDTH} from './ExpresswayProfile';
 import {LANES,driveTraffic,type TrafficDriver,type TrafficObstacle} from './TrafficAI';
@@ -24,10 +24,23 @@ export class ExpresswayTraffic{
  visitShadowModels(visit:(model:T.Group)=>void){for(const c of this.slots)if(c.model)visit(c.model);}
  visitShadows(visit:(x:number,z:number,yaw:number,width:number,length:number)=>void){for(const c of this.slots)if(c.model&&c.entry)visit(c.model.position.x,c.model.position.z,c.model.rotation.y,c.entry.id==='vellfire'?1.85:1.78,c.entry.length);}
  stats(){let pooled=0,active=0;const lod=[0];for(const list of this.pool.values())pooled+=list.length;for(const slot of this.slots)if(slot.model){active++;if(slot.lod!==undefined)lod[slot.lod]++;}return {active,pooled,lod,poolHits:this.poolHits,poolMisses:this.poolMisses,droppedModels:this.droppedModels,disposedMaterials:this.disposedMaterials,meanCandidates:this.queries?this.candidates/this.queries:0,variants:this.variants.size,templates:this.templates.size};}
- private optics=new WeakMap<T.Group,T.Group>();private opticGeo=new T.SphereGeometry(1,8,6);private headMat=new T.MeshBasicMaterial({color:0xffefd8});private tailMat=new T.MeshBasicMaterial({color:0x9c0808});private stopMat=new T.MeshBasicMaterial({color:0xff2525});private turnMat=new T.MeshBasicMaterial({color:0xffa020});private blink=0;private aim=new T.Vector3();
+ private optics=new WeakMap<T.Group,{rear:T.MeshStandardMaterial[];front:T.MeshStandardMaterial[]}>();private aim=new T.Vector3();
+ private bindOptics(model:T.Group){
+ const rear:T.MeshStandardMaterial[]=[],front:T.MeshStandardMaterial[]=[];
+ const copies=new Map<T.Material,T.MeshStandardMaterial>();
+ model.traverse(o=>{if(!(o instanceof T.Mesh))return;
+ const bind=(m:T.Material)=>{if(!(m instanceof T.MeshStandardMaterial))return m;
+ const name=(o.name+' '+m.name).toLowerCase();
+ const isRear=/tail.?light|rear.?lamp|rear.?light|brake.?light|stop.?lamp|stop.?light|tailght/.test(name);
+ const isFront=/head.?light|head.?lamp|front.?light|front.?lamp/.test(name);
+ if((!isRear&&!isFront)||/housing|frame|chrome|reflector|indicator|turn.?signal|reverse/.test(name))return m;
+ let copy=copies.get(m);if(!copy){copy=m.clone();copy.emissive.set(isRear?0xff1008:0xffefd8);copy.emissiveMap=copy.map;copy.emissiveIntensity=isRear?1.6:2.4;copies.set(m,copy);(isRear?rear:front).push(copy);}return copy;};
+ o.material=Array.isArray(o.material)?o.material.map(bind):bind(o.material);
+ });const result={rear,front};this.optics.set(model,result);return result;
+ }
  constructor(count=12,private npcLights=false){this.beam.visible=npcLights;this.beam.intensity=0;this.root.add(this.beam,this.beam.target);for(let i=0;i<count;i++)this.slots.push({s:0,lane:i%3,speed:20,desired:20,o:LANES[i%3],target:i%3,cooldown:0,mode:'CRUISE',color:0});}
  private release(c:Slot){if(!c.model)return;const key=c.entry!.id+':'+c.color+':'+c.lod;let list=this.pool.get(key);c.model.removeFromParent();if((list?.length??0)<2&&this.pooledCount<12){if(!list){list=[];this.pool.set(key,list);}list.push(c.model);this.pooledCount++;}else this.droppedModels++;c.model=undefined;}
- private spawn(c:Slot){this.release(c);c.entry=chooseTraffic(Math.random());c.color=c.entry?Math.floor(Math.random()*c.entry.colors.length):0;c.speed=19+Math.random()*8;c.desired=c.speed;c.target=c.lane;c.o=LANES[c.lane];c.cooldown=0;c.planIn=Math.random()*.1;c.lod=undefined;c.mode='CRUISE';c.wheelDistance=0;c.lateralVelocity=0;c.acceleration=0;c.contactTime=0;c.impactYaw=0;c.impactRate=0;}
+ private spawn(c:Slot){this.release(c);c.entry=chooseTraffic(Math.random());c.color=c.entry?chooseTrafficColor(Math.random()):0;c.speed=19+Math.random()*8;c.desired=c.speed;c.target=c.lane;c.o=LANES[c.lane];c.cooldown=0;c.planIn=Math.random()*.1;c.lod=undefined;c.mode='CRUISE';c.wheelDistance=0;c.lateralVelocity=0;c.acceleration=0;c.contactTime=0;c.impactYaw=0;c.impactRate=0;}
  private attach(c:Slot){if(!c.entry)return;const id=c.entry.id,level=0;if(!this.templates.has(id+':0'))return;if(c.model&&c.lod===level)return;if(this.attachBudget<=0)return;if(c.model)this.release(c);let active=0;for(const slot of this.slots)if(slot.model)active++;if(active>=8)return;const base=this.templates.get(c.entry.id+':'+level)!;c.lod=level;const key=c.entry.id+':'+c.color+':'+level;const cached=this.pool.get(key);if(cached?.length){c.model=cached.pop()!;this.pooledCount--;this.poolHits++;if(!cached.length)this.pool.delete(key);this.attachBudget--;this.root.add(c.model);return;}this.poolMisses++;let variant=this.variants.get(key);if(!variant){variant=cloneSkeleton(base) as T.Group;paintTrafficBody(variant,c.entry.paint,c.entry.colors[c.color]);this.variants.set(key,variant);}else{this.variants.delete(key);this.variants.set(key,variant);}while(this.variants.size>24){let evicted=false;for(const [old,v] of this.variants){if(old===key||this.pool.has(old)||this.slots.some(slot=>slot.model&&slot.entry?.id+':'+slot.color+':'+slot.lod===old))continue;this.variants.delete(old);this.retireVariant(v);evicted=true;break;}if(!evicted)break;}c.model=cloneSkeleton(variant) as T.Group;this.attachBudget--;this.root.add(c.model);}
  async warmTemplates(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Camera,progress:(done:number,total:number)=>void,warmPipeline?:()=>Promise<void>){let done=0;for(const [key,model] of this.templates){const copy=cloneSkeleton(model);const entry=trafficFleet.find(e=>key===e.id+':0');if(entry&&entry.colors.length)paintTrafficBody(copy,entry.paint,entry.colors[0]);scene.add(copy);try{await renderer.compileAsync(copy,camera,scene);copy.traverse(o=>{if(o instanceof T.Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])for(const value of Object.values(m))if(value instanceof T.Texture)renderer.initTexture(value);});if(warmPipeline)await warmPipeline();}finally{scene.remove(copy);copy.traverse(o=>{if(o instanceof T.Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(trafficPaintSource.has(m))m.dispose();});}progress(++done,this.templates.size);await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));}}
  loadCivilianModels(load:(file:string)=>Promise<T.Group>){return this.loading??=this.loadTemplates(load);}
@@ -39,11 +52,11 @@ export class ExpresswayTraffic{
  private collideFleet(){for(let i=0;i<this.slots.length;i++){const a=this.slots[i];if(!a.model||!a.entry)continue;const da=this.bounds.get(a.entry.id)??fallbackBounds;for(let j=i+1;j<this.slots.length;j++){const b=this.slots[j];if(!b.model||!b.entry||Math.abs(a.s-b.s)>12||Math.abs(a.o-b.o)>4)continue;const db=this.bounds.get(b.entry.id)??fallbackBounds,qa=this.contactState(a),qb=this.contactState(b),x=qa.x,z=qa.z;const hit=resolveTrafficContact(qa,da.length,da.width,qb,db.length,db.width,b.speed,qb,this.mass(a),this.mass(b));if(hit>0||qa.x!==x||qa.z!==z){this.applyContact(a,qa,da.width,hit);this.applyContact(b,qb,db.width,hit);}}}}
 
  private updateLights(s:number,dt:number){
- this.blink=(this.blink+dt)%1;let nearest:Slot|undefined;let distance=60;
- for(const c of this.slots){if(!c.model||!c.entry)continue;const model=c.model;let g=this.optics.get(model);if(!g){g=new T.Group();const d=this.bounds.get(c.entry.id)??fallbackBounds;for(const side of [-1,1]){for(const kind of ['head','tail','turn']){const mesh=new T.Mesh(this.opticGeo,kind==='head'?this.headMat:kind==='tail'?this.tailMat:this.turnMat);mesh.name=kind+(side<0?'L':'R');mesh.scale.set(.11,.055,.035);mesh.position.set(side*d.width*(kind==='turn'?.46:.36),.65,kind==='head'?-d.length*.48:d.length*.48);g.add(mesh);}}model.add(g);this.optics.set(model,g);}
- for(const o of g.children){if(!(o instanceof T.Mesh))continue;if(o.name.startsWith('tail'))o.material=(c.acceleration??0)<-1?this.stopMat:this.tailMat;if(o.name.startsWith('turn'))o.visible=this.blink<.5&&c.target!==c.lane&&o.name.endsWith(c.target>c.lane?'R':'L');}
+ let nearest:Slot|undefined;let distance=60;
+ for(const c of this.slots){if(!c.model||!c.entry)continue;const optics=this.optics.get(c.model)??this.bindOptics(c.model);
+ for(const m of optics.rear)m.emissiveIntensity=(c.acceleration??0)<-1?3.5:1.6;
  const delta=Math.abs(c.s-s);if(delta<distance){nearest=c;distance=delta;}}
- this.beam.intensity=nearest?220:0;if(nearest?.model){nearest.model.updateMatrixWorld(true);this.beam.position.copy(nearest.model.localToWorld(this.aim.set(0,.65,-2)));this.beam.target.position.copy(nearest.model.localToWorld(this.aim.set(0,.05,-20)));}
+ this.beam.intensity=this.npcLights&&nearest?220:0;if(nearest?.model){nearest.model.updateMatrixWorld(true);this.beam.position.copy(nearest.model.localToWorld(this.aim.set(0,.65,-2)));this.beam.target.position.copy(nearest.model.localToWorld(this.aim.set(0,.05,-20)));}
  }
  update(s:number,dt:number,player?:TrafficObstacle,staticObstacles:readonly TrafficObstacle[]=noObstacles){
   if(!Number.isFinite(s))return;this.attachBudget=1;
@@ -67,6 +80,6 @@ export class ExpresswayTraffic{
    if(c.model){c.impactRate=((c.impactRate??0)-(c.impactYaw??0)*5*dt)*Math.exp(-3*dt);c.impactYaw=Math.max(-.65,Math.min(.65,(c.impactYaw??0)+c.impactRate*dt));if((c.lod??3)<2)animateTrafficWheels(c.model,c.wheelDistance??0,Math.max(-.25,Math.min(.25,Math.atan2(c.o-previousO,Math.max(.01,c.s-previousS)))));}
   }
   this.collideFleet();for(const c of this.slots)if(c.model){const p=trafficPose(c.s,c.lane,c.o,c.o+(c.lateralVelocity??0)/Math.max(1,c.speed));c.model.position.set(p.x,p.y,p.z);c.model.rotation.y=p.yaw+(c.impactYaw??0);}
-  if(this.npcLights)this.updateLights(s,dt);this.collectRetired();
+  this.updateLights(s,dt);this.collectRetired();
  }
 }
