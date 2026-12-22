@@ -25,7 +25,7 @@ export class RaceCamera{
  const a=this.initialized?1-Math.exp(-5*Math.max(0,dt)):1;
  this.offset=T.MathUtils.lerp(this.offset,lateral,a);
  const distance=chase&&this.wangan?T.MathUtils.clamp(p.distance*.76*this.length/4.6,2.9,4.3):chase?p.distance*this.length/4.6+Math.min(.65,speed*.016)+this.acceleration*.025:p.distance*this.length/4.6;
- const fast=this.wangan?T.MathUtils.smoothstep(speed,15,85):0;
+ const fast=this.wangan?T.MathUtils.smoothstep(speed,25,300/3.6):0;
  this.desired.set(this.offset*(this.wangan?.18:1),this.wangan&&chase?p.height*.88:p.height+(this.wangan?0:this.kick),distance);root.localToWorld(this.desired);
  this.look.set(chase?-this.offset*.45:0,p.lookY,p.lookZ);root.localToWorld(this.look);
  // Follow fixed local poses exactly; only dynamic mode uses positional damping.
@@ -39,8 +39,8 @@ export class RaceCamera{
  }
  if(chase&&this.wangan){root.getWorldPosition(this.anchor);this.direction.subVectors(camera.position,this.anchor);if(this.direction.length()>4.8)camera.position.copy(this.anchor).add(this.direction.setLength(4.8));}
  camera.position.y=Math.max((this.ground?.(camera.position.x,camera.position.z)??0)+.22,camera.position.y);camera.up.set(0,1,0);camera.lookAt(this.target);
- const fov=this.wangan&&chase?60+4*fast:p.fov+(chase?Math.min(7,speed*.16):Math.min(5,speed*.12));
- const next=Math.abs(camera.fov-fov)<=.001?fov:T.MathUtils.lerp(camera.fov,fov,this.initialized?a:1);
+ const fov=this.wangan&&chase?60+12*fast:p.fov+(chase?Math.min(7,speed*.16):Math.min(5,speed*.12));
+ const next=Math.abs(camera.fov-fov)<=.001?fov:T.MathUtils.lerp(camera.fov,fov,this.initialized?(this.wangan&&chase?1-Math.exp(-2.5*safeDt):a):1);
  if(camera.fov!==next){camera.fov=next;camera.updateProjectionMatrix();}
  this.initialized=true;
  }
