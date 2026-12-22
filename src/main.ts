@@ -1,3 +1,4 @@
+import {TireEffects} from './rendering/TireEffects';
 import {benchmarkStats} from './rendering/BenchmarkStats';
 import {ExpresswayLighting} from './world/ExpresswayLighting';
 import {GpuProfiler} from './rendering/GpuProfiler';
@@ -104,7 +105,7 @@ async function boot(){
   else if(road){const pmrem=new T.PMREMGenerator(renderer);scene.environment=pmrem.fromEquirectangular(scene.background as T.Texture).texture;pmrem.dispose();scene.environmentIntensity=.55;}
   else {scene.environment=createNightReflection(renderer,scene).texture;scene.environmentIntensity=.55;}
   const spray=new WaterSpray();scene.add(spray.points);
-  let cgHeight:number=vehicleSpec.cgHeight;const rig=new VehicleRig();scene.add(rig.root);const lights=new VehicleLights(rig.body,selected.id,v14);const liveReflection=expressway&&params.get('liveReflection')==='1'&&renderer.extensions.has('EXT_color_buffer_float')?new LiveReflection():null;window.addEventListener('pagehide',e=>{if(!e.persisted)liveReflection?.dispose();});
+  let cgHeight:number=vehicleSpec.cgHeight;const rig=new VehicleRig();scene.add(rig.root);const tireFx=params.get('tireFx')!=='0'?new TireEffects():null;if(tireFx)scene.add(tireFx.root);window.addEventListener('pagehide',e=>{if(!e.persisted)tireFx?.dispose();});const lights=new VehicleLights(rig.body,selected.id,v14);const liveReflection=expressway&&params.get('liveReflection')==='1'&&renderer.extensions.has('EXT_color_buffer_float')?new LiveReflection():null;window.addEventListener('pagehide',e=>{if(!e.persisted)liveReflection?.dispose();});
   const geometryShadows=expressway&&params.get('geometryShadows')!=='0'?new GeometryShadows(params.get('contactShadowDebug')==='1'):null;if(geometryShadows){scene.add(geometryShadows.mesh);geometryShadows.mesh.visible=params.get('contactShadows')!=='0';}
   const shadows=new ContactShadows(100,params.get('contactShadowDebug')==='1');scene.add(shadows.mesh);shadows.mesh.visible=!geometryShadows&&params.get('contactShadows')!=='0';
   const requestedCars=Number(new URLSearchParams(location.search).get('cars')??'4');
@@ -140,7 +141,7 @@ async function boot(){
  if(liveReflection)await phase('PREPARING REFLECTIONS',96,async()=>{await liveReflection.warm(renderer,scene,rig.root);await renderer.compileAsync(scene,camera);});
  await phase('PREPARING POSTPROCESS',98,async()=>{if(speedBlur){await speedBlur.warm(renderer,scene,camera);speedBlur.render(renderer,scene,camera,0,0,true,0);}else renderer.render(scene,camera);});
  console.info('Wangan warmup ready',JSON.stringify({ms:performance.now()-begin,programs:renderer.info.programs?.length,parallel:renderer.extensions.has('KHR_parallel_shader_compile')}));
- }if(expressway&&params.get('perfTrace')==='1')console.info('Wangan graphics configuration',JSON.stringify({cinematic,v14,pbrAsphalt:params.get('pbrAsphalt')!=='0',roadDetail:params.get('roadDetail')!=='0',continuousLighting:params.get('continuousLighting')!=='0',geometryShadows:!!geometryShadows,contactShadows:params.get('contactShadows')!=='0',liveReflection:!!liveReflection,reflectionCaptureMode:liveReflection?.captureMode??'disabled',postprocess:!!speedBlur,cityReady,cameraCollision:params.get('cameraCollision')!=='0',freeCamera:params.get('freeCamera')!=='0'}));loaded=true;loading(99,'PREPARING FIRST FRAME');if(params.get('perfTrace')==='1')console.info('Wangan vehicle ready',JSON.stringify({ms:performance.now(),programs:renderer.info.programs?.length,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries}));if(!originalModel&&import.meta.env.PROD)lod.prepare(async level=>{
+ }if(expressway&&params.get('perfTrace')==='1')console.info('Wangan graphics configuration',JSON.stringify({cinematic,v14,pbrAsphalt:params.get('pbrAsphalt')!=='0',roadDetail:params.get('roadDetail')!=='0',continuousLighting:params.get('continuousLighting')!=='0',geometryShadows:!!geometryShadows,contactShadows:params.get('contactShadows')!=='0',liveReflection:!!liveReflection,reflectionCaptureMode:liveReflection?.captureMode??'disabled',postprocess:!!speedBlur,cityReady,cameraCollision:params.get('cameraCollision')!=='0',freeCamera:params.get('freeCamera')!=='0'}));tireFx?.measure(rig);loaded=true;loading(99,'PREPARING FIRST FRAME');if(params.get('perfTrace')==='1')console.info('Wangan vehicle ready',JSON.stringify({ms:performance.now(),programs:renderer.info.programs?.length,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries}));if(!originalModel&&import.meta.env.PROD)lod.prepare(async level=>{
  const url=modelUrl.replace('-optimized.glb','-optimized-lod'+level+'.glb');
  const {scene:body}=await loadVehicle(url);
  await textures.share(body);alignVehicleBody(body);optimizeBody(body);setEconomyMaterials(body,economy);return body;
@@ -173,6 +174,7 @@ async function boot(){
     exhaust.update(dt,loaded?input.read().throttle:0);rig.body.rotation.x=physics.suspension.pitch;rig.body.rotation.z=physics.suspension.roll;
     if(loaded&&uiTime>=.1){hud.update(physics,mode,audio.muted);hud.performance(fps,renderer.info.render.calls,renderer.info.render.triangles,quality,economy,low,p95,renderer.info.memory.textures,renderer.info.memory.geometries);uiTime=0;}
     if(loaded)for(const id of ['FL','FR','RL','RR'] as const)rig.setWheelPose(id,test&&id.startsWith('F')?Math.sin(time)*0.3:physics.steeringFor(id),test?time*2:physics.wheels[id].angle);
+    tireFx?.update(dt,physics,rig,road?height:()=>0,loaded&&!test);
     spray.points.visible=false;
     chase.update(camera,rig.root,mode,dt,physics.state.vx,physics.state.vz);if(speedFx){const speed=Math.hypot(physics.state.vx,physics.state.vz);const target=loaded?T.MathUtils.smoothstep(speed,35,90)*.65:0;speedFxOpacity+=(target-speedFxOpacity)*(1-Math.exp(-4*Math.min(dt,.1)));if(Math.abs(target-speedFxOpacity)<.001)speedFxOpacity=target;const opacity=speedFxOpacity.toFixed(3);if(speedFx.style.opacity!==opacity)speedFx.style.opacity=opacity;}
     if(loaded&&!originalModel)lod.update(economy,0,camera.position.distanceTo(rig.root.position));
