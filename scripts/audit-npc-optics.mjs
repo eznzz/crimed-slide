@@ -29,7 +29,11 @@ for(const name of names){
   for(const child of node.listChildren())await visit(child);
  };
  for(const node of scene?.listChildren()??[])await visit(node);
- report.push({name,sections,emissiveVertexSamples:samples});console.log(JSON.stringify({name,sections:sections.length,emissiveVertexSamples:samples.length}));
+ const bounds=new T.Box3();for(const section of sections){bounds.expandByPoint(new T.Vector3().fromArray(section.min));bounds.expandByPoint(new T.Vector3().fromArray(section.max));}
+ const lengths=[4.56,4.42,4.4,4.8,4.93],ordinal=names.indexOf(name),size=bounds.getSize(new T.Vector3()),rotate=size.x>size.z;const pivot=new T.Matrix4().makeRotationY(rotate?Math.PI/2:0);const alignedBounds=bounds.clone().applyMatrix4(pivot);const scale=lengths[ordinal]/alignedBounds.getSize(new T.Vector3()).z;pivot.multiply(new T.Matrix4().makeScale(scale,scale,scale));alignedBounds.copy(bounds).applyMatrix4(pivot);const center=alignedBounds.getCenter(new T.Vector3());pivot.premultiply(new T.Matrix4().makeTranslation(-center.x,-alignedBounds.min.y,-center.z));if(ordinal>=3)pivot.premultiply(new T.Matrix4().makeRotationY(Math.PI));
+ const groups={frontLeft:[],frontRight:[],rearLeft:[],rearRight:[]};for(const sample of samples){const p=new T.Vector3().fromArray(sample.position).applyMatrix4(pivot);if(Math.abs(p.z)<lengths[ordinal]*.30||p.y<.15||p.y>1.5||Math.abs(p.x)<.12)continue;const key=(p.z<0?'front':'rear')+(p.x<0?'Left':'Right');groups[key].push(p);}
+ const candidates=Object.fromEntries(Object.entries(groups).map(([key,points])=>{if(!points.length)return [key,null];const b=new T.Box3().setFromPoints(points);return [key,{count:points.length,center:b.getCenter(new T.Vector3()).toArray(),min:b.min.toArray(),max:b.max.toArray()}];}));
+ report.push({name,sections,emissiveVertexSamples:samples,alignmentMatrix:pivot.toArray(),unverifiedLampCandidates:candidates});console.log(JSON.stringify({name,unverifiedLampCandidates:candidates}));console.log(JSON.stringify({name,sections:sections.length,emissiveVertexSamples:samples.length}));
 }
 await writeFile('public/models/npc-original-optics-report.json',JSON.stringify(report,null,2));
 console.log('Original NPC geometry audit written; centers are primitive bounds, not verified lamp anchors.');
