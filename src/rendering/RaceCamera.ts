@@ -7,6 +7,7 @@ export const CAMERA_PRESETS=[
  {height:.65,distance:-1.35,lookY:.55,lookZ:-20,fov:75}
 ] as const;
 export class RaceCamera{
+ private free=false;private lag=new T.Vector3();private previous=new T.Vector3();private delta=new T.Vector3();private lagVelocity=new T.Vector3();setFree(enabled:boolean){this.free=enabled;}
  private pullbackEnabled=false;private pullback=0;private speedLens=0;private shakeTime=0;private roadTravel=0;
  setPullback(enabled:boolean){this.pullbackEnabled=enabled;}
  private desired=new T.Vector3();private target=new T.Vector3();private look=new T.Vector3();private velocity=new T.Vector3();private q=new T.Quaternion();private initialized=false;private offset=0;private speed=0;private acceleration=0;private kick=0;private ground?:(x:number,z:number)=>number;private length=4.6;private wangan=false;
@@ -16,7 +17,7 @@ export class RaceCamera{
  impact(speed:number){this.kick=Math.min(.35,this.kick+speed*.018);}
  private anchor=new T.Vector3();private ray=new T.Raycaster();private direction=new T.Vector3();private obstacles:T.Object3D[]=[];
  setObstacles(objects:T.Object3D[]){this.obstacles=objects;}
- reset(){this.pullback=0;this.speedLens=0;this.shakeTime=0;this.roadTravel=0;this.initialized=false;this.offset=0;this.speed=0;this.acceleration=0;this.kick=0;}
+ reset(){this.lag.set(0,0,0);this.lagVelocity.set(0,0,0);this.pullback=0;this.speedLens=0;this.shakeTime=0;this.roadTravel=0;this.initialized=false;this.offset=0;this.speed=0;this.acceleration=0;this.kick=0;}
  update(camera:T.PerspectiveCamera,root:T.Object3D,mode:number,dt:number,vx:number,vz:number){
  const p=CAMERA_PRESETS[mode]??CAMERA_PRESETS[1],speed=Math.hypot(vx,vz);
  root.updateWorldMatrix(true,false);root.getWorldQuaternion(this.q);
@@ -35,7 +36,7 @@ export class RaceCamera{
  this.look.set(chase?-this.offset*.45:0,p.lookY,p.lookZ-(this.wangan&&chase?.45*this.speedLens:0));root.localToWorld(this.look);
  // Follow fixed local poses exactly; only dynamic mode uses positional damping.
  const follow=this.wangan?1:chase?(this.initialized?1-Math.exp(-(this.wangan?22:9)*safeDt):1):1;
- camera.position.lerp(this.desired,follow);this.target.lerp(this.look,follow);
+ if(this.free&&this.wangan&&chase){if(!this.initialized||this.previous.distanceTo(this.desired)>15){this.lag.set(0,0,0);this.lagVelocity.set(0,0,0);this.target.copy(this.look);}else{this.delta.subVectors(this.desired,this.previous).addScaledVector(new T.Vector3(vx,0,vz),-safeDt);this.lag.sub(this.delta);const decay=Math.exp(-10*safeDt);this.delta.copy(this.lagVelocity).addScaledVector(this.lag,10);this.lag.addScaledVector(this.delta,safeDt).multiplyScalar(decay).clampLength(0,1.15);this.lagVelocity.addScaledVector(this.delta,-10*safeDt).multiplyScalar(decay);}this.previous.copy(this.desired);camera.position.copy(this.desired).add(this.lag);this.target.copy(this.look).addScaledVector(this.lag,.25);}else{camera.position.lerp(this.desired,follow);this.target.lerp(this.look,follow);}
  if(chase&&this.obstacles.length){
  root.getWorldPosition(this.anchor);this.anchor.y+=.45;
  this.direction.subVectors(camera.position,this.anchor);const distance=this.direction.length();
