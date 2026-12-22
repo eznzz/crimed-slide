@@ -134,7 +134,7 @@ async function boot(){
  rig.root.position.y=cgHeight+height(0,0);chase.update(camera,rig.root,mode,0,0,0);
  if(traffic&&params.get('trafficModels')!=='0'){trafficStarted=true;await phase('LOADING NPC MODELS',86,async()=>{await traffic.loadCivilianModels(loadNpc);});await phase('COMPILING NPC MATERIALS',88,async()=>{await traffic.warmTemplates(renderer,scene,camera,(done,total)=>loading(88+4*done/total,'NPC MATERIALS '+done+'/'+total));});}
  await phase('UPLOADING SCENE TEXTURES',92,async()=>{const maps=new Set<T.Texture>();scene.traverse(o=>{if(o instanceof T.Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])for(const v of Object.values(m))if(v instanceof T.Texture)maps.add(v);});let i=0;for(const map of maps){renderer.initTexture(map);if(++i%4===0)await tick();}});
- await phase('COMPILING SCENE',94,async()=>{await renderer.compileAsync(scene,camera);});
+ await phase('COMPILING SCENE',94,async()=>{await renderer.compileAsync(scene,camera);if(route){try{for(const at of [560,960,1440]){for(let i=0;i<9;i++)route.update(at);if(cityReady)city?.update(at);await renderer.compileAsync(scene,camera);await tick();}}finally{for(let i=0;i<9;i++)route.update(0);if(cityReady)city?.update(0);}}});
  if(liveReflection)await phase('PREPARING REFLECTIONS',96,async()=>{await liveReflection.warm(renderer,scene,rig.root);await renderer.compileAsync(scene,camera);});
  await phase('PREPARING POSTPROCESS',98,async()=>{if(speedBlur)speedBlur.render(renderer,scene,camera,0,0,true,0);else renderer.render(scene,camera);});
  console.info('Wangan warmup ready',JSON.stringify({ms:performance.now()-begin,programs:renderer.info.programs?.length,parallel:renderer.extensions.has('KHR_parallel_shader_compile')}));
