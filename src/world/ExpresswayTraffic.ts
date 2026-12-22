@@ -27,15 +27,15 @@ export class ExpresswayTraffic{
  private optics=new WeakMap<T.Group,{rear:T.MeshStandardMaterial[];front:T.MeshStandardMaterial[]}>();private aim=new T.Vector3();
  private bindOptics(model:T.Group){
  const rear:T.MeshStandardMaterial[]=[],front:T.MeshStandardMaterial[]=[];
- const copies=new Map<T.Material,T.MeshStandardMaterial>();
+ const copies=new Map<T.Material,Map<string,T.MeshStandardMaterial>>();
  model.traverse(o=>{if(!(o instanceof T.Mesh))return;
  const bind=(m:T.Material)=>{if(!(m instanceof T.MeshStandardMaterial))return m;
  const name=(o.name+' '+m.name).toLowerCase();
  const isRear=/tail.?light|rear.?lamp|rear.?light|brake.?light|stop.?lamp|stop.?light|tailght/.test(name);
  const isFront=/head.?light|head.?lamp|front.?light|front.?lamp/.test(name);
  const atlas=!!m.emissiveMap&&m.emissive.getHex()!==0;
- if((!isRear&&!isFront&&!atlas)||/housing|frame|chrome|reflector|indicator|turn.?signal|reverse/.test(name))return m;
- let copy=copies.get(m);if(!copy){copy=m.clone();if(!atlas){copy.emissive.set(isRear?0xff1008:0xffefd8);copy.emissiveMap=copy.map;}copy.emissiveIntensity=atlas?3.2:isRear?1.6:2.4;copies.set(m,copy);(isRear&&!atlas?rear:front).push(copy);}return copy;};
+ if((!isRear&&!isFront&&!atlas)||/housing|frame|chrome|reflector|indicator|turn.?signal|reverse|spoiler|badge|logo|license|plate/.test(name))return m;
+ const role=isRear&&!isFront?'rear':isFront&&!isRear?'front':'atlas';let variants=copies.get(m);if(!variants){variants=new Map();copies.set(m,variants);}let copy=variants.get(role);if(!copy){copy=m.clone();if(!atlas){copy.emissive.set(isRear?0xff1008:0xffefd8);copy.emissiveMap=copy.map;}copy.emissiveIntensity=atlas?3.2:isRear?1.6:2.4;variants.set(role,copy);(role==='rear'?rear:front).push(copy);}return copy;};
  o.material=Array.isArray(o.material)?o.material.map(bind):bind(o.material);
  });const result={rear,front};this.optics.set(model,result);return result;
  }
