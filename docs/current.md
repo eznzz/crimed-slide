@@ -30,3 +30,6 @@ V14.5.1a user visual acceptance: all five NPC models now rotate correctly across
 
 ## V14.5.3a — anchored lamps and contact decals (VERIFY)
 User accepted V14.5.2 asphalt; reported persistent moving left light pool and missing player shadow. Default zone lighting now selects two fixed lamp positions matching road fixture spacing; distance fade, but nearest-pair switches can still pop. Contact decals double-sided, raised to 0.10 m, enlarged, render order 5; active NPC slots 40+ rebuilt each frame. Planar tangent approximation remains, not full profile-conforming mesh. No global shadow maps. Widths approximate. Localized wet reflections and vehicle light projections pending. CI and visual acceptance pending.
+
+## V14.5.3b — hybrid shadow diagnostic (VERIFY)
+V14.5.3a visual rejection: missing shadows and late lamp activation. New rounded rectangular opacity texture, width multiplier 2.2, length 1.45, corrected pitch sign, magenta contactShadowDebug=1, up to two approximate directional decals per vehicle using active lamp positions. Six dynamic lamps instead of two, range 48 m, distance fade 32–64 m. Still planar decals and approximate vehicle dimensions; no static 160–240 m lighting, no exact silhouettes or seamless lamp reassignment. GPU cost may increase; CI and visual tests pending.
