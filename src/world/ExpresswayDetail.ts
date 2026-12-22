@@ -22,7 +22,7 @@ export class ExpresswayDetail{
  private steel=new T.MeshStandardMaterial({color:0x828b91,metalness:.55,roughness:.65});
  private reflector=new T.MeshBasicMaterial({color:0xffd18a});
  private concrete=new T.MeshStandardMaterial({color:0x777b7e,roughness:.95});
- add(g:T.Group,id:number,inside:boolean){
+ add(g:T.Group,id:number,inside:boolean,pavementFx=false){
  const a=id*CHUNK,d=new T.Object3D();
  type Instance={s:number;o:number;y:number;x:number;h:number;z:number;angle?:number};const batches=new Map<T.Material,Instance[]>();
  const batch=(mat:T.Material,items:{s:number;o:number;y:number;x:number;h:number;z:number;angle?:number}[])=>{if(!items.length)return;const list=batches.get(mat)??[];for(const item of items)list.push(item);batches.set(mat,list);};
@@ -46,7 +46,7 @@ export class ExpresswayDetail{
  const cable:Item[]=[],vents:Item[]=[],fixtures:Item[]=[],service:Item[]=[],recess:Item[]=[];
  if(inside){for(let s=a+2;s<a+CHUNK;s+=4)for(const side of [-1,1]){cable.push({s,o:side*(HALF_WIDTH-.24),y:4.85,x:.13,h:.18,z:4.06},{s,o:side*(HALF_WIDTH-.24),y:4.53,x:.10,h:.10,z:4.06});}for(let s=a+4;s<a+CHUNK;s+=8)for(const side of [-1,1]){fixtures.push({s,o:side*2.7,y:5.48,x:.23,h:.08,z:2.5});service.push({s,o:side*2.7,y:5.57,x:.32,h:.10,z:2.7});}for(let s=a+12;s<a+CHUNK;s+=32){vents.push({s,o:0,y:5.38,x:2.0,h:.22,z:1.2});for(let j=0;j<7;j++)service.push({s:s-.45+j*.15,o:0,y:5.25,x:1.85,h:.045,z:.045});for(const side of [-1,1]){recess.push({s,o:side*(HALF_WIDTH-.035),y:1.35,x:.055,h:2.3,z:1.25});service.push({s,o:side*(HALF_WIDTH-.09),y:1.25,x:.08,h:1.8,z:.85});fixtures.push({s,o:side*(HALF_WIDTH-.15),y:2.65,x:.10,h:.12,z:.75});}}}
  batch(this.tunnelDark,vents.concat(recess));batch(this.tunnelService,cable.concat(service));batch(this.tunnelWhite,fixtures);
- batch(this.rubber,tracks);batch(this.seam,seams);batch(this.steel,rails);batch(this.reflector,reflectors);batch(this.concrete,beams);flush();
+ if(pavementFx){batch(this.rubber,tracks);batch(this.seam,seams);}batch(this.steel,rails);batch(this.reflector,reflectors);batch(this.concrete,beams);flush();
  }
  dispose(){this.box.dispose();for(const m of [this.rubber,this.seam,this.steel,this.reflector,this.concrete,this.marking,this.amberPanel,this.amberLamp,this.underConcrete,this.underLamp,this.leftSign,this.rightSign,this.routeSign,this.tunnelWhite,this.tunnelDark,this.tunnelService]){if(m instanceof T.MeshBasicMaterial)m.map?.dispose();m.dispose();}}
 }

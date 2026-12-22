@@ -7,4 +7,5 @@ export function tunnel(s:number){const k=((Math.floor(s/CHUNK)%12)+12)%12;return
 export function point(s:number,o=0){const d=dx(s),n=Math.hypot(1,d);return {x:x(s)+o/n,z:-s+o*d/n,y:3*Math.sin(s/310)+1.2*Math.sin(s/120)-o*.035*Math.tanh(ddx(s)*180)};}
 export function project(px:number,pz:number){let s=-pz;for(let i=0;i<5;i++){const d=dx(s);s-=((x(s)-px)*d+s+pz)/(1+d*d+(x(s)-px)*ddx(s));}const d=dx(s),n=Math.hypot(1,d),nx=1/n,nz=d/n;return {s,o:(px-x(s))*nx+(pz+s)*nz,nx,nz};}
 export function height(x:number,z:number){const p=project(x,z);return point(p.s,p.o).y;}
-export function surface(x:number,z:number){const p=project(x,z);return sampleAsphalt(tunnel(p.s)?.12:.45);}
+export function tunnelBlend(s:number){const boundary=Math.round(s/CHUNK)*CHUNK,a=Number(tunnel(boundary-1)),b=Number(tunnel(boundary+1));const t=Math.max(0,Math.min(1,(s-boundary+80)/160));return a+(b-a)*t*t*(3-2*t);}
+export function surface(x:number,z:number){const p=project(x,z);return sampleAsphalt(.45-.33*tunnelBlend(p.s));}
