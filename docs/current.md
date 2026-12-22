@@ -51,3 +51,6 @@ Open road asphalt uses persistent emissive lamp footprints at 40m spacing, strea
 
 ### V14.5.5a — FULL shader pipeline stabilization (VERIFY)
 FULL is the sole acceptance configuration; STANDARD/MINIMAL deferred. Benchmark showed 208→331 programs, 9.89s render stall, reflection capture 1.83s, 100% scale. Warm actual cube/HDR/postprocess targets and sample four road zones with relocated car/camera and zone lighting. No quality reductions. Startup may increase; runtime compilation not guaranteed eliminated, NPC variants and program eviction remain to investigate. Incremental cube capture is next. CI/runtime pending.
+
+### V14.5.5b — Shadow Atlas CPU optimization (VERIFY)
+FULL benchmark: mean shadow CPU per interval 2.75–9.50ms, peak 17.3ms. Reuse world/projected vertex buffers, initialize invariant colors once, sample unique road grid vertices rather than each triangle corner, upload only used position/UV ranges. Preserve existing mask resolution, filtering, alpha union and adaptive budget. Full RGBA atlas upload and hull sorting remain. Target mean <=1.5ms, peak <=3ms, not measured yet. Next: incremental reflection capture and residual shader stalls. FULL only; STANDARD/MINIMAL deferred.

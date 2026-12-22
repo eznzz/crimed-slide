@@ -7,6 +7,10 @@ export class GeometryShadows{
  private positions=new Float32Array(65536*3);
  private colors=new Float32Array(65536*4);
  private count=0;
+ private readonly world=Array.from({length:1024},()=>new T.Vector3());
+ private readonly projected=Array.from({length:3},()=>Array.from({length:1024},()=>({x:0,z:0})));
+ private readonly center=new T.Vector3();
+ private readonly grid=new Float32Array(33*33*3);
  private readonly atlas=new Uint8Array(512*512*4);
  private readonly uv=new Float32Array(65536*2);
  private readonly tile=new Float32Array(128*128);
@@ -22,16 +26,16 @@ export class GeometryShadows{
  this.geometry.setAttribute('color',new T.BufferAttribute(this.colors,4).setUsage(T.DynamicDrawUsage));
  this.geometry.setAttribute('uv',new T.BufferAttribute(this.uv,2).setUsage(T.DynamicDrawUsage));
  this.map.minFilter=T.LinearFilter;this.map.magFilter=T.LinearFilter;this.map.generateMipmaps=false;this.map.needsUpdate=true;
- this.geometry.setDrawRange(0,0);
+ this.geometry.setDrawRange(0,0);for(let i=0;i<65536;i++){this.colors[i*4]=this.debug?1:0;this.colors[i*4+2]=this.debug?1:0;this.colors[i*4+3]=1;}for(let i=0;i<this.atlas.length;i+=4)this.atlas[i]=this.atlas[i+1]=this.atlas[i+2]=255;
  this.mesh=new T.Mesh(this.geometry,new T.MeshBasicMaterial({map:this.map,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2}));this.mesh.frustumCulled=false;this.mesh.renderOrder=5;
  }
  begin(ms:number){this.average+=.025*(Math.min(50,ms)-this.average);if(++this.frame%60===0){if(this.average>19)this.budget=Math.max(0,this.budget-1);else if(this.average<17.3)this.budget=Math.min(2,this.budget+1);}this.count=0;this.slot=0;}
  private proxy(root:T.Object3D){let p=this.cache.get(root);if(p)return p;root.updateWorldMatrix(true,true);const inverse=root.matrixWorld.clone().invert();p=[];const v=new T.Vector3(),m=new T.Matrix4();root.traverse(o=>{if(!(o instanceof T.Mesh)||!o.visible)return;const a=o.geometry.getAttribute('position');if(!a)return;m.multiplyMatrices(inverse,o.matrixWorld);const step=Math.max(1,Math.ceil(a.count/256));for(let i=0;i<a.count;i+=step){v.fromBufferAttribute(a,i).applyMatrix4(m);p!.push(v.clone());}});if(p.length>1024){const step=p.length/1024;p=Array.from({length:1024},(_,i)=>p![Math.floor(i*step)]);}this.cache.set(root,p);return p;}
  add(root:T.Object3D,lights:T.PointLight[],ground:(x:number,z:number)=>number,player=false){
- const proxy=this.proxy(root);if(proxy.length<3)return;root.updateWorldMatrix(true,false);const world=proxy.map(v=>v.clone().applyMatrix4(root.matrixWorld));const center=root.getWorldPosition(new T.Vector3());const y=ground(center.x,center.z);
- const masks:{poly:P[];alpha:number}[]=[{poly:hull(world.map(v=>({x:v.x,z:v.z}))),alpha:.55}];
+ const proxy=this.proxy(root);if(proxy.length<3)return;root.updateWorldMatrix(true,false);const world=this.world;for(let i=0;i<proxy.length;i++)world[i].copy(proxy[i]).applyMatrix4(root.matrixWorld);const center=root.getWorldPosition(this.center);const y=ground(center.x,center.z);
+ const contact=this.projected[0];for(let i=0;i<proxy.length;i++){contact[i].x=world[i].x;contact[i].z=world[i].z;}const masks:{poly:P[];alpha:number}[]=[{poly:hull(contact.slice(0,proxy.length)),alpha:.55}];
  const nearest=lights.filter(l=>l.intensity>0&&l.position.y-y>2&&l.position.distanceTo(center)<l.distance).sort((a,b)=>a.position.distanceToSquared(center)-b.position.distanceToSquared(center)).slice(0,player?Math.max(1,this.budget):this.budget);
- for(const l of nearest){const projected=world.map(v=>{const k=T.MathUtils.clamp((l.position.y-y)/Math.max(.5,l.position.y-v.y),1,3);return {x:l.position.x+(v.x-l.position.x)*k,z:l.position.z+(v.z-l.position.z)*k};});const alpha=.55*T.MathUtils.clamp(l.intensity/350*(1-l.position.distanceTo(center)/l.distance),0,1);if(alpha>.015)masks.push({poly:hull(projected),alpha});}
+ for(const l of nearest){const projected=this.projected[masks.length];for(let i=0;i<proxy.length;i++){const v=world[i],k=T.MathUtils.clamp((l.position.y-y)/Math.max(.5,l.position.y-v.y),1,3);projected[i].x=l.position.x+(v.x-l.position.x)*k;projected[i].z=l.position.z+(v.z-l.position.z)*k;}const alpha=.55*T.MathUtils.clamp(l.intensity/350*(1-l.position.distanceTo(center)/l.distance),0,1);if(alpha>.015)masks.push({poly:hull(projected.slice(0,proxy.length)),alpha});}
  const all=masks.flatMap(m=>m.poly);if(!all.length)return;
  if(this.slot>=16)return;
  const pad=.45,minX=Math.min(...all.map(p=>p.x))-pad,maxX=Math.max(...all.map(p=>p.x))+pad,minZ=Math.min(...all.map(p=>p.z))-pad,maxZ=Math.max(...all.map(p=>p.z))+pad;
@@ -43,10 +47,11 @@ export class GeometryShadows{
  // Separable tent filter after union; transparent gutter isolates atlas tiles.
  for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++){const i=y*128+x;this.blur[i]=(this.tile[i-1]+2*this.tile[i]+this.tile[i+1])*.25;}
  const ox=(this.slot%4)*128,oy=Math.floor(this.slot++/4)*128;
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*128+x,j=((oy+y)*512+ox+x)*4;this.atlas[j]=this.atlas[j+1]=this.atlas[j+2]=255;this.atlas[j+3]=y===0||y===n-1||x===0||x===n-1?0:Math.round(255*(this.blur[i-128]+2*this.blur[i]+this.blur[i+128])*.25);}
- const put=(u:number,v:number)=>{const i=this.count++,x=T.MathUtils.lerp(minX,maxX,u),z=T.MathUtils.lerp(minZ,maxZ,v);this.positions.set([x,ground(x,z)+.065,z],i*3);this.colors.set(this.debug?[1,0,1,1]:[0,0,0,1],i*4);this.uv.set([(ox+.5+u*(n-1))/512,(oy+.5+v*(n-1))/512],i*2);};
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*128+x,j=((oy+y)*512+ox+x)*4;this.atlas[j+3]=y===0||y===n-1||x===0||x===n-1?0:Math.round(255*(this.blur[i-128]+2*this.blur[i]+this.blur[i+128])*.25);}
  const nx=Math.min(32,Math.max(1,Math.ceil((maxX-minX)/1.5))),nz=Math.min(32,Math.max(1,Math.ceil((maxZ-minZ)/1.5)));
- for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){if(this.count+6>65536)return;const u=i/nx,v=j/nz,U=(i+1)/nx,V=(j+1)/nz;put(u,v);put(U,v);put(U,V);put(u,v);put(U,V);put(u,V);}
+ for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const k=(j*(nx+1)+i)*3,x=T.MathUtils.lerp(minX,maxX,i/nx),z=T.MathUtils.lerp(minZ,maxZ,j/nz);this.grid[k]=x;this.grid[k+1]=ground(x,z)+.065;this.grid[k+2]=z;}
+ const put=(i:number,j:number)=>{const k=(j*(nx+1)+i)*3,v=this.count++,p=v*3;this.positions[p]=this.grid[k];this.positions[p+1]=this.grid[k+1];this.positions[p+2]=this.grid[k+2];this.uv[v*2]=(ox+.5+i/nx*(n-1))/512;this.uv[v*2+1]=(oy+.5+j/nz*(n-1))/512;};
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){if(this.count+6>65536)return;put(i,j);put(i+1,j);put(i+1,j+1);put(i,j);put(i+1,j+1);put(i,j+1);}
  }
- end(){this.geometry.setDrawRange(0,this.count);this.geometry.attributes.position.needsUpdate=true;this.geometry.attributes.color.needsUpdate=true;this.geometry.attributes.uv.needsUpdate=true;this.map.needsUpdate=true;}
+ end(){this.geometry.setDrawRange(0,this.count);for(const name of ['position','uv']){const a=this.geometry.getAttribute(name) as T.BufferAttribute;a.clearUpdateRanges();if(this.count)a.addUpdateRange(0,this.count*a.itemSize);a.needsUpdate=true;}this.map.needsUpdate=true;}
 }
