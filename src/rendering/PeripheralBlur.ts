@@ -3,27 +3,30 @@ import * as T from 'three';
 export class PeripheralBlur {
  private full=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});
  private half=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false});
+ private depth=new T.DepthTexture(1,1);private time=0;
  private size=new T.Vector2();private width=0;private height=0;private strength=0;
  private scene=new T.Scene();private camera=new T.Camera();private geometry=new T.PlaneGeometry(2,2);
  private vertex='varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
  private blur=new T.ShaderMaterial({vertexShader:this.vertex,depthTest:false,depthWrite:false,toneMapped:false,uniforms:{source:{value:this.full.texture},amount:{value:0}},fragmentShader:`varying vec2 vUv;uniform sampler2D source;uniform float amount;
- void main(){vec2 d=(vUv-vec2(.5,.52))*amount*.105;
+ void main(){vec2 d=(vUv-vec2(.5,.52))*amount*.17;
  gl_FragColor=texture2D(source,vUv)*.24+(texture2D(source,vUv+d)+texture2D(source,vUv-d))*.19+(texture2D(source,vUv+d*2.)+texture2D(source,vUv-d*2.))*.19;}`});
- private composite=new T.ShaderMaterial({vertexShader:this.vertex,depthTest:false,depthWrite:false,uniforms:{source:{value:this.full.texture},soft:{value:this.half.texture},amount:{value:0}},fragmentShader:`varying vec2 vUv;uniform sampler2D source;uniform sampler2D soft;uniform float amount;
- void main(){vec2 p=(vUv-vec2(.5,.48))*vec2(2.4,1.65);float mask=smoothstep(.48,.92,length(p))*amount;
+ private composite=new T.ShaderMaterial({vertexShader:this.vertex,depthTest:false,depthWrite:false,uniforms:{source:{value:this.full.texture},soft:{value:this.half.texture},depthMap:{value:this.depth},nearPlane:{value:.1},farPlane:{value:650},time:{value:0},amount:{value:0}},fragmentShader:`varying vec2 vUv;uniform sampler2D source;uniform sampler2D soft;uniform sampler2D depthMap;uniform float nearPlane;uniform float farPlane;uniform float time;uniform float amount;
+ void main(){vec2 p=(vUv-vec2(.5,.48))*vec2(2.5,1.7);float mask=smoothstep(.40,.85,length(p))*amount;
+ float z=texture2D(depthMap,vUv).r;float dist=nearPlane*farPlane/(farPlane-z*(farPlane-nearPlane));float distant=smoothstep(35.,160.,dist)*.32;mask=max(mask,distant);
  gl_FragColor=mix(texture2D(source,vUv),texture2D(soft,vUv),mask);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
+ float grain=fract(sin(dot(gl_FragCoord.xy+time*19.,vec2(12.9898,78.233)))*43758.5453)-.5;gl_FragColor.rgb=clamp(gl_FragColor.rgb+grain*.035,0.,1.);
  }`});
  private quad=new T.Mesh(this.geometry,this.blur);
- constructor(){this.quad.frustumCulled=false;this.scene.add(this.quad);}
+ constructor(){this.full.depthTexture=this.depth;this.quad.frustumCulled=false;this.scene.add(this.quad);}
  render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Camera,speed:number,dt:number,enabled:boolean){
  const target=enabled?T.MathUtils.smoothstep(speed,55/3.6,280/3.6):0;
  this.strength=enabled?T.MathUtils.lerp(this.strength,target,1-Math.exp(-4*Math.min(.1,Math.max(0,dt)))):0;
- if(this.strength<.005){renderer.render(scene,camera);return;}
+ if(!enabled||!renderer.extensions.has('EXT_color_buffer_float')){renderer.render(scene,camera);return;}
  renderer.getDrawingBufferSize(this.size);const w=Math.max(1,this.size.x),h=Math.max(1,this.size.y);
  if(w!==this.width||h!==this.height){this.width=w;this.height=h;this.full.setSize(w,h);this.half.setSize(Math.max(1,Math.floor(w/2)),Math.max(1,Math.floor(h/2)));}
- this.blur.uniforms.amount.value=this.strength;this.composite.uniforms.amount.value=this.strength;
+ this.time+=dt;this.composite.uniforms.time.value=this.time; if(camera instanceof T.PerspectiveCamera){this.composite.uniforms.nearPlane.value=camera.near;this.composite.uniforms.farPlane.value=camera.far;}this.blur.uniforms.amount.value=Math.max(.12,this.strength);this.composite.uniforms.amount.value=this.strength;
  try{renderer.setRenderTarget(this.full);renderer.render(scene,camera);this.quad.material=this.blur;renderer.setRenderTarget(this.half);renderer.render(this.scene,this.camera);this.quad.material=this.composite;renderer.setRenderTarget(null);renderer.render(this.scene,this.camera);}finally{renderer.setRenderTarget(null);}
  }
  dispose(){this.full.dispose();this.half.dispose();this.geometry.dispose();this.blur.dispose();this.composite.dispose();}
