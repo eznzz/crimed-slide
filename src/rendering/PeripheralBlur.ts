@@ -10,11 +10,11 @@ export class PeripheralBlur {
  private scene=new T.Scene();private camera=new T.Camera();private geometry=new T.PlaneGeometry(2,2);
  private vertex='varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
  private blur=new T.ShaderMaterial({vertexShader:this.vertex,depthTest:false,depthWrite:false,toneMapped:false,uniforms:{source:{value:this.full.texture},amount:{value:0},pixel:{value:new T.Vector2()},cinema:{value:0}},fragmentShader:`varying vec2 vUv;uniform sampler2D source;uniform float amount;uniform vec2 pixel;uniform float cinema;
- void main(){vec2 d=(vUv-vec2(.5,.52))*amount*.24;vec2 r=pixel*9.;vec4 sum=texture2D(source,vUv)*2.;vec3 glow=vec3(0.);
+ void main(){vec2 d=(vUv-vec2(.5,.52))*amount*.42;vec2 r=pixel*9.;vec4 sum=texture2D(source,vUv)*2.;vec3 glow=vec3(0.);
  for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 ring=vec2(cos(a),sin(a))*r;vec3 c=texture2D(source,vUv+ring+d*(float(i)/7.-.5)*3.).rgb;sum+=vec4(c,1.);glow+=max(c-vec3(.65),vec3(0.));}
  gl_FragColor=vec4(sum.rgb*.1,dot(glow*.125,vec3(.2126,.7152,.0722))*cinema);}`});
  private composite=new T.ShaderMaterial({vertexShader:this.vertex,depthTest:false,depthWrite:false,uniforms:{source:{value:this.full.texture},soft:{value:this.half.texture},depthMap:{value:this.depth},nearPlane:{value:.1},farPlane:{value:650},time:{value:0},amount:{value:0},cinema:{value:0},tunnel:{value:0},v14:{value:0},grainEnabled:{value:1},noiseMap:{value:this.grainTexture},noiseOffset:{value:new T.Vector2()}},fragmentShader:`varying vec2 vUv;uniform sampler2D source;uniform sampler2D soft;uniform sampler2D depthMap;uniform float nearPlane;uniform float farPlane;uniform float time;uniform float amount;uniform float cinema;uniform float tunnel;uniform float v14;uniform float grainEnabled;uniform sampler2D noiseMap;uniform vec2 noiseOffset;
- void main(){vec2 p=(vUv-vec2(.5,.48))*vec2(2.5,1.7);float mask=smoothstep(.19,.46,abs(vUv.x-.5))*amount*.85;
+ void main(){vec2 p=(vUv-vec2(.5,.48))*vec2(2.5,1.7);float mask=smoothstep(.10,.34,abs(vUv.x-.5))*amount;
  float z=texture2D(depthMap,vUv).r;float dist=nearPlane*farPlane/(farPlane-z*(farPlane-nearPlane));// No distance-driven blur: the central driving corridor stays sharp at all speeds.
  vec4 blurred=texture2D(soft,vUv);vec3 c=mix(texture2D(source,vUv).rgb,blurred.rgb,mask);if(cinema>.5){float haze=smoothstep(65.,230.,dist)*(1.-tunnel)*.18;c=mix(c,vec3(.035,.065,.105),haze);float edge=smoothstep(.18,.46,abs(vUv.x-.5))*smoothstep(18.,65.,dist)*(1.-tunnel);c*=1.-edge*.48;c+=mix(blurred.a*.65,min(blurred.a,.65)*.32,v14)*vec3(1.,.72,.52);float lum=dot(c,vec3(.2126,.7152,.0722));c=mix(c*vec3(.78,.92,1.12),c*vec3(1.10,1.02,.86),smoothstep(.06,.8,lum));c*=1.-smoothstep(.45,1.25,length(p))*(.12+.17*amount);}gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
@@ -29,7 +29,7 @@ export class PeripheralBlur {
  try{renderer.setRenderTarget(this.full);await renderer.compileAsync(scene,camera);this.quad.material=this.blur;renderer.setRenderTarget(this.half);await renderer.compileAsync(this.scene,this.camera);this.quad.material=this.composite;renderer.setRenderTarget(null);await renderer.compileAsync(this.scene,this.camera);}finally{this.quad.material=material;renderer.setRenderTarget(previous,face,mip);}
  }
  render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Camera,speed:number,dt:number,enabled:boolean,tunnel=0){
- const target=enabled?T.MathUtils.smoothstep(speed,15/3.6,160/3.6):0;
+ const target=enabled?T.MathUtils.smoothstep(speed,10/3.6,115/3.6):0;
  this.strength=enabled?T.MathUtils.lerp(this.strength,target,1-Math.exp(-4*Math.min(.1,Math.max(0,dt)))):0;
  if(!enabled||!renderer.extensions.has('EXT_color_buffer_float')){renderer.render(scene,camera);return;}
  renderer.getDrawingBufferSize(this.size);const w=Math.max(1,this.size.x),h=Math.max(1,this.size.y);
