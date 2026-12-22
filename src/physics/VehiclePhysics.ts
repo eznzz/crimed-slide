@@ -11,7 +11,7 @@ const initial=()=>({x:0,z:0,yaw:0,vx:0,vz:0,yawRate:0});
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 export class VehiclePhysics {
  private cdA=.70;private crr=.012;private wheelbase=2.6;
- configureRoadLoad(id:string){this.cdA=({ '240sx':.68,'180sx':.66,s15:.66,'911':.82,ae86:.70,rx7:.64,r34:.76,gt3rs:.95,march:.69 } as Record<string,number>)[id]??.70;}
+ configureRoadLoad(id:string){this.cdA=({ '240sx':.68,'180sx':.66,s15:.66,'911':.82,ae86:.70,rx7:.64,r34:.76,gt3rs:.95 } as Record<string,number>)[id]??.70;}
  private mounts=wheelMounts();private mass:number=s.mass;private radii=new Map<WheelId,number>();private wangan=false;private cgHeight:number=s.cgHeight;private fraction:number=s.frontWeightFraction;
  setWangan(enabled:boolean){this.wangan=enabled;this.suspension.configure(this.mounts,this.mass,this.cgHeight*(enabled?.72:1),this.fraction);}
  configure(mounts:WheelMount[],radii:Map<WheelId,number>,mass:number,cgHeight:number,fraction:number){this.mounts=mounts;this.wheelbase=Math.max(1,Math.max(...mounts.map(m=>m.z))-Math.min(...mounts.map(m=>m.z)));this.radii=radii;this.mass=mass;this.cgHeight=cgHeight;this.fraction=fraction;this.setWangan(this.wangan);}
