@@ -10,4 +10,4 @@ Remove experimental dynamic NPC instancing, spatial indexing for eight active NP
 Compare identical 120-second runs on the same hardware, resolution, vehicle and traffic conditions. Record FPS, 1% low, P95/P99, CPU/GPU timings, draw calls, triangles, memory and frames over 50 ms. Validate wheel rotation, collisions, appearance, asset loading and CI. Targets: 60 FPS, 1% low >=50, P95 <=18 ms, P99 <=22 ms; these are goals, not measured results. Replacement assets must pass visual and functional checks before inclusion.
 
 ## Fleet cleanup update
-Elf and Laurel removed from active fleet and asset build lists. Elf also removed from player catalog. Leaf remains selectable (Electric FWD), not part of Wangan NPC fleet. Five NPC types remain; preserve 58% occupied-slot probability by scaling selection over 76 weight units (44/76).
+Elf and Laurel removed from active fleet and asset build lists. Elf also removed from player catalog. Leaf removed from player catalog and asset build; not part of Wangan NPC fleet. Five NPC types remain; preserve 58% occupied-slot probability by scaling selection over 76 weight units (44/76).
