@@ -39,9 +39,9 @@ float crack=1.0-smoothstep(0.006,0.023,abs(fract(vRoadWear.y/13.0+roadNoise(vRoa
 diffuseColor.rgb*=mix(1.12,1.24,macro)*(1.0-0.08*wear)*(1.0-0.12*patch)*(1.0-0.16*edge)*(1.0-0.24*seam)*(1.0-0.20*crack);
 `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
 float damp=${wet.toFixed(3)}*smoothstep(0.28,0.8,roadNoise(vRoadWear*vec2(0.8,0.12)));
-roughnessFactor=clamp(roughnessFactor-0.035+0.025*patch-0.015*wear-0.025*damp,0.25,1.0);
+roughnessFactor=clamp(roughnessFactor+0.045+0.025*patch,0.0,1.0);
 `);
  };
- material.customProgramCacheKey=()=> 'wangan-asphalt-wear-v8-baseline-'+wet.toFixed(3);
+ material.customProgramCacheKey=()=> 'wangan-asphalt-wear-v9-baseline-'+wet.toFixed(3);
  material.needsUpdate=true;
 }
