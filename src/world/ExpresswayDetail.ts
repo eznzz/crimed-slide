@@ -1,3 +1,4 @@
+import {roadPaint} from './RoadPaint';
 import * as T from 'three';
 import {CHUNK,HALF_WIDTH,point} from './ExpresswayProfile';
 export function roadDetailTextures(){
@@ -6,7 +7,7 @@ export function roadDetailTextures(){
  ctx.putImageData(data,0,0);const bump=new T.CanvasTexture(canvas);bump.wrapS=bump.wrapT=T.RepeatWrapping;bump.repeat.set(3,3);return bump;
 }
 export class ExpresswayDetail{
- private marking=new T.MeshBasicMaterial({color:0xe1e1dc,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
+ private marking=roadPaint();
  private amberPanel=new T.MeshStandardMaterial({color:0x74716a,roughness:.82,emissive:0x5b3210,emissiveIntensity:.24});
  private amberLamp=new T.MeshBasicMaterial({color:0xffb35b});
  private underConcrete=new T.MeshStandardMaterial({color:0x858e89,roughness:.96,emissive:0x304b39,emissiveIntensity:.23});
@@ -37,15 +38,15 @@ export class ExpresswayDetail{
  if(underpass&&!inside){for(let s=a+2;s<a+CHUNK;s+=4){deck.push({s,o:0,y:7.25,x:15.6,h:.65,z:4.08});for(const side of [-1,1])utilities.push({s,o:side*4.8,y:6.78,x:.16,h:.18,z:4.08});}for(let s=a+4;s<a+CHUNK;s+=8){deck.push({s,o:0,y:6.55,x:15.4,h:.65,z:.55});for(const side of [-1,1]){greenLights.push({s,o:side*3.8,y:6.14,x:.22,h:.12,z:2.1});if((s-a-4)%16===0){columns.push({s,o:side*7.0,y:3.35,x:1.05,h:6.7,z:1.3},{s,o:side*7.0,y:.35,x:1.65,h:.7,z:1.9},{s,o:side*7.0,y:6.35,x:1.7,h:.6,z:2.1});}}}}
  batch(this.underConcrete,deck.concat(columns));batch(this.steel,utilities);batch(this.underLamp,greenLights);
  
- const arrowPositions:number[]=[],arrowIndices:number[]=[];
+ const arrowPositions:number[]=[],arrowIndices:number[]=[],arrowUV:number[]=[];
  for(let s=a+24;s<a+CHUNK-8;s+=80)for(const o of [-3.25,0,3.25]){
   const base=arrowPositions.length/3;
   for(const [x,z] of [[-.12,-1.7],[.12,-1.7],[.12,.45],[.55,.45],[0,1.7],[-.55,.45],[-.12,.45]]){
-   const p=point(s+z,o+x);arrowPositions.push(p.x,p.y+.035,p.z);
+   const p=point(s+z,o+x);arrowPositions.push(p.x,p.y+.035,p.z);arrowUV.push((o+x)/2,(s+z)/2);
   }
   for(const i of [0,1,2,0,2,6,3,4,5])arrowIndices.push(base+i);
  }
- const arrows=new T.BufferGeometry();arrows.setAttribute('position',new T.Float32BufferAttribute(arrowPositions,3));arrows.setIndex(arrowIndices);arrows.computeVertexNormals();g.add(new T.Mesh(arrows,this.marking));
+ const arrows=new T.BufferGeometry();arrows.setAttribute('position',new T.Float32BufferAttribute(arrowPositions,3));arrows.setAttribute('uv',new T.Float32BufferAttribute(arrowUV,2));arrows.setIndex(arrowIndices);arrows.computeVertexNormals();g.add(new T.Mesh(arrows,this.marking));
  if(amber&&!inside&&!newPanels){for(let s=a+1;s<a+CHUNK;s+=2)for(const side of [-1,1]){panels.push({s,o:side*(HALF_WIDTH+.20),y:2.65,x:.16,h:3.2,z:1.98});frames.push({s:s-1,o:side*(HALF_WIDTH+.12),y:2.65,x:.16,h:3.3,z:.09});}for(let s=a+4;s<a+CHUNK;s+=8)for(const side of [-1,1]){frames.push({s,o:side*(HALF_WIDTH+.1),y:4.25,x:.24,h:.15,z:7.96});amberLights.push({s,o:side*(HALF_WIDTH-.04),y:3.9,x:.18,h:.13,z:1.1});}}
  batch(this.marking,markings);batch(this.amberPanel,panels);batch(this.steel,frames);batch(this.amberLamp,amberLights);
  for(let s=a+2;s<a+CHUNK;s+=4){for(const lane of [-3.7,0,3.7])for(const side of [-1,1])tracks.push({s,o:lane+side*.78,y:.012,x:.22,h:.008,z:3.98});}
@@ -57,5 +58,5 @@ export class ExpresswayDetail{
  batch(this.tunnelDark,vents.concat(recess));batch(this.tunnelService,cable.concat(service));batch(this.tunnelWhite,fixtures);
  if(pavementFx){batch(this.rubber,tracks);batch(this.seam,seams);}batch(this.steel,rails);batch(this.reflector,reflectors);batch(this.concrete,beams);flush();
  }
- dispose(){this.box.dispose();for(const m of [this.rubber,this.seam,this.steel,this.reflector,this.concrete,this.marking,this.amberPanel,this.amberLamp,this.underConcrete,this.underLamp,this.leftSign,this.rightSign,this.routeSign,this.tunnelWhite,this.tunnelDark,this.tunnelService]){if(m instanceof T.MeshBasicMaterial)m.map?.dispose();m.dispose();}}
+ dispose(){this.box.dispose();for(const m of [this.rubber,this.seam,this.steel,this.reflector,this.concrete,this.marking,this.amberPanel,this.amberLamp,this.underConcrete,this.underLamp,this.leftSign,this.rightSign,this.routeSign,this.tunnelWhite,this.tunnelDark,this.tunnelService]){if(m instanceof T.MeshBasicMaterial||m instanceof T.MeshStandardMaterial)m.map?.dispose();m.dispose();}}
 }
