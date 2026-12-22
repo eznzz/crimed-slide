@@ -24,7 +24,7 @@ export class ExpresswayDetail{
  private concrete=new T.MeshStandardMaterial({color:0x777b7e,roughness:.95});
  add(g:T.Group,id:number,inside:boolean,pavementFx=false){
  const a=id*CHUNK,d=new T.Object3D();
- const params=new URLSearchParams(location.search),newPanels=params.get('noisePanels')==='1',newBarriers=newPanels||params.get('smoothBarriers')==='1';
+ const params=new URLSearchParams(location.search),newPanels=params.get('noisePanels')!=='0',newBarriers=newPanels||params.get('smoothBarriers')!=='0';
  type Instance={s:number;o:number;y:number;x:number;h:number;z:number;angle?:number};const batches=new Map<T.Material,Instance[]>();
  const batch=(mat:T.Material,items:{s:number;o:number;y:number;x:number;h:number;z:number;angle?:number}[])=>{if(!items.length)return;const list=batches.get(mat)??[];for(const item of items)list.push(item);batches.set(mat,list);};
  const flush=()=>{for(const [mat,items] of batches){const mesh=new T.InstancedMesh(this.box,mat,items.length);items.forEach((v,i)=>{const p=point(v.s,v.o),q=point(v.s+1,v.o);d.position.set(p.x,p.y+v.y,p.z);d.rotation.set(0,Math.atan2(p.x-q.x,p.z-q.z)+(v.angle??0),0);d.scale.set(v.x,v.h,v.z);d.updateMatrix();mesh.setMatrixAt(i,d.matrix);});mesh.computeBoundingSphere();g.add(mesh);}};
