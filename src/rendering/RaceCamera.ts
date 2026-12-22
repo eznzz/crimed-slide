@@ -31,8 +31,8 @@ export class RaceCamera{
  const pullTarget=this.pullbackEnabled&&this.wangan&&chase?T.MathUtils.clamp(.28*fast+.025*this.acceleration,-.12,.42):0;this.pullback+=(pullTarget-this.pullback)*(1-Math.exp(-3*safeDt));
  const distance=chase&&this.wangan?p.distance*this.length/4.6+this.pullback:chase?p.distance*this.length/4.6+Math.min(.65,speed*.016)+this.acceleration*.025:p.distance*this.length/4.6;
  this.shakeTime+=safeDt;this.roadTravel+=speed*safeDt;const shake=this.wangan&&chase?T.MathUtils.smoothstep(speed,15/3.6,220/3.6):0;const phase=(this.roadTravel%16)/16;const seam=phase<.22?Math.exp(-phase*24)*Math.sin(phase*75):0;const jitterX=0;const jitterY=shake*(.012*Math.sin(this.shakeTime*47)+.009*Math.sin(this.shakeTime*79)+.035*seam);
- this.desired.set(jitterX+this.offset*(this.wangan?.38:1),this.wangan&&chase?p.height*.60-.08*this.speedLens:p.height+(this.wangan?0:this.kick),distance);this.desired.y+=jitterY;root.localToWorld(this.desired);
- this.look.set(chase?-this.offset*.45:0,p.lookY+jitterY*.65,p.lookZ-(this.wangan&&chase?.45*this.speedLens:0));root.localToWorld(this.look);
+ this.desired.set(jitterX+this.offset*(this.wangan?.38:1),this.wangan&&chase?p.height*.60-.08*this.speedLens:p.height+(this.wangan?0:this.kick),distance);if(this.wangan&&chase)this.desired.y+=Math.tan(T.MathUtils.degToRad(2))*distance;root.localToWorld(this.desired);
+ this.look.set(chase?-this.offset*.45:0,p.lookY,p.lookZ-(this.wangan&&chase?.45*this.speedLens:0));root.localToWorld(this.look);
  // Follow fixed local poses exactly; only dynamic mode uses positional damping.
  const follow=this.wangan?1:chase?(this.initialized?1-Math.exp(-(this.wangan?22:9)*safeDt):1):1;
  camera.position.lerp(this.desired,follow);this.target.lerp(this.look,follow);
@@ -42,7 +42,7 @@ export class RaceCamera{
  if(distance>.3){this.ray.set(this.anchor,this.direction.normalize());this.ray.near=.15;this.ray.far=distance;
  const hit=this.ray.intersectObjects(this.obstacles,false)[0];if(hit)camera.position.copy(this.anchor).addScaledVector(this.direction,Math.max(.15,hit.distance-.25));}
  }
- camera.position.y=Math.max((this.ground?.(camera.position.x,camera.position.z)??0)+.22,camera.position.y);camera.up.set(0,1,0);camera.lookAt(this.target);
+ camera.position.y=Math.max((this.ground?.(camera.position.x,camera.position.z)??0)+.22,camera.position.y);camera.up.set(0,1,0);camera.lookAt(this.target);if(this.wangan&&chase)camera.rotateX(jitterY*.32);
  const fov=this.wangan&&chase?p.fov+26*this.speedLens:p.fov+(chase?Math.min(7,speed*.16):Math.min(5,speed*.12));
  const next=Math.abs(camera.fov-fov)<=.001?fov:T.MathUtils.lerp(camera.fov,fov,this.initialized?(this.wangan&&chase?1-Math.exp(-2.5*safeDt):a):1);
  if(camera.fov!==next){camera.fov=next;camera.updateProjectionMatrix();}

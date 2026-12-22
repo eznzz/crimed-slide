@@ -15,10 +15,10 @@ export class PeripheralBlur {
  private composite=new T.ShaderMaterial({vertexShader:this.vertex,depthTest:false,depthWrite:false,uniforms:{source:{value:this.full.texture},soft:{value:this.half.texture},depthMap:{value:this.depth},nearPlane:{value:.1},farPlane:{value:650},time:{value:0},amount:{value:0},cinema:{value:0},tunnel:{value:0}},fragmentShader:`varying vec2 vUv;uniform sampler2D source;uniform sampler2D soft;uniform sampler2D depthMap;uniform float nearPlane;uniform float farPlane;uniform float time;uniform float amount;uniform float cinema;uniform float tunnel;
  void main(){vec2 p=(vUv-vec2(.5,.48))*vec2(2.5,1.7);float mask=smoothstep(.40,.85,length(p))*amount;
  float z=texture2D(depthMap,vUv).r;float dist=nearPlane*farPlane/(farPlane-z*(farPlane-nearPlane));float distant=smoothstep(18.,95.,dist)*.94;float outside=smoothstep(.15,.37,abs(vUv.x-.5))*smoothstep(8.,28.,dist)*.96;mask=max(mask,max(distant,outside));
- vec4 blurred=texture2D(soft,vUv);vec3 c=mix(texture2D(source,vUv).rgb,blurred.rgb,mask);if(cinema>.5){float haze=smoothstep(65.,230.,dist)*(1.-tunnel)*.18;c=mix(c,vec3(.035,.065,.105),haze);c+=blurred.a*vec3(1.,.72,.52)*.65;float lum=dot(c,vec3(.2126,.7152,.0722));c=mix(c*vec3(.78,.92,1.12),c*vec3(1.10,1.02,.86),smoothstep(.06,.8,lum));c*=1.-smoothstep(.45,1.25,length(p))*(.12+.17*amount);}gl_FragColor=vec4(c,1.);
+ vec4 blurred=texture2D(soft,vUv);vec3 c=mix(texture2D(source,vUv).rgb,blurred.rgb,mask);if(cinema>.5){float haze=smoothstep(65.,230.,dist)*(1.-tunnel)*.18;c=mix(c,vec3(.035,.065,.105),haze);float edge=smoothstep(.18,.46,abs(vUv.x-.5))*smoothstep(18.,65.,dist)*(1.-tunnel);c*=1.-edge*.48;c+=blurred.a*vec3(1.,.72,.52)*.65;float lum=dot(c,vec3(.2126,.7152,.0722));c=mix(c*vec3(.78,.92,1.12),c*vec3(1.10,1.02,.86),smoothstep(.06,.8,lum));c*=1.-smoothstep(.45,1.25,length(p))*(.12+.17*amount);}gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- float grain=fract(sin(dot(gl_FragCoord.xy+time*19.,vec2(12.9898,78.233)))*43758.5453)-.5;gl_FragColor.rgb=clamp(gl_FragColor.rgb+grain*mix(.085,mix(.14,.045,smoothstep(.05,.75,dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722)))),cinema),0.,1.);
+ vec3 hash=fract(vec3(floor(gl_FragCoord.xy),mod(floor(time*48.),1024.))*.1031);hash+=dot(hash,hash.yzx+33.33);float grain=fract((hash.x+hash.y)*hash.z)-.5;gl_FragColor.rgb=clamp(gl_FragColor.rgb+grain*mix(.085,mix(.14,.045,smoothstep(.05,.75,dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722)))),cinema),0.,1.);
  }`});
  private quad=new T.Mesh(this.geometry,this.blur);
  
