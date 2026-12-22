@@ -1,4 +1,5 @@
-export const LANES=[-3.7,0,3.7] as const;
+import {MAIN_LANES} from './RoadCrossSection';
+export const LANES=MAIN_LANES;
 export type TrafficMode='CRUISE'|'FOLLOW'|'BRAKE'|'OVERTAKE'|'AVOID'|'LANE_CHANGE';
 export type TrafficObstacle={s:number;o:number;speed:number;length:number;width:number;lateralSpeed?:number;target?:number;player?:boolean};
 export type TrafficDriver={s:number;o:number;lane:number;target:number;speed:number;desired:number;cooldown:number;mode:TrafficMode; lateralVelocity?:number; acceleration?:number; contactTime?:number};
