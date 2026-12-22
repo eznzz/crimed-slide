@@ -10,8 +10,11 @@ export interface DriverInput {throttle:number;brake:number;steer:number;handbrak
 const initial=()=>({x:0,z:0,yaw:0,vx:0,vz:0,yawRate:0});
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 export class VehiclePhysics {
+ private downforceArea=0;private aeroEnabled=false;private aeroFront=.45;
+ setAero(enabled:boolean){this.aeroEnabled=enabled;}
+ telemetry={speedKmh:0,acceleration:0,dragN:0,rollingN:0,downforceN:0};
  private cdA=.70;private crr=.012;private wheelbase=2.6;
- configureRoadLoad(id:string){this.cdA=({ '240sx':.68,'180sx':.66,s15:.66,'911':.82,ae86:.70,rx7:.64,r34:.76,gt3rs:.95 } as Record<string,number>)[id]??.70;}
+ configureRoadLoad(id:string){this.downforceArea=({'240sx':.12,'180sx':.12,s15:.18,'911':.45,ae86:.06,rx7:.25,r34:.30,gt3rs:1.15} as Record<string,number>)[id]??0;this.aeroFront=id==='911'||id==='gt3rs'?.40:.45;this.cdA=({ '240sx':.68,'180sx':.66,s15:.66,'911':.82,ae86:.70,rx7:.64,r34:.76,gt3rs:.95 } as Record<string,number>)[id]??.70;}
  private mounts=wheelMounts();private mass:number=s.mass;private radii=new Map<WheelId,number>();private wangan=false;private cgHeight:number=s.cgHeight;private fraction:number=s.frontWeightFraction;
  setWangan(enabled:boolean){this.wangan=enabled;this.suspension.configure(this.mounts,this.mass,this.cgHeight*(enabled?.72:1),this.fraction);}
  configure(mounts:WheelMount[],radii:Map<WheelId,number>,mass:number,cgHeight:number,fraction:number){this.mounts=mounts;this.wheelbase=Math.max(1,Math.max(...mounts.map(m=>m.z))-Math.min(...mounts.map(m=>m.z)));this.radii=radii;this.mass=mass;this.cgHeight=cgHeight;this.fraction=fraction;this.setWangan(this.wangan);}
@@ -47,12 +50,13 @@ export class VehiclePhysics {
   this.steer+=clamp(desired-this.steer,-rate*dt*this.setup.steerRate,rate*dt*this.setup.steerRate);
   this.suspension.step(dt,this.ax,this.lateral);
   const frontDriven=this.mounts.some(w=>w.steer&&w.driven),rearDriven=this.mounts.some(w=>!w.steer&&w.driven);const torque=this.drivetrain.step(dt,input.throttle,frontDriven&&!rearDriven?this.wheels.FL.omega:this.wheels.RL.omega,frontDriven&&!rearDriven?this.wheels.FR.omega:this.wheels.RR.omega,frontDriven&&!rearDriven?0:input.handbrake);
+  const downforce=this.wangan&&this.aeroEnabled?.5*1.225*this.downforceArea*u*u:0;
   let forwardForce=0,rightForce=0,moment=0;
   for(const m of this.mounts){
    const radius=this.radii.get(m.id)??s.wheelRadius;const w=this.wheels[m.id],delta=m.steer?this.steer:0,cd=Math.cos(delta),sd=Math.sin(delta);
    const wu=u+q.yawRate*m.x,wv=v+q.yawRate*m.z;
    const longitudinal=wu*cd-wv*sd,lateral=wu*sd+wv*cd;
-   const load=this.suspension.loads[m.id];
+   const load=this.suspension.loads[m.id]+downforce*(m.steer?this.aeroFront:1-this.aeroFront)*.5;
    const awd=frontDriven&&rearDriven;const drive=m.driven?(m.id.endsWith('L')?torque.left:torque.right)*(awd?(m.steer?.35:.65):1):0;
    const brake=clamp(input.brake,0,1)*(m.steer?1250:850)*this.setup.brake+(!m.steer?clamp(input.handbrake,0,1)*this.setup.handbrake:0);
    const slip=(w.omega*radius-longitudinal)/Math.max(3,Math.abs(longitudinal),Math.abs(w.omega*radius));
@@ -67,8 +71,8 @@ export class VehiclePhysics {
    const fu=f.longitudinal*cd+f.lateral*sd, fv=-f.longitudinal*sd+f.lateral*cd;
    forwardForce+=fu;rightForce+=fv;moment+=m.z*fv+m.x*fu;
   }
-  forwardForce-=this.wangan?(.5*1.225*this.cdA*u*Math.abs(u)+this.crr*this.mass*9.81*Math.tanh(u/1.5)):u*(35+0.42*Math.abs(u));rightForce-=v*35;
-  this.ax=forwardForce/this.mass;this.lateral=rightForce/this.mass;
+  const dragN=this.wangan?.5*1.225*this.cdA*u*Math.abs(u):u*(35+.42*Math.abs(u));const rollingN=this.wangan?this.crr*this.mass*9.81*Math.tanh(u/1.5):0;forwardForce-=dragN+rollingN;rightForce-=v*35;
+  this.ax=forwardForce/this.mass;this.telemetry.speedKmh=speed*3.6;this.telemetry.acceleration=this.ax;this.telemetry.dragN=dragN;this.telemetry.rollingN=rollingN;this.telemetry.downforceN=downforce;this.lateral=rightForce/this.mass;
   q.vx+=(-n*this.ax+c*this.lateral)*dt;q.vz+=(-c*this.ax-n*this.lateral)*dt;
   if(heightAt){const gx=(heightAt(q.x+.5,q.z)-heightAt(q.x-.5,q.z)),gz=(heightAt(q.x,q.z+.5)-heightAt(q.x,q.z-.5));q.vx-=9.81*gx*dt;q.vz-=9.81*gz*dt;}
   q.yawRate+=(moment/(1900*(1+.15*blend))-q.yawRate*(.15+.20*blend))*dt;
