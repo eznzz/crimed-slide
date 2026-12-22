@@ -1,7 +1,7 @@
 import * as T from 'three';
 export const hqSurface=()=>new URLSearchParams(location.search).get('hqSurface')!=='0';
 export function hqTexture(name:string,srgb=true){
- const t=new T.TextureLoader().load(import.meta.env.BASE_URL+'textures/wangan_hq/'+name+'.png',undefined,undefined,e=>console.error('Wangan HQ texture failed',name,e));
+ const t=new T.TextureLoader().load(import.meta.env.BASE_URL+'textures/wangan_hq/'+name+'.webp',undefined,undefined,e=>console.error('Wangan HQ texture failed',name,e));
  t.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.minFilter=T.LinearMipmapLinearFilter;return t;
 }
 export function roadPaint(arrow=false){
