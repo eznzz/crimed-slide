@@ -18,12 +18,14 @@ export class ExpresswayLighting{
  const spacing=mix(a.spacing,b.spacing),offset=mix(a.offset,b.offset),height=mix(a.height,b.height);
  // Match the physical lamp positions in ExpresswayRoad.make. Reassign only
  // outside the useful pool radius, fading by distance before switching.
+ const direction=forward< -1?-1:1,lead=continuous?T.MathUtils.clamp(Math.abs(forward)*1.8,24,150):0;
  const candidates:{s:number;side:number;inside:boolean;distance:number}[]=[];
  for(let id=Math.floor(s/CHUNK)-1;id<=Math.floor(s/CHUNK)+1;id++){
  const inside=zone(id*CHUNK+1)===2,count=inside?10:4;
  for(let j=0;j<count;j++){const at=id*CHUNK+(j+.5)*CHUNK/count;for(const side of [-1,1])candidates.push({s:at,side,inside,distance:Math.hypot(at-s,inside?4.7:6.25)});}
  }
- candidates.sort((a,b)=>(a.distance-(continuous?(forward< -1?-1:1)*(a.s-s)*.48:0))-(b.distance-(continuous?(forward< -1?-1:1)*(b.s-s)*.48:0)));
- lights.forEach((l,i)=>{const c=candidates[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*(c.inside?4.7:6.25));l.position.set(p.x,p.y+(c.inside?5.5:8),p.z);const profile=profiles[zone(c.s)];l.color.copy(continuous?profile.lightColor:this.color);l.distance=continuous?(c.inside?100:64):48;l.intensity=(continuous?profile.intensity:mix(a.intensity,b.intensity))*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,continuous?(c.inside?65:42):32,continuous?(c.inside?110:80):64));});
+ const score=(c:typeof candidates[number])=>{const ahead=(c.s-s)*direction;return c.distance-(continuous?ahead*.48:0)-(continuous&&c.inside&&ahead>0&&ahead<lead+40?lead*.8:0);};
+ candidates.sort((a,b)=>score(a)-score(b));
+ lights.forEach((l,i)=>{const c=candidates[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*(c.inside?4.7:6.25));l.position.set(p.x,p.y+(c.inside?5.5:8),p.z);const profile=profiles[zone(c.s)];l.color.copy(continuous?profile.lightColor:this.color);l.distance=continuous?(c.inside?Math.max(100,lead+40):64):48;l.intensity=(continuous?profile.intensity:mix(a.intensity,b.intensity))*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,continuous?(c.inside?Math.max(65,lead):42):32,continuous?(c.inside?Math.max(110,lead+50):80):64));});
  }
 }
