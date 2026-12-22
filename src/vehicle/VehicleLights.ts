@@ -3,7 +3,7 @@ export class VehicleLights{
  private rear:T.MeshStandardMaterial[]=[];
  private front:T.MeshStandardMaterial[]=[];
  private brake=false;
- constructor(private body:T.Group,private car='240sx'){}
+ constructor(private body:T.Group,private car='240sx',private v14=false){}
  bind(){
  const bounds=new T.Box3().setFromObject(this.body);this.body.updateWorldMatrix(true,false);
  const center=this.body.worldToLocal(bounds.getCenter(new T.Vector3()));
@@ -16,14 +16,14 @@ export class VehicleLights{
  const rear=name.includes('taillights_ok_tail')||mat==='tail'||(this.car==='ae86'&&mat==='ae86mi_light1'&&/sm_light_b/.test(name))||(this.car==='rx7'&&mat==='tailight')||(this.car==='r34'&&/taillights_brake|light_brake_center/.test(name))||(this.car==='gt3rs'&&/^(tailght_emissive|ext_tl_third_brake)$/.test(mat));
  const front=name.includes('misc_a_240sx_headlight')||mat==='240sx_headlight__spec'||(this.car==='ae86'&&mat==='ae86mi_light1'&&/sk_light_f/.test(name))||(this.car==='rx7'&&/^headlight_[lr]$/.test(mat))||(this.car==='r34'&&/^(lamp_[ab]|lights_high)_/.test(name))||(this.car==='gt3rs'&&/^(headlight_led|frontlight)$/.test(mat));
  if(!rear&&!front)return;
- const copy=o.material.clone();copy.emissive.set(rear?0xff0803:0xfff0d8);copy.emissiveMap=copy.map;copy.emissiveIntensity=rear?1.8:2.5;o.material=copy;
+ const copy=o.material.clone();copy.emissive.set(rear?0xff0803:0xfff0d8);copy.emissiveMap=copy.map;copy.emissiveIntensity=rear?(this.v14?.85:1.8):(this.v14?1.5:2.5);o.material=copy;
  (rear?this.rear:this.front).push(copy);
  });
  for(const side of [-1,1]){
  const x=center.x+side*width*.34;
- const lamp=new T.SpotLight(0xffefd8,950,65,.32,.55,2);lamp.position.set(x,.04,frontZ+.08);lamp.target.position.set(x,-.45,frontZ-22);this.body.add(lamp,lamp.target);
- const tail=new T.PointLight(0xff1308,5,3,2);tail.position.set(x,.08,rearZ+.06);this.body.add(tail);
+ const lamp=new T.SpotLight(0xffefd8,this.v14?480:950,65,.32,.55,2);lamp.position.set(x,.04,frontZ+.08);lamp.target.position.set(x,-.45,frontZ-22);this.body.add(lamp,lamp.target);
+ const tail=new T.PointLight(0xff1308,this.v14?1.5:5,3,2);tail.position.set(x,.08,rearZ+.06);this.body.add(tail);
  }
  }
- update(brake:boolean){if(brake===this.brake)return;this.brake=brake;for(const m of this.rear)m.emissiveIntensity=brake?5:1.8;}
+ update(brake:boolean){if(brake===this.brake)return;this.brake=brake;for(const m of this.rear)m.emissiveIntensity=brake?(this.v14?2.2:5):(this.v14?.85:1.8);}
 }
