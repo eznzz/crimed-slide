@@ -12,6 +12,8 @@ export class TireEffects {
  private readonly markMesh:T.Mesh;
  private cursor=0;private used=0;
  private previous=new Map<WheelId,T.Vector3>();
+ private edges=new Map<WheelId,{left:number[];right:number[]}>();
+ private localSmoke=new T.Vector3();private inverse=new T.Matrix4();private bodyBounds=new T.Box3();
  private widths=new Map<WheelId,number>();
  private readonly pool=420;
  private particles:{sprite:T.Sprite;life:number;age:number;vx:number;vz:number;size:number}[]=[];
@@ -27,12 +29,13 @@ export class TireEffects {
   for(let i=0;i<this.pool;i++){const sprite=new T.Sprite(new T.SpriteMaterial({map:this.texture,color:0xc9c9c7,transparent:true,opacity:0,depthWrite:false}));sprite.visible=false;this.root.add(sprite);this.particles.push({sprite,life:0,age:0,vx:0,vz:0,size:0});}
  }
  measure(rig:VehicleRig){
+  rig.root.updateMatrixWorld(true);this.bodyBounds.setFromObject(rig.body);this.bodyBounds.applyMatrix4(new T.Matrix4().copy(rig.root.matrixWorld).invert());
   for(const id of ids){const wheel=rig.wheels.get(id);if(!wheel)continue;const box=new T.Box3().setFromObject(wheel.spin),size=box.getSize(new T.Vector3());const width=Math.min(size.x,size.y,size.z);this.widths.set(id,Number.isFinite(width)&&width>.10&&width<.55?width:.225);}
  }
  update(dt:number,physics:VehiclePhysics,rig:VehicleRig,ground:(x:number,z:number)=>number,enabled:boolean){
-  dt=Math.min(.05,Math.max(0,dt));const q=physics.state,speed=Math.hypot(q.vx,q.vz);
-  for(const p of this.particles){if(p.life<=0)continue;p.age+=dt;if(p.age>=p.life){p.life=0;p.sprite.visible=false;continue;}const t=p.age/p.life;p.sprite.position.x+=p.vx*dt;p.sprite.position.z+=p.vz*dt;p.sprite.position.y+=dt*(.45+t*.6);p.sprite.scale.setScalar(p.size*(1+3*t));p.sprite.material.opacity=.46*Math.min(1,t*12)*Math.pow(1-t,1.5);}
-  if(!enabled){this.previous.clear();this.carry.clear();return;}
+  dt=Math.min(.05,Math.max(0,dt));const q=physics.state,speed=Math.hypot(q.vx,q.vz);rig.root.updateMatrixWorld(true);this.inverse.copy(rig.root.matrixWorld).invert();
+  for(const p of this.particles){if(p.life<=0)continue;p.age+=dt;if(p.age>=p.life){p.life=0;p.sprite.visible=false;continue;}const t=p.age/p.life;p.sprite.position.x+=p.vx*dt;p.sprite.position.z+=p.vz*dt;p.sprite.position.y+=dt*(.45+t*.6);p.sprite.scale.setScalar(p.size*(1+3*t));this.localSmoke.copy(p.sprite.position).applyMatrix4(this.inverse);const b=this.bodyBounds;const margin=p.sprite.scale.x*.5;const gap=Math.max(b.min.x-this.localSmoke.x,this.localSmoke.x-b.max.x,b.min.z-this.localSmoke.z,this.localSmoke.z-b.max.z,this.localSmoke.y-b.max.y);p.sprite.material.opacity=.46*Math.min(1,t*12)*Math.pow(1-t,1.5)*T.MathUtils.smoothstep(gap,margin,margin+.35);}
+  if(!enabled){this.previous.clear();this.edges.clear();this.carry.clear();return;}
   rig.root.updateMatrixWorld(true);
   for(const id of ids){
    const w=physics.wheels[id],wheel=rig.wheels.get(id);if(!wheel)continue;
@@ -40,10 +43,22 @@ export class TireEffects {
    const brake=speed>4&&physics.telemetry.acceleration<-3&&Math.abs(w.slip)>.12;
    const drift=speed>3&&Math.abs(w.slipAngle)>.18&&w.load>100;
    const width=this.widths.get(id)??.225;
-   if(brake||drift){const last=this.previous.get(id);if(last){const dx=x-last.x,dz=z-last.z,len=Math.hypot(dx,dz);if(len>.045&&len<4){const nx=-dz/len*width/2,nz=dx/len*width/2;const a=[last.x+nx,ground(last.x+nx,last.z+nz)+.018,last.z+nz],b=[last.x-nx,ground(last.x-nx,last.z-nz)+.018,last.z-nz],c=[x+nx,ground(x+nx,z+nz)+.018,z+nz],d=[x-nx,ground(x-nx,z-nz)+.018,z-nz];this.vertices.set([...a,...b,...c,...b,...d,...c],this.cursor*18);this.cursor=(this.cursor+1)%this.limit;this.used=Math.min(this.limit,this.used+1);this.marks.setDrawRange(0,this.used*6);this.marks.getAttribute('position').needsUpdate=true;}}this.previous.set(id,new T.Vector3(x,y,z));}else this.previous.delete(id);
-   const intensity=drift?clamp((Math.abs(w.slipAngle)-.15)*3+Math.abs(w.slip)*.6):0;
+   if(brake||drift){
+    const last=this.previous.get(id);
+    if(!last){this.previous.set(id,new T.Vector3(x,y,z));}
+    else{const dx=x-last.x,dz=z-last.z,len=Math.hypot(dx,dz);
+     if(len>=4){this.edges.delete(id);this.previous.set(id,new T.Vector3(x,y,z));}
+     else if(len>.045){const nx=-dz/len*width/2,nz=dx/len*width/2;
+      const edge=(px:number,pz:number)=>({left:[px+nx,ground(px+nx,pz+nz)+.018,pz+nz],right:[px-nx,ground(px-nx,pz-nz)+.018,pz-nz]});
+      const old=this.edges.get(id)??edge(last.x,last.z),next=edge(x,z);
+      this.vertices.set([...old.left,...old.right,...next.left,...old.right,...next.right,...next.left],this.cursor*18);
+      this.edges.set(id,next);this.previous.set(id,new T.Vector3(x,y,z));this.cursor=(this.cursor+1)%this.limit;this.used=Math.min(this.limit,this.used+1);this.marks.setDrawRange(0,this.used*6);this.marks.getAttribute('position').needsUpdate=true;
+     }
+    }
+   }else{this.previous.delete(id);this.edges.delete(id);}
+   const intensity=drift&&id.startsWith('R')?clamp((Math.abs(w.slipAngle)-.15)*3+Math.abs(w.slip)*.6):0;
    let carry=(this.carry.get(id)??0)+intensity*65*dt;
-   while(carry>=1){carry--;const p=this.particles.find(p=>p.life<=0);if(!p)break;p.life=2.2+Math.random()*1.3;p.age=0;p.size=.48+Math.random()*.38;p.vx=q.vx*.12+(Math.random()-.5)*1.5;p.vz=q.vz*.12+(Math.random()-.5)*1.5;p.sprite.position.set(x+(Math.random()-.5)*width,y+.16,z+(Math.random()-.5)*width);p.sprite.material.rotation=Math.random()*6.28;p.sprite.material.opacity=0;p.sprite.scale.setScalar(p.size);p.sprite.visible=true;}
+   while(carry>=1){carry--;const p=this.particles.find(p=>p.life<=0);if(!p)break;p.life=2.2+Math.random()*1.3;p.age=0;p.size=.48+Math.random()*.38;const outward=new T.Vector3(id==='RL'?-1:1,0,1.3).transformDirection(rig.root.matrixWorld);p.vx=q.vx*.12+outward.x*2.2+(Math.random()-.5)*.6;p.vz=q.vz*.12+outward.z*2.2+(Math.random()-.5)*.6;p.sprite.position.set(x+(Math.random()-.5)*width,y+.16,z+(Math.random()-.5)*width);p.sprite.material.rotation=Math.random()*6.28;p.sprite.material.opacity=0;p.sprite.scale.setScalar(p.size);p.sprite.visible=true;}
    this.carry.set(id,carry);
   }
  }
