@@ -1,3 +1,6 @@
+import {junctionDeck} from './JunctionDeck';
+import {junctionStripData} from './JunctionStripData';
+import {barrierPlacements as junctionBarrierPlacements} from './BarrierPlacement';
 import {junctionChunk} from './JunctionLayout';
 import {junctionMeshData} from './JunctionMeshData';
 import type {StripData} from './ExpresswayStripData';
@@ -54,6 +57,24 @@ export class ExpresswayRoad{
   const add=(data:StripData,mat:T.Material)=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(data.position,3));geo.setAttribute('uv',new T.BufferAttribute(data.uv,2));geo.setAttribute('normal',new T.BufferAttribute(data.normal,3));geo.setIndex(new T.BufferAttribute(data.index,1));g.add(new T.Mesh(geo,mat));};
   for(const strip of data.pavement)add(strip,this.asphalt);
   for(const strip of data.markings)add(strip,this.paint);
+  const edges=(s:number)=>{const d=junctionDeck(spec,s);return [Math.min(d.main[0],d.exit[0]),Math.max(d.main[1],d.exit[1])] as const;};
+  const paintPoint=(s:number,o:number)=>{const p=point(s,o);return {...p,y:p.y+.02};};
+  const box=new T.Object3D();
+  for(const side of [0,1] as const){
+   const edge=(s:number)=>edges(s)[side];
+   add(junctionStripData(a,b,s=>{const o=edge(s)+(side===0?.925:-.925);return [o-MARK_WIDTH/2,o+MARK_WIDTH/2];},paintPoint),this.paint);
+   const placements=junctionBarrierPlacements(a,b,s=>edge(s)+(side===0?-.175:.175),point,2.8);
+   const wall=new T.InstancedMesh(this.box,this.concrete,placements.length);
+   placements.forEach((p,i)=>{box.position.set(p.x,p.y+.525,p.z);box.rotation.set(p.pitch,p.yaw,0,'YXZ');box.scale.set(.35,1.05,p.length+.03);box.updateMatrix();wall.setMatrixAt(i,box.matrix);});g.add(wall);
+  }
+  for(const side of [0,1] as const){
+   const pieces:ReturnType<typeof junctionBarrierPlacements>=[];
+   for(let s=a;s<b;s+=2){const end=Math.min(b,s+2);const d=junctionDeck(spec,s),e=junctionDeck(spec,end);if(d.gore[1]-d.gore[0]<1.2||e.gore[1]-e.gore[0]<1.2)continue;
+    pieces.push(...junctionBarrierPlacements(s,end,t=>junctionDeck(spec,t).gore[side]+(side===0?.175:-.175),point,2.8));}
+   if(pieces.length){const wall=new T.InstancedMesh(this.box,this.concrete,pieces.length);pieces.forEach((p,i)=>{box.position.set(p.x,p.y+.525,p.z);box.rotation.set(p.pitch,p.yaw,0,'YXZ');box.scale.set(.35,1.05,p.length+.03);box.updateMatrix();wall.setMatrixAt(i,box.matrix);});g.add(wall);}
+  }
+  const lamps=new T.InstancedMesh(this.box,this.lamp,8),posts=new T.InstancedMesh(this.box,this.steel,8);
+  for(let i=0;i<8;i++){const s=a+(Math.floor(i/2)+.5)*40,side=(i%2) as 0|1,p=point(s,edges(s)[side]+(side===0?-.45:.45));box.rotation.set(0,0,0);box.position.set(p.x,p.y+8,p.z);box.scale.set(.4,.14,1.5);box.updateMatrix();lamps.setMatrixAt(i,box.matrix);box.position.y=p.y+4;box.scale.set(.13,8,.13);box.updateMatrix();posts.setMatrixAt(i,box.matrix);}g.add(lamps,posts);
   yield g;return g;
  }
  const modeled=!inside&&this.modelBarriers&&this.addModelBarriers(g,a,b,w);g.add(this.strip(a,b,-w,w,0,0,inside&&this.bakedAsphalt?this.bakedAsphalt:this.asphalt));for(const side of [-1,1]){const o=side*w;if(!modeled)g.add(this.strip(a,b,inside?o+side*.7:o,inside?o+side*.7:o,inside?.48:0,inside?5.8:1.05,inside?this.tunnelWall:this.concrete),this.strip(a,b,inside?o+side*.7:o,inside?o+side*1.05:o+side*.35,inside?5.8:1.05,inside?5.8:1.05,this.concrete));g.add(this.strip(a,b,side*MAIN_SECTION.edge-MARK_WIDTH/2,side*MAIN_SECTION.edge+MARK_WIDTH/2,.02,.02,this.paint));}if(inside)g.add(this.strip(a,b,-w-.7,w+.7,5.8,5.8,this.tunnelRoof));for(let s=a;s<b;s+=16)for(const o of MAIN_SECTION.dividers)g.add(this.strip(s,s+7,o-MARK_WIDTH/2,o+MARK_WIDTH/2,.02,.02,this.paint));
