@@ -25,7 +25,7 @@ export class ExpresswayTraffic{
  visitShadowModels(visit:(model:T.Group)=>void){for(const c of this.slots)if(c.model)visit(c.model);}
  visitShadows(visit:(x:number,z:number,yaw:number,width:number,length:number)=>void){for(const c of this.slots)if(c.model&&c.entry)visit(c.model.position.x,c.model.position.z,c.model.rotation.y,this.bounds.get(c.entry.id)?.width??1.8,c.entry.length);}
  stats(){let pooled=0,active=0;const lod=[0];for(const list of this.pool.values())pooled+=list.length;for(const slot of this.slots)if(slot.model){active++;if(slot.lod!==undefined)lod[slot.lod]++;}return {active,pooled,lod,poolHits:this.poolHits,poolMisses:this.poolMisses,droppedModels:this.droppedModels,disposedMaterials:this.disposedMaterials,meanCandidates:this.queries?this.candidates/this.queries:0,variants:this.variants.size,templates:this.templates.size};}
- private lampAnchors:Record<string,number[][]>={gto:[[.591,.380,-2.035],[.538,.714,2.134]],impreza:[[.539,.626,-1.956],[.691,.848,1.970]],aristo:[[.72,.62,-2.20],[.73,.69,2.20]],npr:[[.76,.76,-2.88],[.735,.585,2.581]],townace:[[.62,.65,-2.04],[.655,1.49,1.96]]};
+ private lampAnchors:Record<string,number[][]>={gto:[[.591,.380,-2.035],[.538,.714,2.134]],impreza:[[.539,.626,-1.956],[.691,.848,1.970]],aristo:[[.72,.62,-2.20],[.73,.69,2.20]],npr:[[.765,.785,-2.799],[.735,.585,2.581]],townace:[[.665,.853,-1.946],[.655,1.49,1.96]]};
  private optics=new WeakMap<T.Group,T.Group>();private aim=new T.Vector3();
  private glowTexture?:T.DataTexture;private beamTexture?:T.DataTexture;private beamGeometry=new T.PlaneGeometry(1,1);
  private readonly glintView=new T.Vector3();private readonly glintWorld=new T.Vector3();private readonly glintNormal=new T.Vector3();private readonly glintRotation=new T.Quaternion();
