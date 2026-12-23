@@ -12,7 +12,7 @@ Baseline: 2026-12-23, V16.4.4 (9966d99). Current sprint supersedes historical en
 
 ## Current sprint — V16.8
 
-- OPT-23 VERIFY: experimental bounds-derived city proxy (`cityProxy=1`), shared procedural window atlas, 12 triangles per building body, original placement and roof lights/neon retained. Original mode remains default. This is a silhouette approximation, not an exact facade bake. CI, visual comparison and runtime acceptance pending. Next: source-derived silhouette/facade baking, city chunk pooling, exact shadow optimization and gantry readback elimination.
+- OPT-23 VERIFY: experimental bounds-derived city proxy (`cityProxy=1`), shared procedural window atlas, 12–36 triangles per building body, original placement and roof lights/neon retained. Original mode remains default. This is a silhouette approximation, not an exact facade bake. CI, visual comparison and runtime acceptance pending. Three-band vertex-derived envelope with conservative fallback implemented; unit tests added, not run. Next: source-derived facade baking, city chunk pooling, exact shadow optimization and gantry readback elimination.
 - V16.7.1 diagnostic runs (anonymous vehicle profiles): 220.2 s / 48.36 FPS and 130.17 s / 47.16 FPS reported; different traffic and route coverage, not controlled A/B. QA-07 not accepted.
 
 ## Previous sprint — V16.7.1

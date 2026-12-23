@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {cityEnvelope} from './CityEnvelope';
 import {CHUNK,point,tunnel} from './ExpresswayProfile';
 type Part={geometry:T.BufferGeometry;material:T.Material;matrix:T.Matrix4};
 type Building={parts:Part[];width:number;depth:number;height:number};
@@ -31,15 +33,18 @@ function makeCityProxies(templates:Building[]):Building[]{
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
  const material=new T.MeshBasicMaterial({map});
  return templates.map((t,i)=>{
-  const geometry=new T.BoxGeometry(t.width,t.height,t.depth);geometry.translate(0,t.height/2,0);
+  const points:number[]=[];const v3=new T.Vector3();for(const part of t.parts){const pos=part.geometry.getAttribute('position');for(let j=0;j<pos.count;j++){v3.fromBufferAttribute(pos,j).applyMatrix4(part.matrix);points.push(v3.x,v3.y,v3.z);}}
+  const boxes=cityEnvelope(points,t.width,t.height,t.depth);const pieces=boxes.map(b=>{const g=new T.BoxGeometry(b.width,b.height,b.depth);g.translate(b.x,b.y,b.z);return g;});
+  for(const geometry of pieces){
   const uv=geometry.getAttribute('uv');
   for(let v=0;v<uv.count;v++){
    const face=Math.floor(v/4),u=uv.getX(v),w=uv.getY(v);
    const panel=face<2?face:face-2;
    if(face===2||face===3)uv.setXY(v,(2+u*8)/512,(2+w*8)/512);
-   else uv.setXY(v,(panel*128+2+u*124)/512,1-(16+i*tile+1+(1-w)*(tile-2))/512);
+   else {const py=geometry.getAttribute('position').getY(v);uv.setXY(v,(panel*128+2+u*124)/512,1-(16+i*tile+1+(1-Math.max(0,Math.min(1,py/t.height)))*(tile-2))/512);}
   }
-  uv.needsUpdate=true;geometry.clearGroups();
+  uv.needsUpdate=true;geometry.clearGroups();}
+  const geometry=mergeGeometries(pieces)!;pieces.forEach(g=>g.dispose());
   return {...t,parts:[{geometry,material,matrix:new T.Matrix4()}]};
  });
 }
