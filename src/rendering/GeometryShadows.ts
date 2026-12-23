@@ -5,7 +5,7 @@ class HullWorkspace{
  private sorted:P[]=[];private chain:P[]=[];
  build(points:P[],count:number,out:P[],order?:number[]){
  const sorted=this.sorted,chain=this.chain;sorted.length=count;for(let i=0;i<count;i++)sorted[i]=points[order?.length===count?order[i]:i];
- sorted.sort((a,b)=>a.x-b.x||a.z-b.z);
+ const compare=(a:P,b:P)=>a.x-b.x||a.z-b.z;let ordered=true;for(let i=1;i<count;i++)if(compare(sorted[i-1],sorted[i])>0){ordered=false;break;}if(!ordered)sorted.sort(compare);
  if(order){order.length=count;for(let i=0;i<count;i++)order[i]=(sorted[i] as P & {index:number}).index;}
  const cross=(a:P,b:P,c:P)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
  let k=0;for(let i=0;i<count;i++){const v=sorted[i];while(k>1&&cross(chain[k-2],chain[k-1],v)<=0)k--;chain[k++]=v;}

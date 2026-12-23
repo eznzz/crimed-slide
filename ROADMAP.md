@@ -1,6 +1,6 @@
 # CRIMED SLIDE — Living roadmap
 
-Baseline: 2026-12-22, V14.4 (PR #35). Current status below supersedes historical entries where they conflict.
+Baseline: 2026-12-23, V16.4.4 (9966d99). Current sprint supersedes historical entries.
 
 ## Maintenance rules
 - Update this file in the same commit/package as every feature, fix or validation; add newly discovered unfinished work, retain stable task IDs and dependencies.
@@ -10,7 +10,16 @@ Baseline: 2026-12-22, V14.4 (PR #35). Current status below supersedes historical
 - Preserve approved 240SX v7 audio, original-model default, approved night sky and 1000 PS limit. Do not reintroduce removed vehicles. Keep experimental features reversible.
 - For each development session: inspect current main and CI, implement coherent tasks, run available tests, update roadmap and subsystem docs, verify deployment when available. Report blockers rather than inventing results.
 
-## Current sprint — V14.5 (planned, not implemented)
+## Current sprint — V16.5
+
+- OPT-16 DONE (test scope): dual topology warmup, 157→157 programs, zero slow frames over 130 s, ready 26.43 s. [Evidence](docs/benchmarks/wangan-v16-4-4.md).
+- OPT-17 VERIFY: exact hull sorted-order fast path, unchanged comparator and hull predicate.
+- OPT-18 VERIFY: bounded rolling road cache, enabled after warmup with preloadWorld=1; 60 pinned segments, forward generation outside active range.
+- OPT-19 TODO: memory byte accounting, frame pacing diagnostics, further exact shadow projection optimization.
+- QA-07 TODO: 300 s reference run, >=59.5 FPS, zero new shaders/slow frames, max frame <=33.3 ms, shadow CPU <=2 ms, scale 1. Repeat on UHD730 and MacBook; control cache and route.
+- Approved scope: Wangan graphics, roughness, traffic, physics and HUD frozen; Playground shares driving reference with F2, Wangan without F2. Eight custom and twelve stock player entries; five NPC models, 19 variants. No exits/junctions or donor GLB barriers; historical tasks proposing these are blocked by user decision. Live reflection disabled in measured reference runs.
+
+## Historical sprint — V14.5 (superseded)
 - [ ] EXP-13 P0: Fix imported wheel node recognition, four-corner calibration, Vellfire eccentricity and caliper separation; verify all five NPCs.
 - [ ] EXP-14 P1: Profile-conforming contact shadows for player and NPCs; localized road lamp and vehicle-light reflections.
 - [ ] EXP-15 P1: Asphalt PBR microstructure, normal/roughness maps, wetness, tire wear and filtering.
