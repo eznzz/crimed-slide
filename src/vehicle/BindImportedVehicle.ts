@@ -42,17 +42,19 @@ export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile)
     return {mesh,box,sz,p,score,good};}).filter(v=>v.good&&v.score>0);
   const mid=center.z,clusters=new Map<WheelId,typeof sorted>();
   for(const item of sorted){const id=quadrant(item.p.x,item.p.z,mid),a=clusters.get(id)??[];a.push(item);clusters.set(id,a);}
-  const chosen=new Map<WheelId,{center:T.Vector3;radius:number;objects:T.Mesh[]}>();
+  const chosen=new Map<WheelId,{center:T.Vector3;radius:number;axis:T.Vector3;objects:T.Mesh[]}>();
   for(const id of ids){const list=clusters.get(id)??[];list.sort((a,b)=>b.score-a.score);
     const main=list[0];if(!main)throw new Error('Stock tire geometry not found: '+car.id+' '+id);
     const selected=list.filter(v=>Math.abs(v.p.z-main.p.z)<.25&&Math.abs(v.p.y-main.p.y)<.22&&v.score>=main.score-8&&v.sz.y<=main.sz.y*1.35);
-    const center=main.p.clone(),radius=Math.max(.16,Math.min(.49,Math.max(main.sz.y,main.sz.z)/2));
-    chosen.set(id,{center,radius,objects:selected.map(v=>v.mesh)});
+    let center=main.p.clone(),radius=Math.max(.16,Math.min(.49,Math.max(main.sz.y,main.sz.z)/2)),axis=new T.Vector3(1,0,0);
+    const tire=selected.filter(v=>/tyre|tire|rubber|tread/i.test(v.mesh.name+' '+(Array.isArray(v.mesh.material)?v.mesh.material.map(m=>m.name).join(' '):v.mesh.material.name))).sort((a,b)=>b.sz.y-a.sz.y)[0]??main;
+    const geometry=tire.mesh.geometry.clone();geometry.applyMatrix4(tire.mesh.matrixWorld);try{const fit=fitWheel([geometry],.55);center=fit.center;radius=fit.radius;axis=fit.axis;}catch(e){console.warn('Stock wheel fit fallback',car.id,id,e);}finally{geometry.dispose();}
+    chosen.set(id,{center,radius,axis,objects:selected.map(v=>v.mesh)});
   }
   const front=(chosen.get('FL')!.center.z+chosen.get('FR')!.center.z)/2,rear=(chosen.get('RL')!.center.z+chosen.get('RR')!.center.z)/2;
   const fraction=.54,cg=front+(rear-front)*(1-fraction),cgHeight=.52;
   const mounts:WheelMount[]=[],radii=new Map<WheelId,number>();
-  for(const id of ids){const group=chosen.get(id)!,w=rig.wheels.get(id)!;w.steer.position.set(group.center.x,group.center.y-cgHeight,group.center.z-cg);
+  for(const id of ids){const group=chosen.get(id)!,w=rig.wheels.get(id)!;w.axis.copy(group.axis);w.steer.position.set(group.center.x,group.center.y-cgHeight,group.center.z-cg);
     const inv=new T.Matrix4().makeTranslation(-group.center.x,-group.center.y,-group.center.z);
     for(const mesh of group.objects){mesh.updateWorldMatrix(true,false);const matrix=inv.clone().multiply(mesh.matrixWorld);mesh.removeFromParent();matrix.decompose(mesh.position,mesh.quaternion,mesh.scale);mesh.matrixAutoUpdate=true;w.spin.add(mesh);}
     radii.set(id,group.radius);mounts.push({id,x:w.steer.position.x,y:w.steer.position.y,z:w.steer.position.z,steer:id.startsWith('F'),driven:['stock-evo6','stock-r34','stock-sti'].includes(car.id)||id.startsWith(isFwd(car.id)?'F':'R')});
