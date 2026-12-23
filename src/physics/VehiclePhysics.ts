@@ -98,9 +98,14 @@ export class VehiclePhysics {
   const slipTarget=-q.yawRate*Math.min(1.2,this.wheelbase*.45)*(1+hand*.8);
   const oldV=v;v+=(slipTarget-v)*(1-Math.exp(-dt*(5-2*hand)));
   const drag=.5*1.225*this.cdA*u*Math.abs(u),rolling=this.crr*this.mass*9.81*Math.tanh(u/1.5);
-  const drive=throttle*(7.8/(1+Math.max(0,u)/32))*smooth((top-u)/9);
-  const coast=(1-throttle)*(drag+rolling)/this.mass;
-  const targetAx=drive-coast-brake*9.2*grip-hand*3.0;
+  const driven=this.mounts.filter(m=>m.driven);
+  const radius=driven.reduce((sum,m)=>sum+(this.radii.get(m.id)??s.wheelRadius),0)/Math.max(1,driven.length)||s.wheelRadius;
+  const topLoad=.5*1.225*this.cdA*top*top+this.crr*this.mass*9.81;
+  const force=this.drivetrain.stepHighway(dt,throttle,u,radius,topLoad,this.mass,hand);
+  const available=Math.sqrt(Math.max(0,(9.81*grip)**2-(u*q.yawRate)**2));
+  const limiter=1-smooth((u-(top-1.5))/1.5);
+  const drive=Math.min(force/this.mass,available,7.8)*limiter;
+  const targetAx=drive-(drag+rolling)/this.mass-brake*Math.min(9.2*this.setup.brake*grip,available)-hand*3.0;
   this.ax+=(targetAx-this.ax)*(1-Math.exp(-dt/.16));
   u=Math.max(0,u+this.ax*dt);if(u>top)u=top+(u-top)*Math.exp(-dt*3);
   this.lateral=(v-oldV)/dt-u*q.yawRate;
@@ -110,8 +115,6 @@ export class VehiclePhysics {
   q.x+=q.vx*dt;q.z+=q.vz*dt;
   this.suspension.step(dt,this.ax,this.lateral);
   for(const m of this.mounts){const w=this.wheels[m.id],radius=this.radii.get(m.id)??s.wheelRadius;w.omega=(u+q.yawRate*m.x)/radius;w.angle-=w.omega*dt;w.slip=0;w.slipAngle=Math.atan2(v+q.yawRate*m.z,Math.max(1,u));w.load=this.suspension.loads[m.id];}
-  const front=this.mounts.some(w=>w.steer&&w.driven)&&!this.mounts.some(w=>!w.steer&&w.driven);
-  this.drivetrain.step(dt,throttle,front?this.wheels.FL.omega:this.wheels.RL.omega,front?this.wheels.FR.omega:this.wheels.RR.omega,hand);
   this.telemetry.speedKmh=Math.hypot(q.vx,q.vz)*3.6;this.telemetry.acceleration=this.ax;this.telemetry.dragN=drag;this.telemetry.rollingN=rolling;this.telemetry.downforceN=0;
  }
 
