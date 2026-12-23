@@ -24,6 +24,7 @@ export class VehiclePhysics {
  readonly suspension=new Suspension(this.setup);
  wheels=Object.fromEntries(wheelMounts().map(w=>[w.id,{omega:0,angle:0,slip:0,slipAngle:0,load:0}])) as Record<WheelId,{omega:number;angle:number;slip:number;slipAngle:number;load:number}>;
  private softSteering=false;setSoftSteering(enabled:boolean){this.softSteering=enabled;}
+ private highwayTuning=false;setHighwayTuning(enabled:boolean){this.highwayTuning=enabled;this.drivetrain.setHighwayTuning(enabled);}
  private steer=0;private ax=0;private lateral=0;private highwayInput=0;
  reset(){this.suspension.reset();this.drivetrain.reset();this.state=initial();this.previous=initial();this.steer=this.ax=this.lateral=this.highwayInput=0;for(const w of Object.values(this.wheels)){w.omega=w.angle=w.slip=w.slipAngle=w.load=0;}}
  // Approximate solid perimeter; oriented footprint, no parked-car contacts.
@@ -95,8 +96,8 @@ export class VehiclePhysics {
   const lateralLimit=8.2*(1-.02*high)*grip*(1-.25*crawl+.12*lowBoost*(1-crawl));
   const highBoost=1+.05*smooth((speed-60/3.6)/(80/3.6));
   const maxSteer=Math.min(.52*(1-.28*crawl+.10*lowBoost*(1-crawl)),Math.atan(lateralLimit*this.wheelbase/Math.max(1,steeringSpeed*steeringSpeed)))*highBoost;
-  const desired=this.highwayInput*maxSteer;
-  this.steer+=(desired-this.steer)*(1-Math.exp(-dt/(.065*(1+.02*high)*(1+.55*crawl))));
+  const desired=this.highwayInput*maxSteer*(this.highwayTuning?this.setup.steering:1);
+  this.steer+=(desired-this.steer)*(1-Math.exp(-dt*(this.highwayTuning?this.setup.steerRate:1)/(.065*(1+.02*high)*(1+.55*crawl))));
   const yawTarget=Math.sign(u)*steeringSpeed*Math.tan(this.steer)/this.wheelbase;
   const yawLimit=lateralLimit/Math.max(5,steeringSpeed)*highBoost;
   q.yawRate+=(clamp(yawTarget,-yawLimit,yawLimit)-q.yawRate)*(1-Math.exp(-dt*(1-.75*hand)/(.10*(1+.02*high)*(1-.12*lowBoost))));

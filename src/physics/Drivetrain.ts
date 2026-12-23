@@ -16,6 +16,7 @@ export class Drivetrain {
  constructor(private setup:Setup=defaults()){}
  private improvedClutch=false;private capacity=420;
  setImprovedClutch(enabled:boolean){this.improvedClutch=enabled;}
+ private highwayTuning=false;setHighwayTuning(enabled:boolean){this.highwayTuning=enabled;}
  private highwayCar='240sx';private profile=engineProfile('240sx');private electric=false;
  configureEngine(id:string){this.highwayCar=id;this.profile=engineProfile(id);this.capacity=Math.max(420,...this.profile.curve.map(v=>v[1]*1.15));this.electric=id==='leaf';this.reset();}
  telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:0,clutchLossKw:0};
@@ -85,7 +86,7 @@ export class Drivetrain {
   // Preserve the approved GT3 RS envelope exactly; other cars use nominal factory power.
   const nominalPS:Record<string,number>={'240sx':360,'180sx':385,s15:370,'911':300,ae86:130,rx7:395,r34:460,'stock-z432':160,'stock-ae86':130,'stock-fc3s':215,'stock-s13':205,'stock-nsx':280,'stock-evo6':280,'stock-s15':250,'stock-r34':280,'stock-sti':280,'stock-m3':420,'stock-abarth':135,'stock-brz':235};
   const scale=this.highwayCar==='gt3rs'?Math.max(limitedPowerScale(p,this.setup.power),(roadLoad*top+mass*top*.55)/Math.max(1,peakW*.72)):(nominalPS[this.highwayCar]??output(p).ps)/Math.max(1,output(p).ps);
-  const engineNm=engineTorque(this.rpm,p.curve)*scale*throttle;
+  const engineNm=engineTorque(this.rpm,p.curve)*scale*throttle*(this.highwayTuning&&this.highwayCar!=='gt3rs'?this.setup.power:1);
   const clutchNm=engineNm*this.clutch*(this.shiftTime>0?0:1);
   const wheelNm=clutchNm*ratio*.92;
   this.telemetry.engineNm=engineNm;this.telemetry.engineKw=engineNm*this.rpm*2*Math.PI/60000;

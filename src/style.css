@@ -28,3 +28,10 @@
 .driving-hud .hud-instruments{width:100%;}
 .driving-hud{width:min(360px,calc(50vw - 36px));}
 @media(max-width:600px){.driving-hud{right:12px;width:calc(50vw - 18px)}.driving-hud .hud-meta{left:12px;bottom:24px;width:calc(50vw - 18px)}.hud-speed{--digit:clamp(15px,5vw,30px)}.hud-gear{--digit:14px}.hud-rpm{--digit:12px}.hud-instruments{column-gap:6px}.hud-speed,.hud-gear,.hud-rpm{gap:4px}}
+
+/* Compact shared reference instruments; preserve transparent seven-segment styling. */
+.driving-hud{width:min(230px,calc(50vw - 36px));}
+.hud-instruments{grid-template-columns:1fr auto;column-gap:10px;row-gap:6px;}
+.hud-speed{--digit:32px}.hud-gear{--digit:18px}.hud-rpm{--digit:15px}
+.hud-speed,.hud-gear,.hud-rpm{gap:5px}.hud-tach .rpm-track{margin-top:5px;max-width:230px;}
+@media(max-width:600px){.driving-hud{width:min(230px,calc(50vw - 18px))}.hud-speed{--digit:clamp(15px,4.5vw,27px)}.hud-gear{--digit:14px}.hud-rpm{--digit:12px}.hud-instruments{column-gap:5px}.hud-speed,.hud-gear,.hud-rpm{gap:3px}}
