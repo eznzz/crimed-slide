@@ -7,7 +7,14 @@ Black matte asphalt replaces olive throughout menu/loading UI. Existing asphalt 
 ## V17.0.3 artwork
 User-provided artistic previews in public/images/missions, mapped by mission ID and shared between menu/loading. Relative Vite base supports renamed Pages path. Locked route retains placeholder. No capture feature. Browser visual acceptance pending.
 
+## V17.0.4 control refinement
+Vehicle selector uses graphite surface, square border, custom chevron and dark native options. PLAY uses solid warm-white fill, black heading-family typography scaled to the detail column, hover inversion and distinct disabled LOCKED. Native picker rendering varies by OS. No routing or gameplay changes; visual verification pending.
+
+V17.0.4 refinement: heading font stack, weight 900 and uppercase for vehicle label, selected value and native options; OS picker may override styling. Reconciled with main c92b1b4 including artwork. CI not yet reported for inspected main.
+
 ## V17.0.2 carousel
 Five slots, three visible, 280ms translation with reduced-motion bypass. Standard gamepad D-pad or left stick selects, A launches unlocked mission, B closes dialog. Edge-triggered input, no gameplay loop changes. Actual gameplay preview files remain pending capture.
 
 PR71 reconciliation: merged main c92b1b4 artwork mapping into five-slot carousel, retained artwork loading identity and both test sets. Main CI success; combined CI and browser/gamepad acceptance pending. PR73 remains separate.
+
+PR71 second reconciliation: main cc22688 includes V17.0.4 controls; retain all control CSS and carousel additions. Main CI success, combined CI pending.
