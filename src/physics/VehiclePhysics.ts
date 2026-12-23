@@ -87,14 +87,14 @@ export class VehiclePhysics {
   const throttle=clamp(input.throttle,0,1),brake=clamp(input.brake,0,1),hand=clamp(input.handbrake,0,1);
   const smooth=(x:number)=>{x=clamp(x,0,1);return x*x*(3-2*x);};
   const high=smooth(speed/65),grip=clamp(surface.friction*gripScale*this.setup.grip,.35,1.3);
-  this.highwayInput+=(clamp(input.steer,-1,1)-this.highwayInput)*(1-Math.exp(-dt/(.085+.015*high)));
-  const lateralLimit=(8.2-.6*high)*grip;
+  this.highwayInput+=(clamp(input.steer,-1,1)-this.highwayInput)*(1-Math.exp(-dt/(.085*(1+.06*high))));
+  const lateralLimit=8.2*(1-.06*high)*grip;
   const maxSteer=Math.min(.52,Math.atan(lateralLimit*this.wheelbase/Math.max(1,u*u)));
   const desired=this.highwayInput*maxSteer;
-  this.steer+=(desired-this.steer)*(1-Math.exp(-dt/(.065+.015*high)));
+  this.steer+=(desired-this.steer)*(1-Math.exp(-dt/(.065*(1+.06*high))));
   const yawTarget=u*Math.tan(this.steer)/this.wheelbase;
   const yawLimit=lateralLimit/Math.max(5,Math.abs(u));
-  q.yawRate+=(clamp(yawTarget,-yawLimit,yawLimit)-q.yawRate)*(1-Math.exp(-dt/(.10+.025*high)));
+  q.yawRate+=(clamp(yawTarget,-yawLimit,yawLimit)-q.yawRate)*(1-Math.exp(-dt/(.10*(1+.06*high))));
   const slipTarget=-q.yawRate*Math.min(1.2,this.wheelbase*.45)*(1+hand*.8);
   const oldV=v;v+=(slipTarget-v)*(1-Math.exp(-dt*(5-2*hand)));
   const drag=.5*1.225*this.cdA*u*Math.abs(u),rolling=this.crr*this.mass*9.81*Math.tanh(u/1.5);
