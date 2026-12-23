@@ -19,3 +19,5 @@ V16.9.1: proxy short signs scale 4x and long signs 1.2x in both dimensions after
 V16.10: build generates city-proxy.json using the same Three.js hierarchy/bounds/envelope extraction as runtime, with material texture references removed for Node parsing. Proxy fetches manifest first; cityAsset=0 forces GLB path, cityProxy=0 retains original city. Manifest validation expects eight templates; build and browser parity pending. cityLights=1 optionally uses 6x4 beacon/halo spheres instead of 8x6, preserving radii, materials and placement; default unchanged.
 
 User-approved sole Wangan city baseline: Super Low Poly City V2. Original display mode and source GLB are scheduled for removal once the exact generated manifest is checked in; retain Jungle Jim attribution and CC BY 4.0 notice. No change to approved facade or sign appearance.
+
+V16.10.1: exact manifest from CI 51406085090 is now the sole runtime city asset. Original GLB and generator removed from active tree; attribution retained. Legacy city URL flags no longer select alternate buildings.
