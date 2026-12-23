@@ -208,3 +208,5 @@ Mandatory invariant, without exceptions: 3-to-2 only when the removed lane physi
 - OPT-23 VERIFY (V16.8.1): user rejected proxy brightness; darken facade atlas and replace constant unlit body shading with non-emissive light-reactive material. Preserve original default, geometry, roof lights and signs. Visual and performance regression pending.
 
 - OPT-23 VERIFY (V16.8.2): user reports windows lost after night correction. Preserve dark facade, restore neutral window contrast and separate roughness atlas (matte walls, smoother glass), no new geometry or emissive windows. Visual and GPU regression pending.
+
+- CITY-SIGN-01 VERIFY (V16.9.1): user requests larger signs; proxy short labels +300% (4x linear dimensions), legacy long phrases +20% (1.2x), applied after roof width fit. Original mode unchanged. Larger overhang and visibility require visual acceptance; no new material or geometry topology.

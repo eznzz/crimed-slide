@@ -13,3 +13,5 @@ V16.8.1 visual correction: user reported overly bright proxy buildings. Dark neu
 V16.8.2: procedural window contrast restored; a matching linear roughness atlas separates matte walls from smoother glass within the same material and geometry. No environment capture or emissive windows. Actual highlights depend on scene lighting; visual acceptance pending.
 
 V16.9: V16.8.2 facade appearance approved by user; proxy is default, cityProxy=0 retains original mode and legacy signs. Proxy signs use one shared atlas and per-instance UV offsets, six format options and nine approved short labels plus three legacy phrases. Existing placement probability retained. Standalone asset and roof lights remain pending; original GLB still loaded. Visual and performance tests pending.
+
+V16.9.1: proxy short signs scale 4x and long signs 1.2x in both dimensions after roof fit. Original mode unchanged. Roof overhang is intentionally permitted; visual acceptance pending. Previously sub-2m signs can now pass the existing visibility threshold.
