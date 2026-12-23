@@ -28,3 +28,6 @@ Vehicle picker shares quality disclosure styling and 220ms opening, scrollable o
 Artwork fix: absolute document-relative URLs avoid resolving runtime CSS variables under Vite's assets directory. All three source WebP files verified present; deployed rendering not yet verified.
 
 Navigation INFO/SETTINGS/CREDITS now use solid PLAY colors and heading font, retaining original padding and font size. Artwork URL resolution is document-relative rather than stylesheet-relative; verify all three cards and loading previews after deployment.
+
+## V17.0.7 approved visual baseline
+User approved V17 interface and locked artwork. Continuous 1px graphite frames, warm-white active frame, no perforation. Locked preview uses locked.webp; route remains disabled. Asset upload and deployment verification pending. Preserve approved visual identity in subsequent work.

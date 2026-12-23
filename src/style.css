@@ -64,3 +64,6 @@
 
 /* V17.0.6 navigation buttons: PLAY palette and typography, original dimensions. */
 .nr-menu header nav button[data-panel]{background:#efeddd;color:#101010;border:1px solid #efeddd;border-radius:0;font-family:Impact,'Arial Narrow','Arial Black',sans-serif;font-weight:900;font-style:normal;box-shadow:none;text-shadow:none}.nr-menu header nav button[data-panel]:hover{background:#101010;color:#efeddd}
+
+/* V17.0.7 approved continuous card frames. */
+.nr-menu .nr-track .nr-card{border:1px solid #777!important;outline:none}.nr-menu .nr-track .nr-card.active{border-color:#efeddd!important}.nr-menu .nr-track .nr-card:focus-visible{outline:2px solid #efeddd;outline-offset:-4px}.nr-loading-preview{border:1px solid #777!important}
