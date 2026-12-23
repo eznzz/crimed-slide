@@ -8,6 +8,7 @@ const profiles=[
 ].map(p=>({...p,lightColor:new T.Color(p.color),ambientColor:new T.Color(p.ambient)}));
 const replacementPanels=()=>typeof location!=='undefined'&&new URLSearchParams(location.search).get('noisePanels')!=='0';
 function zone(s:number){const k=((Math.floor(s/CHUNK)%12)+12)%12;return k<3?(replacementPanels()?3:0):k<5?1:k<8?2:3;}
+export const LIGHT_ACTIVATION_SCALE=5;
 export class ExpresswayLighting{
  private color=new T.Color();private ambient=new T.Color();
  update(s:number,lights:T.PointLight[],hemisphere:T.HemisphereLight,cinematic=false,v14=false,forward=0,continuous=true){
@@ -19,11 +20,11 @@ export class ExpresswayLighting{
  // Match the physical lamp positions in ExpresswayRoad.make. Reassign only
  // outside the useful pool radius, fading by distance before switching.
  const candidates:{s:number;side:number;inside:boolean;distance:number}[]=[];
- for(let id=Math.floor(s/CHUNK)-1;id<=Math.floor(s/CHUNK)+1;id++){
+ for(let id=Math.floor((s-110*LIGHT_ACTIVATION_SCALE)/CHUNK);id<=Math.floor((s+110*LIGHT_ACTIVATION_SCALE)/CHUNK);id++){
  const inside=zone(id*CHUNK+1)===2,count=inside?10:4;
  for(let j=0;j<count;j++){const at=id*CHUNK+(j+.5)*CHUNK/count;for(const side of [-1,1])candidates.push({s:at,side,inside,distance:Math.hypot(at-s,inside?4.7:6.25)});}
  }
  candidates.sort((a,b)=>(a.distance-(continuous?(forward< -1?-1:1)*(a.s-s)*.48:0))-(b.distance-(continuous?(forward< -1?-1:1)*(b.s-s)*.48:0)));
- lights.forEach((l,i)=>{const c=candidates[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*(c.inside?4.7:6.25));l.position.set(p.x,p.y+(c.inside?5.5:8),p.z);const profile=profiles[zone(c.s)];l.color.copy(continuous?profile.lightColor:this.color);l.distance=continuous?(c.inside?100:64):48;l.intensity=(continuous?profile.intensity:mix(a.intensity,b.intensity))*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,continuous?(c.inside?65:42):32,continuous?(c.inside?110:80):64));});
+ lights.forEach((l,i)=>{const c=candidates[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*(c.inside?4.7:6.25));l.position.set(p.x,p.y+(c.inside?5.5:8),p.z);const profile=profiles[zone(c.s)];l.color.copy(continuous?profile.lightColor:this.color);l.distance=continuous?(c.inside?100:64):48;l.intensity=(continuous?profile.intensity:mix(a.intensity,b.intensity))*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,(continuous?(c.inside?65:42):32)*LIGHT_ACTIVATION_SCALE,(continuous?(c.inside?110:80):64)*LIGHT_ACTIVATION_SCALE));});
  }
 }
