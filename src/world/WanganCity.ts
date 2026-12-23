@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {cityEnvelope} from './CityEnvelope';
+import {extractCityShapes,validCityShapes,type CityShape} from './CityEnvelope';
 import {CHUNK,point,tunnel} from './ExpresswayProfile';
 type Part={geometry:T.BufferGeometry;material:T.Material;matrix:T.Matrix4};
 type Building={parts:Part[];width:number;depth:number;height:number};
@@ -16,11 +16,11 @@ function neonMaterial(phrase:string,color:string){
 
 
 // Experimental bounds-derived proxy. Original templates remain the placement reference.
-function makeCityProxies(templates:Building[]):Building[]{
+function makeCityProxies(templates:CityShape[]):Building[]{
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
- const ctx=canvas.getContext('2d');if(!ctx)return templates;
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('City facade canvas unavailable');
  ctx.fillStyle='#101218';ctx.fillRect(0,0,512,512);
- const roughCanvas=document.createElement('canvas');roughCanvas.width=512;roughCanvas.height=512;const rough=roughCanvas.getContext('2d');if(!rough)return templates;rough.fillStyle='#e6e6e6';rough.fillRect(0,0,512,512);
+ const roughCanvas=document.createElement('canvas');roughCanvas.width=512;roughCanvas.height=512;const rough=roughCanvas.getContext('2d');if(!rough)throw Error('City roughness canvas unavailable');rough.fillStyle='#e6e6e6';rough.fillRect(0,0,512,512);
  const rows=templates.length, tile=480/rows;
  templates.forEach((t,i)=>{
   const y=16+i*tile, floors=Math.max(2,Math.min(16,Math.round(t.height/3.2)));
@@ -38,8 +38,7 @@ function makeCityProxies(templates:Building[]):Building[]{
  const roughnessMap=new T.CanvasTexture(roughCanvas);roughnessMap.anisotropy=4;
  const material=new T.MeshStandardMaterial({map,roughnessMap,color:0x888888,roughness:1,metalness:0,envMapIntensity:0,emissive:0x000000});
  return templates.map((t,i)=>{
-  const points:number[]=[];const v3=new T.Vector3();for(const part of t.parts){const pos=part.geometry.getAttribute('position');for(let j=0;j<pos.count;j++){v3.fromBufferAttribute(pos,j).applyMatrix4(part.matrix);points.push(v3.x,v3.y,v3.z);}}
-  const boxes=cityEnvelope(points,t.width,t.height,t.depth);const pieces=boxes.map(b=>{const g=new T.BoxGeometry(b.width,b.height,b.depth);g.translate(b.x,b.y,b.z);return g;});
+  const boxes=t.boxes;const pieces=boxes.map(b=>{const g=new T.BoxGeometry(b.width,b.height,b.depth);g.translate(b.x,b.y,b.z);return g;});
   for(const geometry of pieces){
   const uv=geometry.getAttribute('uv');
   for(let v=0;v<uv.count;v++){
@@ -56,8 +55,11 @@ function makeCityProxies(templates:Building[]):Building[]{
 
 export class WanganCity{
  private signs:CitySigns|null=null;private neonGeometry=new T.PlaneGeometry(1,1);private neonMaterials:T.MeshBasicMaterial[]=[];
- constructor(private v14=false,private independent=false,private proxy=false){if(proxy)this.signs=new CitySigns();else this.neonMaterials=neonPhrases.map(([phrase,color])=>neonMaterial(phrase,color));} readonly root=new T.Group();private templates:Building[]=[];private chunks=new Map<number,T.Group>();private center=NaN;private beaconGeometry=new T.SphereGeometry(.48,8,6);private beaconMaterial=new T.MeshBasicMaterial({color:0xff3030,toneMapped:false,fog:false});private haloGeometry=new T.SphereGeometry(.85,8,6);private haloMaterial=new T.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.12,toneMapped:false,fog:false,depthWrite:false,blending:T.AdditiveBlending});
+ constructor(private v14=false,private independent=false,private proxy=false,private compactLights=false){if(compactLights&&proxy){this.beaconGeometry.dispose();this.haloGeometry.dispose();this.beaconGeometry=new T.SphereGeometry(.48,6,4);this.haloGeometry=new T.SphereGeometry(.85,6,4);}if(proxy)this.signs=new CitySigns();else this.neonMaterials=neonPhrases.map(([phrase,color])=>neonMaterial(phrase,color));} readonly root=new T.Group();private templates:Building[]=[];private chunks=new Map<number,T.Group>();private center=NaN;private beaconGeometry=new T.SphereGeometry(.48,8,6);private beaconMaterial=new T.MeshBasicMaterial({color:0xff3030,toneMapped:false,fog:false});private haloGeometry=new T.SphereGeometry(.85,8,6);private haloMaterial=new T.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.12,toneMapped:false,fog:false,depthWrite:false,blending:T.AdditiveBlending});
+ private assetSource='glb';
+ prepareShapes(shapes:unknown){if(!this.proxy||!validCityShapes(shapes))return false;this.templates=makeCityProxies(shapes);this.assetSource='manifest';return true;}
  prepare(scene:T.Object3D){
+  if(this.proxy){const shapes=extractCityShapes(scene);if(!shapes.length)return false;this.templates=makeCityProxies(shapes);this.assetSource='glb';return true;}
   scene.updateMatrixWorld(true);const groups:T.Object3D[]=[];
   scene.traverse(o=>{if(/Low.poly.Building.[1-7].*by.JJ|Low.poly.city.block1/i.test(o.name))groups.push(o);});
   const materials=new Map<T.Material,T.Material>();
@@ -65,10 +67,9 @@ export class WanganCity{
    group.traverse(o=>{if(!(o instanceof T.Mesh)||Array.isArray(o.material))return;const original:T.Material=o.material;let material=materials.get(original);if(!material){const cloned:T.Material=original.clone();material=cloned;const window=/window|glazing|fenster|glass/i.test(original.name);if(material instanceof T.MeshStandardMaterial){material.emissive.set(0x000000);material.color.multiplyScalar(.19);material.emissiveIntensity=0;material.envMapIntensity=0;if(this.v14){material.envMapIntensity=0;material.map&&(material.map.anisotropy=4);}material.metalness=0;material.roughness=.9;}if(window&&material instanceof T.MeshStandardMaterial){material.emissive.set(0xffdfad);material.emissiveIntensity=.85;material.emissiveMap=material.map;material.color.set(0x888888);}if(this.independent&&!window&&material instanceof T.MeshStandardMaterial){material=new T.MeshBasicMaterial({map:material.map,color:0x303030,side:material.side,transparent:material.transparent,opacity:material.opacity,alphaTest:material.alphaTest});cloned.dispose();}materials.set(original,material);}if(!material)return;parts.push({geometry:o.geometry,material,matrix:offset.clone().multiply(o.matrixWorld)});});
    if(parts.length)this.templates.push({parts,width:bounds.max.x-bounds.min.x,depth:bounds.max.z-bounds.min.z,height:bounds.max.y-bounds.min.y});
   }
-  if(this.proxy&&this.templates.length)this.templates=makeCityProxies(this.templates);
   return this.templates.length>0;
  }
- get stats(){let batches=0,instances=0,triangles=0;for(const g of this.chunks.values())for(const o of g.children)if(o instanceof T.InstancedMesh){batches++;instances+=o.count;triangles+=o.count*(o.geometry.index?.count??o.geometry.getAttribute('position').count)/3;}return {mode:this.proxy?'proxy':'original',templates:this.templates.length,parts:this.templates.reduce((n,t)=>n+t.parts.length,0),chunks:this.chunks.size,batches,instances,triangles};}
+ get stats(){let batches=0,instances=0,triangles=0;for(const g of this.chunks.values())for(const o of g.children)if(o instanceof T.InstancedMesh){batches++;instances+=o.count;triangles+=o.count*(o.geometry.index?.count??o.geometry.getAttribute('position').count)/3;}return {assetSource:this.assetSource,compactLights:this.proxy&&this.compactLights,mode:this.proxy?'proxy':'original',templates:this.templates.length,parts:this.templates.reduce((n,t)=>n+t.parts.length,0),chunks:this.chunks.size,batches,instances,triangles};}
  update(s:number){if(!this.templates.length)return;const c=Math.floor(s/CHUNK);if(c===this.center)return;this.center=c;
   for(const [id,g] of this.chunks)if(id<c-3||id>c+5){this.root.remove(g);g.traverse(o=>{if(o instanceof T.InstancedMesh){if(o.userData.citySignBatch)o.geometry.dispose();o.dispose();}});this.chunks.delete(id);}
   for(let id=c-3;id<=c+5;id++){if(this.chunks.has(id)||tunnel(id*CHUNK+1))continue;const g=new T.Group();const batches=new Map<Part,T.Matrix4[]>();const d=new T.Object3D();const lights:T.Matrix4[]=[];const neon:{matrix:T.Matrix4;tile:number}[]=[];

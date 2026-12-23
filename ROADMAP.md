@@ -10,14 +10,14 @@ Baseline: 2026-12-23, V16.4.4 (9966d99). Current sprint supersedes historical en
 - Preserve approved 240SX v7 audio, original-model default, approved night sky and 1000 PS limit. Do not reintroduce removed vehicles. Keep experimental features reversible.
 - For each development session: inspect current main and CI, implement coherent tasks, run available tests, update roadmap and subsystem docs, verify deployment when available. Report blockers rather than inventing results.
 
-## Current sprint — V16.9
+## Current sprint — V16.10
 
 - VEH-STOCK-FD VERIFY: CI fix: MotorV8 finite-sample coverage includes all entries; distinct timbre assertion excludes catalog-only stock-fd until separate audio profile is explicitly approved.  register uploaded 2002 Mazda RX-7 Spirit R Type A in stock selector (13 stock / 8 custom). Generic provisional import defaults only; orientation, wheel binding, optics, physics, audio, optimization and attribution review deferred. No visual or driving acceptance yet.
 
 - OPT-23 VERIFY: V16.8.2 user-approved visual baseline; proxy now default, original reversible via cityProxy=0. Final runtime QA pending.
 - CITY-SIGN-01 VERIFY: nine approved short Japanese labels plus three existing phrases; six formats, shared instanced atlas, unchanged placement probability. Visual/GPU acceptance pending.
-- CITY-ASSET-01 TODO: standalone source-derived proxy asset; original GLB still required.
-- CITY-LIGHT-01 TODO: reversible roof beacon optimization; preserve appearance.
+- CITY-ASSET-01 VERIFY: build-time geometry-only GLTFLoader extraction, shared envelope algorithm, compact JSON default in proxy mode with GLB fallback and cityAsset=0 reference. CI and runtime equivalence pending.
+- CITY-LIGHT-01 VERIFY: optional cityLights=1 reduces sphere segments from 8x6 to 6x4, preserves radii/materials/placement; default unchanged pending visual and GPU acceptance.
 - OPT-17 VERIFY: further exact shadow projection/hull optimization pending.
 
 ## Planned sprint — V17.0 NIHONGO RUSH / Visual Identity
