@@ -24,3 +24,5 @@ Mandatory invariant, without exceptions: 3-to-2 only when the removed lane physi
 
 ## V16.12 gantry composition candidate
 `gantryComposite=1` draws the existing background directly before the unchanged foreground. Legacy default preserves the exact approved pixel replacement. Candidate removes per-sign readback and writeback; antialiased edge pixels can differ and texture readiness timing can differ. Validate both tunnel and open-road signs, unique KP, rolling cache and startup/runtime stage maxima before promotion.
+
+V16.12 default promotion: user visually approved direct composition; `gantryComposite=0` restores legacy. Runtime log confirms no readback stages in tested preload region; rolling and dedicated regression coverage pending.
