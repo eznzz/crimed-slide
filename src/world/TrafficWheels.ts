@@ -28,6 +28,15 @@ function fitAxle(object:T.Object3D){
  return {axis,center:box.getCenter(new T.Vector3()).applyQuaternion(q).add(mean),radius:(size.y+size.z)/4};
 }
 export function prepareTrafficWheels(root:T.Group,id:string=''){
+ // NPR has four explicitly identified original wheel primitives; do not infer them from body islands.
+ if(id==='npr'){
+ root.updateMatrixWorld(true);
+ const parts:T.Mesh[]=[];root.traverse(o=>{if(o instanceof T.Mesh&&/^mat_0000_(front|rear)$/i.test(materialName(o)))parts.push(o);});
+ if(parts.length===4&&parts.filter(o=>/front$/i.test(materialName(o))).length===2){
+ for(const o of parts){const front=/front$/i.test(materialName(o));const box=new T.Box3().setFromObject(o,true),center=box.getCenter(new T.Vector3()),size=box.getSize(new T.Vector3());const pivot=new T.Group(),spin=new T.Group();pivot.name='npc-wheel-steer';spin.name='npc-wheel-spin';pivot.position.copy(root.worldToLocal(center.clone()));pivot.userData.npcWheel={radius:(size.y+size.z)/4,front};spin.userData.npcWheelSpin=true;root.add(pivot);pivot.add(spin);root.updateMatrixWorld(true);spin.attach(o);}
+ return 4;
+ }
+ }
  separateWheelIslands(root,true);
  root.updateMatrixWorld(true);
  const candidates:T.Object3D[]=[];
