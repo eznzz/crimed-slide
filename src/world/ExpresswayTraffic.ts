@@ -47,9 +47,9 @@ export class ExpresswayTraffic{
  const entries=trafficFleet.flatMap(entry=>this.templates.has(entry.id+':0')?Array.from({length:entry.id==='npr'?1:entry.colors.length},(_,color)=>({entry,color})):[]);
  let done=0;for(const {entry,color} of entries){const id=entry.id,key=this.variantKey(id,color,0),base=this.templates.get(id+':0')!;let variant=this.variants.get(key);
  if(!variant){variant=id==='npr'?base:cloneSkeleton(base) as T.Group;if(id!=='npr')paintTrafficBody(variant,entry.paint,entry.colors[color],id==='townace'?o=>/^Object_51(?:_\d+)?$/i.test(o.name)||/^Object_28(?:_\d+)?$/i.test(o.geometry.name):undefined);this.variants.set(key,variant);}
- const copy=cloneSkeleton(variant) as T.Group;const p=point(this.center+18,0);copy.position.set(p.x,p.y,p.z);this.bindOptics(copy,id);scene.add(copy);
+ const copy=cloneSkeleton(variant) as T.Group;const p=point(this.center+18,0);copy.position.set(p.x,p.y,p.z);this.bindOptics(copy,id);const culling=new Map<T.Object3D,boolean>();copy.traverse(o=>{culling.set(o,o.frustumCulled);o.frustumCulled=false;});scene.add(copy);
  try{await renderer.compileAsync(copy,camera,scene);copy.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.Sprite)for(const m of Array.isArray(o.material)?o.material:[o.material])for(const value of Object.values(m))if(value instanceof T.Texture)renderer.initTexture(value);});if(warmPipeline)await warmPipeline();renderer.render(scene,camera);}
- finally{scene.remove(copy);if(this.pooledCount<12){let list=this.pool.get(key);if(!list){list=[];this.pool.set(key,list);}list.push(copy);this.pooledCount++;}else{const optics=this.optics.get(copy);if(optics)for(const o of optics.children)if(o instanceof T.Sprite)o.material.dispose();}}
+ finally{scene.remove(copy);for(const [o,value] of culling)o.frustumCulled=value;if(this.pooledCount<12){let list=this.pool.get(key);if(!list){list=[];this.pool.set(key,list);}list.push(copy);this.pooledCount++;}else{const optics=this.optics.get(copy);if(optics)for(const o of optics.children)if(o instanceof T.Sprite)o.material.dispose();}}
  progress(++done,entries.length);await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));}
  }
  loadCivilianModels(load:(file:string)=>Promise<T.Group>){return this.loading??=this.loadTemplates(load);}
