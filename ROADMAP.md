@@ -10,7 +10,12 @@ Baseline: 2026-12-23, V16.4.4 (9966d99). Current sprint supersedes historical en
 - Preserve approved 240SX v7 audio, original-model default, approved night sky and 1000 PS limit. Do not reintroduce removed vehicles. Keep experimental features reversible.
 - For each development session: inspect current main and CI, implement coherent tasks, run available tests, update roadmap and subsystem docs, verify deployment when available. Report blockers rather than inventing results.
 
-## Current sprint — V16.7.1
+## Current sprint — V16.8
+
+- OPT-23 VERIFY: experimental bounds-derived city proxy (`cityProxy=1`), shared procedural window atlas, 12 triangles per building body, original placement and roof lights/neon retained. Original mode remains default. This is a silhouette approximation, not an exact facade bake. CI, visual comparison and runtime acceptance pending. Next: source-derived silhouette/facade baking, city chunk pooling, exact shadow optimization and gantry readback elimination.
+- V16.7.1 diagnostic runs (anonymous vehicle profiles): 220.2 s / 48.36 FPS and 130.17 s / 47.16 FPS reported; different traffic and route coverage, not controlled A/B. QA-07 not accepted.
+
+## Previous sprint — V16.7.1
 
 - OPT-16 DONE (test scope): dual topology warmup, 157→157 programs, zero slow frames over 130 s, ready 26.43 s. [Evidence](docs/benchmarks/wangan-v16-4-4.md).
 - OPT-17 VERIFY: exact hull sorted-order fast path, unchanged comparator and hull predicate.

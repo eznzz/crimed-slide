@@ -10,9 +10,43 @@ function neonMaterial(phrase:string,color:string){
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
  return new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
 }
+
+// Experimental bounds-derived proxy. Original templates remain the placement reference.
+function makeCityProxies(templates:Building[]):Building[]{
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
+ const ctx=canvas.getContext('2d');if(!ctx)return templates;
+ ctx.fillStyle='#252830';ctx.fillRect(0,0,512,512);
+ const rows=templates.length, tile=480/rows;
+ templates.forEach((t,i)=>{
+  const y=16+i*tile, floors=Math.max(2,Math.min(16,Math.round(t.height/3.2)));
+  for(let face=0;face<4;face++){
+   const x=face*128, cols=Math.max(2,Math.min(12,Math.round((face%2?t.width:t.depth)/3)));
+   for(let r=0;r<floors;r++)for(let c=0;c<cols;c++){
+    const hash=(Math.imul(i+1,73856093)^Math.imul(face+1,19349663)^Math.imul(r*cols+c+1,83492791))>>>0;
+    ctx.fillStyle=hash%5===0?'#393b42':hash%3===0?'#9b7952':'#c6ad83';
+    ctx.fillRect(x+4+(c+.18)*120/cols,y+2+(r+.18)*(tile-4)/floors,120/cols*.62,(tile-4)/floors*.58);
+   }
+  }
+ });
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ const material=new T.MeshBasicMaterial({map});
+ return templates.map((t,i)=>{
+  const geometry=new T.BoxGeometry(t.width,t.height,t.depth);geometry.translate(0,t.height/2,0);
+  const uv=geometry.getAttribute('uv');
+  for(let v=0;v<uv.count;v++){
+   const face=Math.floor(v/4),u=uv.getX(v),w=uv.getY(v);
+   const panel=face<2?face:face-2;
+   if(face===2||face===3)uv.setXY(v,(2+u*8)/512,(2+w*8)/512);
+   else uv.setXY(v,(panel*128+2+u*124)/512,1-(16+i*tile+1+(1-w)*(tile-2))/512);
+  }
+  uv.needsUpdate=true;geometry.clearGroups();
+  return {...t,parts:[{geometry,material,matrix:new T.Matrix4()}]};
+ });
+}
+
 export class WanganCity{
  private neonGeometry=new T.PlaneGeometry(1,1);private neonMaterials=neonPhrases.map(([phrase,color])=>neonMaterial(phrase,color));
- constructor(private v14=false,private independent=false){} readonly root=new T.Group();private templates:Building[]=[];private chunks=new Map<number,T.Group>();private center=NaN;private beaconGeometry=new T.SphereGeometry(.48,8,6);private beaconMaterial=new T.MeshBasicMaterial({color:0xff3030,toneMapped:false,fog:false});private haloGeometry=new T.SphereGeometry(.85,8,6);private haloMaterial=new T.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.12,toneMapped:false,fog:false,depthWrite:false,blending:T.AdditiveBlending});
+ constructor(private v14=false,private independent=false,private proxy=false){} readonly root=new T.Group();private templates:Building[]=[];private chunks=new Map<number,T.Group>();private center=NaN;private beaconGeometry=new T.SphereGeometry(.48,8,6);private beaconMaterial=new T.MeshBasicMaterial({color:0xff3030,toneMapped:false,fog:false});private haloGeometry=new T.SphereGeometry(.85,8,6);private haloMaterial=new T.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.12,toneMapped:false,fog:false,depthWrite:false,blending:T.AdditiveBlending});
  prepare(scene:T.Object3D){
   scene.updateMatrixWorld(true);const groups:T.Object3D[]=[];
   scene.traverse(o=>{if(/Low.poly.Building.[1-7].*by.JJ|Low.poly.city.block1/i.test(o.name))groups.push(o);});
@@ -21,8 +55,10 @@ export class WanganCity{
    group.traverse(o=>{if(!(o instanceof T.Mesh)||Array.isArray(o.material))return;const original:T.Material=o.material;let material=materials.get(original);if(!material){const cloned:T.Material=original.clone();material=cloned;const window=/window|glazing|fenster|glass/i.test(original.name);if(material instanceof T.MeshStandardMaterial){material.emissive.set(0x000000);material.color.multiplyScalar(.19);material.emissiveIntensity=0;material.envMapIntensity=0;if(this.v14){material.envMapIntensity=0;material.map&&(material.map.anisotropy=4);}material.metalness=0;material.roughness=.9;}if(window&&material instanceof T.MeshStandardMaterial){material.emissive.set(0xffdfad);material.emissiveIntensity=.85;material.emissiveMap=material.map;material.color.set(0x888888);}if(this.independent&&!window&&material instanceof T.MeshStandardMaterial){material=new T.MeshBasicMaterial({map:material.map,color:0x303030,side:material.side,transparent:material.transparent,opacity:material.opacity,alphaTest:material.alphaTest});cloned.dispose();}materials.set(original,material);}if(!material)return;parts.push({geometry:o.geometry,material,matrix:offset.clone().multiply(o.matrixWorld)});});
    if(parts.length)this.templates.push({parts,width:bounds.max.x-bounds.min.x,depth:bounds.max.z-bounds.min.z,height:bounds.max.y-bounds.min.y});
   }
+  if(this.proxy&&this.templates.length)this.templates=makeCityProxies(this.templates);
   return this.templates.length>0;
  }
+ get stats(){let batches=0,instances=0,triangles=0;for(const g of this.chunks.values())for(const o of g.children)if(o instanceof T.InstancedMesh){batches++;instances+=o.count;triangles+=o.count*(o.geometry.index?.count??o.geometry.getAttribute('position').count)/3;}return {mode:this.proxy?'proxy':'original',templates:this.templates.length,parts:this.templates.reduce((n,t)=>n+t.parts.length,0),chunks:this.chunks.size,batches,instances,triangles};}
  update(s:number){if(!this.templates.length)return;const c=Math.floor(s/CHUNK);if(c===this.center)return;this.center=c;
   for(const [id,g] of this.chunks)if(id<c-3||id>c+5){this.root.remove(g);g.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();});this.chunks.delete(id);}
   for(let id=c-3;id<=c+5;id++){if(this.chunks.has(id)||tunnel(id*CHUNK+1))continue;const g=new T.Group();const batches=new Map<Part,T.Matrix4[]>();const d=new T.Object3D();const lights:T.Matrix4[]=[];const neon:T.Matrix4[][]=[[],[],[]];
