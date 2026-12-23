@@ -6,3 +6,8 @@ Black matte asphalt replaces olive throughout menu/loading UI. Existing asphalt 
 
 ## V17.0.3 artwork
 User-provided artistic previews in public/images/missions, mapped by mission ID and shared between menu/loading. Relative Vite base supports renamed Pages path. Locked route retains placeholder. No capture feature. Browser visual acceptance pending.
+
+## V17.0.4 control refinement
+Vehicle selector uses graphite surface, square border, custom chevron and dark native options. PLAY uses solid warm-white fill, black heading-family typography scaled to the detail column, hover inversion and distinct disabled LOCKED. Native picker rendering varies by OS. No routing or gameplay changes; visual verification pending.
+
+V17.0.4 refinement: heading font stack, weight 900 and uppercase for vehicle label, selected value and native options; OS picker may override styling. Reconciled with main c92b1b4 including artwork. CI not yet reported for inspected main.
