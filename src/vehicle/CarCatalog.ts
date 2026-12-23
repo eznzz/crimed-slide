@@ -8,7 +8,19 @@ export const cars=[
  {id:'rx7',name:'Mazda RX-7 VeilSide',file:'1997_veilside_fortune_mazda_rx-7_fd_tokyo_drift.glb',length:4.5,cylinders:4,tone:1.45,exhaust:1.1,engine:'Rotary-inspired approximation'},
  {id:'r34',name:'Nissan Skyline GT-R R34',file:'nissan_skyline_gtr_r34_v-spec.glb',length:4.6,cylinders:6,tone:.85,exhaust:1.15,engine:'RB26-inspired I6'},
  {id:'gt3rs',name:'Porsche 911 GT3 RS',file:'porsche_911_gt3_rs_weissach.glb',length:4.57,cylinders:6,tone:1.3,exhaust:.92,engine:'GT3-inspired flat-six'}
-
+,
+ {id:"stock-z432",name:"Nissan Fairlady Z 432",file:"../vehicles/stock/1969_nissan_fairlady_z_432.glb",length:4.115,cylinders:6,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
+ {id:"stock-ae86",name:"Toyota Sprinter Trueno GT-Apex",file:"../vehicles/stock/1983_toyota_sprinter_trueno_gt-apex_ae86.glb",length:4.205,cylinders:4,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
+ {id:"stock-fc3s",name:"Mazda Savanna RX-7 Infini III",file:"../vehicles/stock/1989_mazda_savanna_rx-7_infini_iii_fc3s.glb",length:4.335,cylinders:4,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
+ {id:"stock-s13",name:"Nissan Silvia K’s S13",file:"../vehicles/stock/1990_nissan_silvia_ks_diamond_selection_s13.glb",length:4.47,cylinders:4,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
+ {id:"stock-nsx",name:"Honda NSX-R",file:"../vehicles/stock/1997_honda_nsx-r.glb",length:4.43,cylinders:6,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
+ {id:"stock-evo6",name:"Mitsubishi Lancer Evo VI GSR",file:"../vehicles/stock/1999_mitsubishi_lancer_evo_vi_gsr.glb",length:4.35,cylinders:4,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
+ {id:"stock-s15",name:"Nissan Silvia S15",file:"../vehicles/stock/2000_nissan_silvia_s15.glb",length:4.445,cylinders:4,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
+ {id:"stock-r34",name:"Nissan Skyline GT-R V-Spec II Nür",file:"../vehicles/stock/2002_nissan_skyline_gt-r_v-spec_ii_nur_r34.glb",length:4.6,cylinders:6,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
+ {id:"stock-sti",name:"Subaru Impreza WRX STI",file:"../vehicles/stock/2006_subaru_impreza_wrx_sti.glb",length:4.465,cylinders:4,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
+ {id:"stock-m3",name:"BMW M3 E92",file:"../vehicles/stock/2008_bmw_m3_e92.glb",length:4.615,cylinders:8,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
+ {id:"stock-abarth",name:"Abarth 500",file:"../vehicles/stock/2014_abarth_500_1.4_16v.glb",length:3.657,cylinders:4,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
+ {id:"stock-brz",name:"Subaru BRZ 2021",file:"../vehicles/stock/brz_2021.glb",length:4.265,cylinders:4,tone:1,exhaust:1,engine:'Stock-inspired approximation'}
 ] as const;
 export type CarProfile=typeof cars[number];
 export function selectCar(id:string|null):CarProfile{return cars.find(c=>c.id===id)??cars[0];}
@@ -17,4 +29,4 @@ export function selectCar(id:string|null):CarProfile{return cars.find(c=>c.id===
 export function importedYawCorrection(id:string){return ['ae86','rx7','r34','gt3rs'].includes(id)?Math.PI:0;}
 
 export const civilianIds=[] as const;
-export const isFwd=(_id:string)=>false;
+export const isFwd=(id:string)=>id==='stock-abarth';
