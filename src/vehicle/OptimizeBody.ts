@@ -8,6 +8,7 @@ export function optimizeBody(body:T.Group){
  const visible=(o:T.Object3D)=>{for(let n:T.Object3D|null=o;n&&n!==body;n=n.parent)if(!n.visible)return false;return true;};
  body.traverse(o=>{
   if(!(o instanceof T.Mesh)||o instanceof T.SkinnedMesh||Array.isArray(o.material)||o.material.transparent||(o.material instanceof T.MeshPhysicalMaterial&&o.material.transmission>0)||o.geometry.morphAttributes.position?.length||!visible(o)||o.matrixWorld.determinant()<=0||o.children.length>0)return;
+  for(let n:T.Object3D|null=o;n&&n!==body;n=n.parent)if(/AnimatedHeadLight|SK_Light_F_101|^misc_a$/i.test(n.name))return;
   if(/light|lamp|emissive|brake|tail|glow/i.test(o.name+' '+o.material.name))return;
   const layers=buckets.get(o.material)??new Map<number,T.Mesh[]>();const list=layers.get(o.layers.mask)??[];list.push(o);layers.set(o.layers.mask,list);buckets.set(o.material,layers);
  });

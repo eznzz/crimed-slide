@@ -58,6 +58,7 @@ export class VehicleLights{
  }
  o.material=copy;return;
  }
+ if(this.popup&&this.car==='stock-nsx'&&/animatedheadlight/i.test(name)&&!/light_seta_d/i.test(mat))return;
  const nativeMap=stock&&!!o.material.emissiveMap&&/^(mi_light_dp\.083|spmat_lights_055|fcmat_lights_150)$/i.test(mat);
  const lens=stock&&/^(light_glass|glass_light|mi_glass_light\.042|red_glass|orange_glass|red_g|orange_g|clear_g(?:\.\d+)?|headlight_g(?:_in)?(?:\.\d+)?|m_lightglass.*_low)$/.test(mat);
  if(lens&&o.material.transparent){
@@ -82,7 +83,11 @@ export class VehicleLights{
  const front=(stockLamp&&/^headlight_g$/.test(mat))||(nativeEnd&&nativeCenter!.z<center.z)||(stock&&/head.?light|head.?lamp|front.?lamp/.test(name+' '+mat))||name.includes('misc_a_240sx_headlight')||mat==='240sx_headlight__spec'||(this.car==='ae86'&&mat==='ae86mi_light1'&&/sk_light_f/.test(name))||(this.car==='rx7'&&/^headlight_[lr]$/.test(mat))||(this.car==='r34'&&/^(lamp_[ab]|lights_high)_/.test(name))||(this.car==='gt3rs'&&/^(headlight_led|frontlight)$/.test(mat));
  if(lens||(!rear&&!front))return;
  if(/spoiler|wing|badge|logo|license|plate|housing|reflector/.test(name+' '+mat))return;
- const box=new T.Box3().setFromObject(o);if(!stockLamp&&!box.isEmpty())anchors[rear?'rear':'front'].push(this.body.worldToLocal(box.getCenter(new T.Vector3())));
+ const box=new T.Box3().setFromObject(o);if(!stockLamp&&!box.isEmpty()){
+ const a=this.body.worldToLocal(box.getCenter(new T.Vector3()));
+ if(front&&this.popup&&box.max.x-box.min.x>width*.5){for(const side of [-1,1]){const p=a.clone();p.x=center.x+side*(box.max.x-box.min.x)*.40;anchors.front.push(p);}}
+ else anchors[rear?'rear':'front'].push(a);
+ }
  if(stock&&rear){if(nativeMap){const original=o.material.clone();original.emissiveIntensity=0;o.material=original;}return;}
  const copy=o.material.clone();copy.emissive.set(nativeMap?0xffffff:rear?0xff0803:0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=rear?(this.v14?.85:1.8):(this.v14?1.5:2.5);o.material=copy;
  (rear?this.rear:this.front).push(copy);

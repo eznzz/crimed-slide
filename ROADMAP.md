@@ -277,3 +277,6 @@ R recovers in place, preserving x/z/yaw and resetting drivetrain, suspension, wh
 
 ## V18.4 / VEH-POPUP-01 — FD first implementation (VERIFY)
 Spirit R uses ten source transform nodes, validated as two five-part assemblies with shared local origins. Candidate open angle -60 degrees about source X; 700 ms smoothstep, initial open, beams bound at open pose and enabled only when fully open. No source GLB edits. Visual calibration required; remaining five models OPEN. No engine optimization.
+
+## V18.4.1 / VEH-POPUP-01 (VERIFY)
+Extend source-node popup controller to NSX-R (existing open 24.5-degree transforms), custom AE86 (six shared meshes), 240SX and 180SX (misc_a group). Candidate common-axis pivots and angles require visual validation; protect moving descendants from rigid batching. Shared-mesh front anchors approximate paired positions. Stock GT-Apex remains OPEN: generic Object_50/Object_63 lamp geometry identified, moving covers not isolated. No GLB edits or engine optimization.
