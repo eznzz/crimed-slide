@@ -14,7 +14,8 @@ export function prepareSpiritRMaterials(model:T.Object3D){
  const copies=new Map<T.Material,T.MeshStandardMaterial>();
  model.traverse(o=>{if(!(o instanceof T.Mesh)||Array.isArray(o.material)||!(o.material instanceof T.MeshStandardMaterial))return;
  const m=o.material;
- if(!/^mazdam_carpaint_max_018$/i.test(m.name)&&!/TNRRims_92A18NbTireBlur_Material1$/i.test(m.name))return;
- let copy=copies.get(m);if(!copy){copy=m.clone();if(/^mazdam_carpaint_max_018$/i.test(m.name)&&paint){copy.color.copy(paint.color);copy.metalness=paint.metalness;copy.roughness=paint.roughness;}else if(/TireBlur/i.test(m.name)){copy.metalness=0;copy.roughness=.85;}copies.set(m,copy);}o.material=copy;
+ const trim=/^mazdam_(?:opaque_plastic(?:rough|smooth)black|carpaint_trim_plasticsmoothblack)_max1$/i.test(m.name);
+ if(!trim&&!/^mazdam_carpaint_max_018$/i.test(m.name)&&!/TNRRims_92A18NbTireBlur_Material1$/i.test(m.name))return;
+ let copy=copies.get(m);if(!copy){copy=m.clone();if(/^mazdam_carpaint_max_018$/i.test(m.name)&&paint){copy.color.copy(paint.color);copy.metalness=paint.metalness;copy.roughness=paint.roughness;}else if(trim){copy.metalness=0;copy.roughness=Math.max(.55,copy.roughness);}else if(/TireBlur/i.test(m.name)){copy.metalness=0;copy.roughness=.85;}copies.set(m,copy);}o.material=copy;
  });
 }
