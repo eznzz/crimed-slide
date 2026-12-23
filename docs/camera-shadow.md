@@ -7,3 +7,6 @@ V16.11.1 benchmark logs shadowOptimize and browser viewport/visibility events. A
 
 ## V18.0
 Shadow tile filtering separates gutter and interior writes with unchanged tent kernel and rounding. Empty frames skip atlas upload in optimized mode. Reference filter remains available with shadowOptimize=0. Byte parity tests cover all three tile sizes; performance not yet measured.
+
+## V18.1
+Contact cache hits refresh only contour vertices in optimized mode; misses and rollback refresh all samples. Hull comparator and cross predicate are shared functions with identical arithmetic. Temporal hull coordinate parity test added. Point-light projection and adaptive budget unchanged; runtime savings unmeasured.
