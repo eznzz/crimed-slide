@@ -1,0 +1,3 @@
+# Wangan V16.4.3 benchmark
+
+Bundle index-BYQssohd.js. 11 intervals, 7 passing, 5 slow frames, worst 100.7 ms. Ready 26715.6 ms, warmup 16366.2 ms, NPC compile 12532.8 ms (+99), scene +7, postprocess +36. Ready 142 programs, final 156 (+14), all new keys show 1,8,2,0,1 topology. Slow renders 84.3 ms (+5), 60.8 ms (+3), 89.2 ms (+2). Prior worst 451 ms and +40 runtime programs; uncontrolled comparison. Final road position 4395.49 m, runtimeBuilds 12 after first interval, max road <=0.4 ms thereafter. 60 pinned, 19 variants, 922 runtime geometries, 148 textures, scale 1, reference flags enabled except live reflection. No favicon error in supplied log. Next: warm both exhaust light topologies per NPC, then shadow hull and rolling cache. Full acceptance pending.
