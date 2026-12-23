@@ -14,3 +14,6 @@ CI #43 and Alpha #12 build passed; Pages deploy intentionally skipped. Stabiliza
 
 ## V16.7 frame pacing diagnostics
 Use `perfTrace=1&frameTrace=1` for `Wangan long frame` records above 33.3 ms. The record pairs the callback interval with the preceding callback CPU snapshot, not the current callback. The snapshot is cleared on trace reset; CPU stages are measured subsets and otherCpuMs is a residual, not GPU time. Console logging and snapshot collection may perturb measurements; compare with frameTrace=0. Benchmark framesOver33_3Ms is independent of the legacy slowFrames (>50 ms). GPU query results remain interval aggregates, not frame-correlated. No visual or gameplay changes intended; runtime acceptance pending.
+
+### V16.7.1 bounded frame logging
+With frameTrace=1, each benchmark interval logs at most nine initial long frames and one worst-frame record (which may duplicate an initial record). longFrameSeen counts all attributed overruns; longFrameLogged counts emitted detailed records. Reset clears the sample state. Legacy benchmark counters remain unchanged. Other console messages are not capped by this change.
