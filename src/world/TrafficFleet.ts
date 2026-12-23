@@ -4,7 +4,7 @@ export const trafficFleet=[
  {id:'gto',file:'traffic-mitsubishi_gto_twin_turbo.glb',length:4.56,weight:9,colors:neutralTrafficColors,paint:[]},
  {id:'impreza',file:'traffic-subaru_impreza_wrx_sti_hatchback_grf-b.glb',length:4.42,weight:9,colors:neutralTrafficColors,paint:['Subarugrb0011Mtl','Subarugrb0131Mtl']},
  {id:'aristo',file:'traffic-toyota_aristo_v300_rs_limited.glb',length:4.8,weight:9,colors:neutralTrafficColors,paint:[]},
- {id:'townace',file:'traffic_2005_toyota_townace_gl.glb',length:4.44,weight:9,colors:neutralTrafficColors,paint:[]},
+ {id:'townace',file:'traffic_2005_toyota_townace_gl.glb',length:4.44,weight:9,colors:neutralTrafficColors,paint:['Material']},
  {id:'npr',file:'traffic_2017_isuzu_npr.glb',length:5.9,weight:8,colors:neutralTrafficColors,paint:[]},
 ] as const;
 export type TrafficEntry=typeof trafficFleet[number];
