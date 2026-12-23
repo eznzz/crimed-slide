@@ -67,3 +67,5 @@
 
 /* V17.0.7 approved continuous card frames. */
 .nr-menu .nr-track .nr-card{border:1px solid #777!important;outline:none}.nr-menu .nr-track .nr-card.active{border-color:#efeddd!important}.nr-menu .nr-track .nr-card:focus-visible{outline:2px solid #efeddd;outline-offset:-4px}.nr-loading-preview{border:1px solid #777!important}
+
+.nr-menu header .nr-wordmark{font-family:Impact,'Arial Narrow','Arial Black',sans-serif;font-weight:900;font-style:normal;font-size:clamp(24px,3.2vw,52px);line-height:.95;letter-spacing:-.025em;white-space:nowrap;color:#efeddd}.nr-wordmark span+span{color:transparent;-webkit-text-stroke:1px #efeddd}

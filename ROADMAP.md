@@ -250,3 +250,5 @@ PR71 second reconciliation: main cc22688 includes V17.0.4 controls; retain all c
 - V17.0.6 UI-04/UI-05 VERIFY: user reports missing card artwork; existing three WebP blobs confirmed on main. PR75 resolves artwork URLs against document.baseURI (relative Vite base), with regression test. Navigation buttons share PLAY palette and typeface, existing padding and font size retained. Browser rendering and deployment verification pending.
 
 - V17.0.7 UI-03/UI-04: user approved V17 interface visual baseline and locked artwork; continuous 1px card/loading frames replace perforation. Locked route remains unavailable. VERIFY: upload locked.webp and verify deployment; QA-07 and DOC-BRAND-01 remain open. Main cedae33 CI and Alpha successful.
+
+- V17.0.8 UI-01/UI-05 VERIFY: user-approved single-line filled NIHONGO / outlined RUSH header wordmark; remove city-specific credit from menu, retain repository attribution pending license review. V17.0.7 visual baseline otherwise frozen; main 0267a63 CI and Alpha successful.
