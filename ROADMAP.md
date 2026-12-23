@@ -229,4 +229,8 @@ Mandatory invariant, without exceptions: 3-to-2 only when the removed lane physi
 
 - V17.0.1 UI-03/UI-09 APPROVED DESIGN / VERIFY: user replaces olive palette with realistic black matte asphalt for menu and loading. Reuse existing Wangan asphalt albedo WebP through static CSS dark vignette; neutral controls, warm-white typography, no road material changes or additional asset. Actual appearance/browser validation pending. UI-04 screenshots, full slide motion and gamepad remain open. Main a383f0f CI and deployment queued at inspection.
 
+- V17.0.3 UI-04/UI-09 VERIFY: user-uploaded cinematic artwork (not verified engine screenshots), expressway/arena/mountain WebP confirmed in main 101ebb8, total 294090 bytes. Shared preview mapping for menu and loading, relative Vite base, locked placeholder retained. No capture mode or gameplay changes. PR71 carousel not present in inspected main; preserve as separate pending package and reconcile on merge. CI in progress, deployment pending at inspection; browser acceptance pending.
+
 - V17.0.2 UI-02/UI-07 VERIFY: five-slot cyclic reel with three visible, 280ms vertical translation, reduced-motion bypass, standard gamepad D-pad/left stick and A/B, document keyboard selection. UI-04 actual gameplay previews still pending capture; no fabricated screenshots. Repository renamed nihongo-rush; Vite relative base confirmed, full rename audit pending. Main 71cc721 CI/deployment in progress at inspection. Browser/controller verification pending.
+
+PR71 reconciliation: merged main c92b1b4 artwork mapping into five-slot carousel, retained artwork loading identity and both test sets. Main CI success; combined CI and browser/gamepad acceptance pending. PR73 remains separate.

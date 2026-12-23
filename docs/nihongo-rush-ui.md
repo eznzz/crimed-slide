@@ -4,5 +4,10 @@ Approved mission titles and descriptions, four-entry cyclic selector, locked rou
 ## V17.0.1 approved background
 Black matte asphalt replaces olive throughout menu/loading UI. Existing asphalt albedo WebP is reused with a static dark gradient, 640px tiling and neutral controls. No extra texture file, renderer or gameplay material change. Verify texture visibility, contrast and absence of distracting repetition in browser. Actual screenshots and remaining selector motion/gamepad work remain pending.
 
+## V17.0.3 artwork
+User-provided artistic previews in public/images/missions, mapped by mission ID and shared between menu/loading. Relative Vite base supports renamed Pages path. Locked route retains placeholder. No capture feature. Browser visual acceptance pending.
+
 ## V17.0.2 carousel
 Five slots, three visible, 280ms translation with reduced-motion bypass. Standard gamepad D-pad or left stick selects, A launches unlocked mission, B closes dialog. Edge-triggered input, no gameplay loop changes. Actual gameplay preview files remain pending capture.
+
+PR71 reconciliation: merged main c92b1b4 artwork mapping into five-slot carousel, retained artwork loading identity and both test sets. Main CI success; combined CI and browser/gamepad acceptance pending. PR73 remains separate.
