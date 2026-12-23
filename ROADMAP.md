@@ -18,6 +18,22 @@ Baseline: 2026-12-23, V16.4.4 (9966d99). Current sprint supersedes historical en
 - CITY-LIGHT-01 TODO: reversible roof beacon optimization; preserve appearance.
 - OPT-17 VERIFY: further exact shadow projection/hull optimization pending.
 
+## Planned sprint — V17.0 NIHONGO RUSH / Visual Identity
+
+User-approved specification; implementation pending completion of V16.x.
+- UI-01 TODO: rename visible project branding to NIHONGO RUSH; preserve repository and existing URLs.
+- UI-02 TODO: vertical sliding selector, three visible cards, four entries (Expressway Run, Arena Playground, Mountain Pass, locked); central active card.
+- UI-03 TODO: reference-inspired muted graphite/olive background, condensed bold typography, solid first line and outlined second line, mission-specific English description.
+- UI-04 TODO: static WebP previews captured from actual game locations; no parallel world rendering.
+- UI-05 TODO: NIHONGO RUSH // INFO / SETTINGS / CREDITS navigation.
+- UI-06 TODO: single wide PLAY button, locked entry cannot launch; preserve existing mission routing.
+- UI-07 TODO: responsive layout, wheel/swipe/keyboard/gamepad, 250–350 ms slide, reduced-motion support.
+- UI-08 TODO: lightweight HTML/CSS/TypeScript interface, no additional Three.js scene; measure startup and gameplay regression.
+- UI-09 TODO: matching loading screen with mission preview, title, description and visual identity.
+- UI-10 TODO: smooth menu-to-loading-to-gameplay transition, automatic start after readiness, no artificial delay.
+- UI-11 TODO: actual asset/world/shader preparation progress; do not fabricate percentages.
+- V17.1: interface acceptance and regression fixes. Preserve approved HUD, driving physics, world graphics and audio.
+
 ## Previous sprint — V16.8
 
 - OPT-23 VERIFY: experimental bounds-derived city proxy (`cityProxy=1`), shared procedural window atlas, 12–36 triangles per building body, original placement and roof lights/neon retained. Original mode remains default. This is a silhouette approximation, not an exact facade bake. CI, visual comparison and runtime acceptance pending. Three-band vertex-derived envelope with conservative fallback implemented; unit tests added, not run. Next: source-derived facade baking, city chunk pooling, exact shadow optimization and gantry readback elimination.
