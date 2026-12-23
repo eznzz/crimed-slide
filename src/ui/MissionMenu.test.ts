@@ -5,3 +5,6 @@ it('maps artwork to unlocked missions only',()=>{expect(missionPreview(0)).toMat
 
 import {gamepadDirection} from './MissionMenu';
 it('uses dead zone and d-pad',()=>{expect(gamepadDirection(.2,false,false)).toBe(0);expect(gamepadDirection(-.8,false,false)).toBe(-1);expect(gamepadDirection(0,false,true)).toBe(1);});
+
+import {resolveMissionPreview} from './MissionMenu';
+it('resolves mission artwork against document rather than bundled CSS directory',()=>{expect(resolveMissionPreview(0,'https://eznzz.github.io/nihongo-rush/')).toBe('https://eznzz.github.io/nihongo-rush/images/missions/expressway.webp');expect(resolveMissionPreview(3,'https://eznzz.github.io/nihongo-rush/')).toBeNull();});

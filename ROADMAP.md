@@ -242,3 +242,9 @@ PR71 reconciliation: merged main c92b1b4 artwork mapping into five-slot carousel
 PR71 second reconciliation: main cc22688 includes V17.0.4 controls; retain all control CSS and carousel additions. Main CI success, combined CI pending.
 
 - V17.0.5 UI-03/UI-05/UI-07/UI-10 VERIFY: shared heading typography, asphalt dialogs, animated modal open/close/backdrop, quality disclosure dropdown with native keyboard activation, monochrome audio checkbox, mission text motion, button press, loading entrance without delaying navigation. Native vehicle picker unchanged; full cross-document transition and animated vehicle picker deferred. Browser/gamepad/accessibility acceptance pending; main de06f3c CI running at inspection.
+
+- V17.0.6 UI-05/UI-06/UI-07/UI-10 VERIFY: replace native vehicle select with shared disclosure style, full catalog labels, keyboard arrows/Escape, click selection, preserve selected ID and URL flags. Cross-document View Transition progressive enhancement for same-origin menu→loading, 300ms shared mission artwork; unsupported browsers retain normal navigation/loading entrance, no artificial wait. Main 69f7352 CI running at inspection; browser/controller and cross-document verification pending.
+
+- UI-04 VERIFY: user reports missing card artwork despite all three WebP assets present in main. Resolve runtime CSS custom-property URLs against document.baseURI rather than relative bundled stylesheet location; regression test project subpath. Browser confirmation pending.
+
+- V17.0.6 UI-04/UI-05 VERIFY: user reports missing card artwork; existing three WebP blobs confirmed on main. PR75 resolves artwork URLs against document.baseURI (relative Vite base), with regression test. Navigation buttons share PLAY palette and typeface, existing padding and font size retained. Browser rendering and deployment verification pending.

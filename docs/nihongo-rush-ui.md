@@ -21,3 +21,10 @@ PR71 second reconciliation: main cc22688 includes V17.0.4 controls; retain all c
 
 ## V17.0.5 dialog and motion
 Dialogs retain native modal focus behavior, use shared heading metrics and asphalt surface, animate opening 280ms and closing 200ms (including Escape and gamepad B). Quality uses details/summary and buttons, opening 220ms; audio remains a native checkbox with custom visual. Mission text animates alongside carousel, reduced motion disables animations. Loading entrance 300ms without delaying navigation; no cross-document animation or vehicle picker replacement yet. Browser acceptance pending.
+
+## V17.0.6 interface finalization
+Vehicle picker shares quality disclosure styling and 220ms opening, scrollable options, native buttons, arrow/Escape keyboard navigation, selected ID preserved. Same-origin cross-document View Transition uses shared mission artwork and 300ms duration where supported; normal reload fallback otherwise. No changes to engine initialization or query routing. Visual and accessibility verification pending.
+
+Artwork fix: absolute document-relative URLs avoid resolving runtime CSS variables under Vite's assets directory. All three source WebP files verified present; deployed rendering not yet verified.
+
+Navigation INFO/SETTINGS/CREDITS now use solid PLAY colors and heading font, retaining original padding and font size. Artwork URL resolution is document-relative rather than stylesheet-relative; verify all three cards and loading previews after deployment.
