@@ -25,3 +25,9 @@ R recovers 75 m behind current route projection, centered and tangent-aligned; a
 
 ## V18.5.1 / VEH-FD-02 (VERIFY)
 Preserve source tint and opacity on non-headlight clear lenses, including rear outer cover; red inner lens opacity .45 and roughness .18 candidate. FD black plastic trim only: metalness 0, roughness at least .55; original paint unchanged. Source interior materials have no emissive factor; red cabin elements remain OPEN pending texture/visual audit. Reverse lamps and dedicated reverse audio explicitly OUT OF SCOPE by owner decision. FC3S and GT-Apex popup geometry remains OPEN.
+
+## V18.5.2 / VEH-FD-02 (VERIFY)
+Owner reports red reflective artifacts near headrests/doors persist with L off. Candidate dielectric calibration for three exact FD interior material names: metalness 0, roughness >= .8, remove metalness map only; preserve base color textures, chrome, geometry and global lighting. Exact offending mesh not established; visual comparison required. Regression test added. FC3S/GT-Apex popup audit remains OPEN.
+
+## V18.5.3 / VEH-FD-02 (VERIFY)
+Owner confirmed seat-related artifact in rear view. Candidate depth fix scoped to Interior5_Mesh_007 with exact Interior_Max1 material: alpha cutout .5 rather than BLEND, depth write/test enabled, double-sided. Shared atlas and original color retained; doors and glass unaffected by this depth change. Exact seat submesh and atlas alpha distribution not verified; visual acceptance required. Combined with pending V18.5.2 PR87 rather than conflicting PR.
