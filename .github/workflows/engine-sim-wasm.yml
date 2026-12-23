@@ -1,0 +1,51 @@
+name: Engine Sim WASM probe
+on:
+  push:
+    branches: [audio-v9-sr20det]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acoustic-probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch pinned upstream
+        run: |
+          git clone https://github.com/ange-yaghi/engine-sim.git upstream
+          git -C upstream checkout 85f7c3b959a908ed5232ede4f1a4ac7eafe6b630
+          git -C upstream submodule update --init --recursive
+      - name: Install Emscripten
+        run: |
+          git clone https://github.com/emscripten-core/emsdk.git
+          ./emsdk/emsdk install 3.1.64
+          ./emsdk/emsdk activate 3.1.64
+      - name: Compile and test original low-pass filter
+        shell: bash
+        run: |
+          source emsdk/emsdk_env.sh
+          mkdir -p out
+          cat > probe.cpp <<'CPP'
+          #include "low_pass_filter.h"
+          #include <cmath>
+          int main() {
+            LowPassFilter filter;
+            filter.m_dt = 1.0f / 48000.0f;
+            filter.setCutoffFrequency(1000.0f);
+            float first = filter.f(1.0f);
+            if (!(first > 0 && first < 1)) return 1;
+            float last = first;
+            for (int i = 0; i < 48000; ++i) {
+              float next = filter.f(1.0f);
+              if (!std::isfinite(next) || next < last || next > 1.001f) return 2;
+              last = next;
+            }
+            return std::abs(last - 1.0f) < 0.001f ? 0 : 3;
+          }
+          CPP
+          em++ -std=c++17 -O2 -D__forceinline=inline -Iupstream/include probe.cpp upstream/src/filter.cpp upstream/src/low_pass_filter.cpp -o out/probe.js
+          node out/probe.js
+          cp upstream/LICENSE out/LICENSE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-sim-acoustic-probe
+          path: out/
