@@ -280,3 +280,6 @@ Spirit R uses ten source transform nodes, validated as two five-part assemblies 
 
 ## V18.4.1 / VEH-POPUP-01 (VERIFY)
 Extend source-node popup controller to NSX-R (existing open 24.5-degree transforms), custom AE86 (six shared meshes), 240SX and 180SX (misc_a group). Candidate common-axis pivots and angles require visual validation; protect moving descendants from rigid batching. Shared-mesh front anchors approximate paired positions. Stock GT-Apex remains OPEN: generic Object_50/Object_63 lamp geometry identified, moving covers not isolated. No GLB edits or engine optimization.
+
+## V18.5 / CTRL-03 / PHYS-REV-01 (VERIFY)
+R recovers 75 m behind current route projection, centered and tangent-aligned; arena origin fallback. Reverse uses S/brake near standstill, W/throttle brakes reverse, capped 25 km/h; isolated low-speed kinematic branch shared by both physics paths, signed wheel rotation and R HUD. Reverse lamp, reverse audio and traffic-safe recovery remain OPEN; no forward tuning changes. VEH-FD-02 remains OPEN: rear lens, cabin red elements and panel seams require material audit. Savanna FC3S joins popup audit alongside GT-Apex.
