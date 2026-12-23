@@ -26,3 +26,5 @@ Dialogs retain native modal focus behavior, use shared heading metrics and aspha
 Vehicle picker shares quality disclosure styling and 220ms opening, scrollable options, native buttons, arrow/Escape keyboard navigation, selected ID preserved. Same-origin cross-document View Transition uses shared mission artwork and 300ms duration where supported; normal reload fallback otherwise. No changes to engine initialization or query routing. Visual and accessibility verification pending.
 
 Artwork fix: absolute document-relative URLs avoid resolving runtime CSS variables under Vite's assets directory. All three source WebP files verified present; deployed rendering not yet verified.
+
+Navigation INFO/SETTINGS/CREDITS now use solid PLAY colors and heading font, retaining original padding and font size. Artwork URL resolution is document-relative rather than stylesheet-relative; verify all three cards and loading previews after deployment.
