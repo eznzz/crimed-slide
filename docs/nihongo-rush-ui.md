@@ -33,6 +33,6 @@ Navigation INFO/SETTINGS/CREDITS now use solid PLAY colors and heading font, ret
 User approved V17 interface and locked artwork. Continuous 1px graphite frames, warm-white active frame, no perforation. Locked preview uses locked.webp; route remains disabled. Asset upload and deployment verification pending. Preserve approved visual identity in subsequent work.
 
 ## V17.0.8
-Single-line wordmark uses mission heading typography: filled NIHONGO and outlined RUSH. City-specific credit removed from menu; repository attribution retained pending license review. Other approved interface elements unchanged.
+Single-line wordmark uses mission heading typography: filled NIHONGO and outlined RUSH. City-specific credit removed from menu; obsolete city attribution removed on owner's authorization. Other approved interface elements unchanged.
 
 The visible arrow controls and SELECT MISSION label are removed; existing carousel input methods remain.
