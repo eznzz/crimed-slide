@@ -10,14 +10,14 @@ for(const [id,file] of entries){
  const rotate=bounds.getSize(new T.Vector3()).x>bounds.getSize(new T.Vector3()).z,rot=new T.Matrix4().makeRotationY(rotate?Math.PI/2:0),box=bounds.clone().applyMatrix4(rot),center=box.getCenter(new T.Vector3()),length=box.getSize(new T.Vector3()).z;
  const flip=['stock-brz','stock-abarth','stock-sti','stock-r34','stock-evo6','stock-fc3s','stock-z432'].includes(id)?-1:1;
  const cells=new Map();
- for(const {p,matrix} of parts){const mat=p.getMaterial(),name=mat?.getName()??'';if(!/light|lamp|red_g|red_glass/i.test(name)||/interior|gauge/i.test(name))continue;
+ for(const {p,matrix} of parts){const mat=p.getMaterial(),name=mat?.getName()??'';if(!/light|lamp|red_g|red_glass/i.test(name)||/interior|gauge|orange|amber|indicator|reverse|clear/i.test(name))continue;
  const tex=mat.getBaseColorTexture(),pos=p.getAttribute('POSITION'),uv=p.getAttribute('TEXCOORD_'+(mat.getBaseColorTextureInfo()?.getTexCoord()??0));if(p.getMode()!==4)continue;
  let im;if(tex?.getImage()&&uv){im=cache.get(tex);if(!im){im=await sharp(tex.getImage()).ensureAlpha().raw().toBuffer({resolveWithObject:true});cache.set(tex,im);}}
  const idx=p.getIndices(),count=idx?.getCount()??pos.getCount(),factor=mat.getBaseColorFactor();
  for(let i=0;i+2<count;i+=3){const v=[],u=[];for(let k=0;k<3;k++){const a=[],b=[],n=idx?idx.getScalar(i+k):i+k;pos.getElement(n,a);if(uv)uv.getElement(n,b);v.push(new T.Vector3().fromArray(a).applyMatrix4(matrix).applyMatrix4(rot));u.push(b);}
  for(let a=0;a<=5;a++)for(let b=0;b<=5-a;b++){const w=[a/5,b/5,1-(a+b)/5],q=new T.Vector3();for(let k=0;k<3;k++)q.addScaledVector(v[k],w[k]);q.set((q.x-center.x)*flip/length,(q.y-box.min.y)/length,(q.z-center.z)*flip/length);if(q.z<.30||Math.abs(q.x)<.06||q.y<.05||q.y>.38)continue;
- let rgb=factor.slice(0,3).map(x=>255*x);if(im){const {data,info}=im,x=u.reduce((s,p,k)=>s+p[0]*w[k],0),y=u.reduce((s,p,k)=>s+p[1]*w[k],0),j=(Math.min(info.height-1,Math.floor(((y%1+1)%1)*info.height))*info.width+Math.min(info.width-1,Math.floor(((x%1+1)%1)*info.width)))*info.channels;rgb=rgb.map((x,k)=>x*data[j+k]/255);}
- const [r,g,bl]=rgb;if(r<65||r<g*1.6||r<bl*1.6)continue;const key=q.toArray().map(x=>Math.round(x/.015)).join(','),cell=cells.get(key)??{n:0,sum:new T.Vector3(),material:name};cell.n++;cell.sum.add(q);cells.set(key,cell);
+ let rgb=factor.slice(0,3).map(x=>255*x);if(im){const {data,info}=im,x=u.reduce((s,p,k)=>s+p[0]*w[k],0),y=u.reduce((s,p,k)=>s+p[1]*w[k],0),j=(Math.min(info.height-1,Math.floor(((y%1+1)%1)*info.height))*info.width+Math.min(info.width-1,Math.floor(((x%1+1)%1)*info.width)))*info.channels;if(data[j+3]<128)continue;rgb=rgb.map((x,k)=>x*data[j+k]/255);}
+ const [r,g,bl]=rgb;if(r<65||r<g*2.2||r<bl*1.6)continue;const key=q.toArray().map(x=>Math.round(x/.015)).join(','),cell=cells.get(key)??{n:0,sum:new T.Vector3(),material:name};cell.n++;cell.sum.add(q);cells.set(key,cell);
  }}}
  const candidates=[...cells.values()].sort((a,b)=>b.n-a.n).map(c=>({count:c.n,center:c.sum.divideScalar(c.n).toArray(),material:c.material}));console.log('STOCK_REAR_LAMP '+JSON.stringify({id,left:candidates.filter(c=>c.center[0]<0).slice(0,12),right:candidates.filter(c=>c.center[0]>0).slice(0,12)}));
 }
