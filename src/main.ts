@@ -1,3 +1,4 @@
+import {mountMissionMenu,loadingIdentity} from './ui/MissionMenu';
 import {TireEffects} from './rendering/TireEffects';
 import {benchmarkStats} from './rendering/BenchmarkStats';
 import {ExpresswayLighting} from './world/ExpresswayLighting';
@@ -221,7 +222,5 @@ async function boot(){
   });
 }
 const start=()=>{status.hidden=false;void boot().catch(e=>{fail('Initialization failed: '+String(e));});};
-if(params.has('map')||params.has('car')||params.has('cars'))start();else{
- status.hidden=true;const menu=document.createElement('section');menu.className='start-menu';menu.innerHTML='<div class="start-panel"><div class="loading-brand">CRIMED<span>SLIDE</span></div><p>NIGHT OPERATIONS / SELECT SESSION</p><form><label>LOCATION<select name="map"><option value="arena">Industrial Arena</option><option value="mountain">Mountain Pass</option><option value="expressway">Expressway Run</option></select></label><label>VEHICLE<select name="car">'+cars.map(c=>'<option value="'+c.id+'">'+c.name+' — '+c.engine+'</option>').join('')+'</select></label><button type="submit">START SESSION</button></form></div>';app.append(menu);menu.querySelector('form')!.addEventListener('submit',e=>{e.preventDefault();const data=new FormData(e.currentTarget as HTMLFormElement);params.set('map',String(data.get('map')));params.set('car',String(data.get('car')));location.search=params.toString();});
-}
-
+loadingIdentity(params.get('map'));
+if(params.has('map')||params.has('car')||params.has('cars'))start();else{status.hidden=true;mountMissionMenu(app,cars,params);}

@@ -1,0 +1,2 @@
+# NIHONGO RUSH — V17.0
+Approved mission titles and descriptions, four-entry cyclic selector, locked route, preserved vehicle choice and query routing. Menu uses DOM only. Loading retains existing milestone progress and automatic first-frame transition. Temporary CSS film strips are not gameplay screenshots; replace with actual captured WebP. Gamepad and full slide animation pending. Verify responsive layout, direct benchmark URLs, settings and all three routes before acceptance.
