@@ -15,6 +15,7 @@ Baseline: 2026-12-23, V16.4.4 (9966d99). Current sprint supersedes historical en
 - OPT-16 DONE (test scope): dual topology warmup, 157→157 programs, zero slow frames over 130 s, ready 26.43 s. [Evidence](docs/benchmarks/wangan-v16-4-4.md).
 - OPT-17 VERIFY: exact hull sorted-order fast path, unchanged comparator and hull predicate.
 - OPT-18 VERIFY: bounded rolling road cache, enabled after warmup with preloadWorld=1; 60 pinned segments, forward generation outside active range.
+- V16.5 benchmark: [400 s / 15.23 km](docs/benchmarks/wangan-v16-5.md). Forward rolling cache verified (49 builds, no additional demand builds after startup, 60 pinned); shader count stable at 166. Full acceptance failed: 58.65 FPS, 9 slow frames, max 82.6 ms, shadow 5.46 ms, road max 64.5 ms. Prioritize generator-step/disposal timing and bounded work; reverse/reset pending. Shadow speedup unproven.
 - OPT-19 TODO: memory byte accounting, frame pacing diagnostics, further exact shadow projection optimization.
 - QA-07 TODO: 300 s reference run, >=59.5 FPS, zero new shaders/slow frames, max frame <=33.3 ms, shadow CPU <=2 ms, scale 1. Repeat on UHD730 and MacBook; control cache and route.
 - Approved scope: Wangan graphics, roughness, traffic, physics and HUD frozen; Playground shares driving reference with F2, Wangan without F2. Eight custom and twelve stock player entries; five NPC models, 19 variants. No exits/junctions or donor GLB barriers; historical tasks proposing these are blocked by user decision. Live reflection disabled in measured reference runs.
