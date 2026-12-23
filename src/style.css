@@ -22,3 +22,9 @@
 .seg.s1{right:0;top:5%}.seg.s2{right:0;bottom:5%}.seg.s4{left:0;bottom:5%}.seg.s5{left:0;top:5%}
 .hud-readable{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .hud-tach .rpm-track{height:5px;margin:9px 0 0;background:#ffffff24}.hud-tach .rpm-fill{background:#d8f1ff;box-shadow:0 0 6px #bdeaff66}.hud-tach .rpm-fill.red{background:#ff765c}
+
+/* Separate telemetry from the right-hand instrument cluster. */
+.driving-hud .hud-meta{position:fixed;left:24px;bottom:24px;width:min(360px,calc(50vw - 36px));}
+.driving-hud .hud-instruments{width:100%;}
+.driving-hud{width:min(360px,calc(50vw - 36px));}
+@media(max-width:600px){.driving-hud{right:12px;width:calc(50vw - 18px)}.driving-hud .hud-meta{left:12px;bottom:24px;width:calc(50vw - 18px)}.hud-speed{--digit:clamp(15px,5vw,30px)}.hud-gear{--digit:14px}.hud-rpm{--digit:12px}.hud-instruments{column-gap:6px}.hud-speed,.hud-gear,.hud-rpm{gap:4px}}
