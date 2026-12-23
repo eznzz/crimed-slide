@@ -10,3 +10,6 @@ Asset JSON audit: 29 materials; painted mirrors, spoiler and headlight covers us
 
 ## VEH-LIGHT-01 / VEH-POPUP-01 (VERIFY / OPEN)
 L toggles player front beams, bound emissive front materials and rear running lights; default enabled, brake independent. GLB audit: all six assets have zero animation clips. Spirit R separate L/R five-part assemblies with common per-side transforms; NSX-R separate L/R groups and rotated parent transforms; custom AE86 SK_Light_F group six parts, side split not verified; 240SX/180SX two named headlight meshes, independent pivots not verified; stock AE86 no explicit headlight node names, MAT_Lights materials require geometry audit. Mechanical motion remains OPEN pending pivot and geometry calibration; no arbitrary rotation or claim of open default geometry. Existing frozen system retained.
+
+## CTRL-01 / CTRL-02 (VERIFY)
+R recovers in place, preserving x/z/yaw and resetting drivetrain, suspension, wheel dynamics and interpolation; no route restart or frame clock reset. Q runtime economy toggle removed; initial quality profile unchanged. HUD replaces Q with L LIGHTS, R RECOVER and current branding. Mechanical popup calibration remains open.
