@@ -20,14 +20,38 @@ export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile)
  const holder=alignParkedVehicle(model,car.length);holder.rotation.y=importedYawCorrection(car.id);
  holder.updateMatrixWorld(true);
  if(car.id.startsWith('stock-')){
- const count=prepareTrafficWheels(holder,car.id);const pivots:T.Object3D[]=[];holder.traverse(o=>{if(o.userData.npcWheel)pivots.push(o);});
- if(count!==4||pivots.length!==4)throw new Error('Stock wheel calibration incomplete: '+car.id+' '+count);
- const centers=pivots.map(p=>({p,center:p.getWorldPosition(new T.Vector3())}));const front=Math.min(...centers.map(v=>v.center.z)),rear=Math.max(...centers.map(v=>v.center.z));const fraction=.54,cg=front+(rear-front)*(1-fraction),cgHeight=.52;
- const radii=new Map<WheelId,number>(),mounts:WheelMount[]=[];
- for(const {p,center} of centers){const id=quadrant(center.x,center.z,(front+rear)/2),w=rig.wheels.get(id)!;const spin=p.children.find(o=>o.userData.npcWheelSpin)!;spin.updateWorldMatrix(true,true);const inv=new T.Matrix4().makeTranslation(-center.x,-center.y,-center.z);for(const child of [...spin.children]){child.updateWorldMatrix(true,true);const matrix=inv.clone().multiply(child.matrixWorld);child.removeFromParent();matrix.decompose(child.position,child.quaternion,child.scale);w.spin.add(child);}p.removeFromParent();w.steer.position.set(center.x,center.y-cgHeight,center.z-cg);radii.set(id,p.userData.npcWheel.radius);mounts.push({id,x:w.steer.position.x,y:w.steer.position.y,z:w.steer.position.z,steer:id.startsWith('F'),driven:['stock-evo6','stock-r34','stock-sti'].includes(car.id)||id.startsWith(isFwd(car.id)?'F':'R')});}
- holder.position.y-=cgHeight;holder.position.z-=cg;rig.body.add(holder);rig.root.position.y=cgHeight;console.info('Stock wheel calibration',car.id,count);
- return {mounts,radii,cgHeight,mass:({"stock-z432":1040,"stock-ae86":940,"stock-fc3s":1250,"stock-s13":1150,"stock-nsx":1230,"stock-evo6":1360,"stock-s15":1240,"stock-r34":1560,"stock-sti":1490,"stock-m3":1655,"stock-abarth":1035,"stock-brz":1270} as Record<string,number>)[car.id]??1250,frontWeightFraction:fraction};
+  // Geometrically split a multi-wheel mesh by actual tire islands rather than relying on mesh names.
+  const groups=new Map<WheelId,T.Mesh[]>();
+  const allMeshes:T.Mesh[]=[];holder.traverse(o=>{if(o instanceof T.Mesh)allMeshes.push(o);});
+  const bounds=new T.Box3().setFromObject(holder,true),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
+  const wheelPattern=/wheel|tyre|tire|rim|rubber|tread|disc|rotor/i;
+  const bodyPattern=/arch|fender|mudguard|wheel.?well|bumper|chassis|suspension|underbody|door|bonnet|hood|body|exhaust|caliper|brake.?cal/i;
+  const sorted=allMeshes.map(mesh=>{const box=new T.Box3().setFromObject(mesh,true),sz=box.getSize(new T.Vector3()),p=box.getCenter(new T.Vector3());
+    const name=mesh.name+' '+(Array.isArray(mesh.material)?mesh.material.map(m=>m.name).join(' '):mesh.material.name);
+    const good=sz.y>.2&&sz.y<Math.min(1.05,size.y*.75)&&sz.z>.2&&sz.z<Math.min(1.05,size.z*.3)&&sz.x<.9&&Math.abs(p.x-center.x)>size.x*.20&&p.y<bounds.min.y+size.y*.48&&Math.abs(p.z-center.z)>size.z*.14;
+    const score=(wheelPattern.test(name)?8:0)+(good?4:0)-(bodyPattern.test(name)?50:0)+Math.min(.5,sz.y);
+    return {mesh,box,sz,p,score,good};}).filter(v=>v.good&&v.score>0);
+  const mid=center.z,clusters=new Map<WheelId,typeof sorted>();
+  for(const item of sorted){const id=quadrant(item.p.x,item.p.z,mid),a=clusters.get(id)??[];a.push(item);clusters.set(id,a);}
+  const chosen=new Map<WheelId,{center:T.Vector3;radius:number;objects:T.Mesh[]}>();
+  for(const id of ids){const list=clusters.get(id)??[];list.sort((a,b)=>b.score-a.score);
+    const main=list[0];if(!main)throw new Error('Stock tire geometry not found: '+car.id+' '+id);
+    const selected=list.filter(v=>Math.abs(v.p.z-main.p.z)<.25&&Math.abs(v.p.y-main.p.y)<.22&&v.score>=main.score-8&&v.sz.y<=main.sz.y*1.35);
+    const center=main.p.clone(),radius=Math.max(.16,Math.min(.49,Math.max(main.sz.y,main.sz.z)/2));
+    chosen.set(id,{center,radius,objects:selected.map(v=>v.mesh)});
+  }
+  const front=(chosen.get('FL')!.center.z+chosen.get('FR')!.center.z)/2,rear=(chosen.get('RL')!.center.z+chosen.get('RR')!.center.z)/2;
+  const fraction=.54,cg=front+(rear-front)*(1-fraction),cgHeight=.52;
+  const mounts:WheelMount[]=[],radii=new Map<WheelId,number>();
+  for(const id of ids){const group=chosen.get(id)!,w=rig.wheels.get(id)!;w.steer.position.set(group.center.x,group.center.y-cgHeight,group.center.z-cg);
+    const inv=new T.Matrix4().makeTranslation(-group.center.x,-group.center.y,-group.center.z);
+    for(const mesh of group.objects){mesh.updateWorldMatrix(true,false);const matrix=inv.clone().multiply(mesh.matrixWorld);mesh.removeFromParent();matrix.decompose(mesh.position,mesh.quaternion,mesh.scale);mesh.matrixAutoUpdate=true;w.spin.add(mesh);}
+    radii.set(id,group.radius);mounts.push({id,x:w.steer.position.x,y:w.steer.position.y,z:w.steer.position.z,steer:id.startsWith('F'),driven:['stock-evo6','stock-r34','stock-sti'].includes(car.id)||id.startsWith(isFwd(car.id)?'F':'R')});
+  }
+  holder.position.y-=cgHeight;holder.position.z-=cg;rig.body.add(holder);rig.root.position.y=cgHeight;
+  return {mounts,radii,cgHeight,mass:({"stock-z432":1040,"stock-ae86":940,"stock-fc3s":1250,"stock-s13":1150,"stock-nsx":1230,"stock-evo6":1360,"stock-s15":1240,"stock-r34":1560,"stock-sti":1490,"stock-m3":1655,"stock-abarth":1035,"stock-brz":1270} as Record<string,number>)[car.id]??1250,frontWeightFraction:fraction};
  }
+
  const candidates:{mesh:T.Mesh;tire:boolean;rim:boolean;brake:boolean}[]=[];
  holder.traverse(o=>{if(!(o instanceof T.Mesh))return;const mat=Array.isArray(o.material)?o.material[0]:o.material;const n=o.name.toLowerCase(),m=mat.name.toLowerCase();
  const rules:Partial<Record<CarProfile['id'],[RegExp,RegExp,RegExp]>>={ae86:[/thick_tire/,/changea_rim|change_brake/,/caliper|sk_brake/],rx7:[/^ext_tyres$/,/^vs_rim_|^ext_ap_disc_/,/^ext_ap_caliper$/],r34:[/^ext_tyre$/,/^ext_thread$|^tc-iii$|^ext_wheel_lip_chrome$|^tciiicenter|^tciiinm|^rotor$/,/^endless_calpers$|^endless_logo$/],gt3rs:[/^ext_tyre$/,/^ext_rim_|^rim_chrome$|^ext_disc$/ ,/^ext_wheel_brake_caliper$/]};const rule=rules[car.id];
