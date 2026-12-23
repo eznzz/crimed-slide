@@ -1,6 +1,21 @@
 import * as T from 'three';
+import {cars} from './CarCatalog';
 let glintTexture:T.DataTexture|undefined;
 function rearGlintTexture(){if(glintTexture)return glintTexture;const n=64,data=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const r=((x+.5)/n*2-1)**2+((y+.5)/n*2-1)**2,i=(y*n+x)*4;data[i]=data[i+1]=data[i+2]=255;data[i+3]=Math.round(255*Math.exp(-5*r)*Math.max(0,1-r));}glintTexture=new T.DataTexture(data,n,n);glintTexture.minFilter=glintTexture.magFilter=T.LinearFilter;glintTexture.needsUpdate=true;return glintTexture;}
+// UV audit candidates in aligned model coordinates divided by catalog length.
+const stockRearUV:Record<string,[number,number,number]>={
+ 'stock-z432':[.146,.164,.482],
+ 'stock-ae86':[.151,.169,.475],
+ 'stock-fc3s':[.135,.164,.468],
+ 'stock-s13':[.150,.152,.463],
+ 'stock-nsx':[.133,.193,.472],
+ 'stock-evo6':[.149,.225,.463],
+ 'stock-r34':[.149,.180,.465],
+ 'stock-sti':[.150,.195,.446],
+ 'stock-m3':[.118,.197,.467],
+ 'stock-abarth':[.154,.195,.453],
+ 'stock-brz':[.150,.178,.433],
+};
 export class VehicleLights{
  private glints:T.SpriteMaterial[]=[];
  private tails:T.PointLight[]=[];
@@ -51,9 +66,14 @@ export class VehicleLights{
  const rearList=redAnchors.length?redAnchors:anchors.rear;
  const paired=[-1,1].map(side=>rearList.filter(p=>(p.x-center.x)*side>0).sort((a,b)=>Math.abs(a.x-center.x-side*width*.34)-Math.abs(b.x-center.x-side*width*.34))[0]);
  const pair=paired.filter((p):p is T.Vector3=>!!p);const mean=pair.length?pair.reduce((a,p)=>a.add(new T.Vector3(Math.abs(p.x-center.x),p.y,p.z)),new T.Vector3()).divideScalar(pair.length):new T.Vector3(width*.34,bounds.min.y-this.body.getWorldPosition(new T.Vector3()).y+(bounds.max.y-bounds.min.y)*.45,rearZ);
+ const uv=stockRearUV[this.car],profile=cars.find(c=>c.id===this.car);
+ // The aligned holder is translated by the rig's CG offset; transform the
+ // ground-relative audit coordinates through that holder, not the body bounds.
+ const holder=this.body.children.find(o=>o instanceof T.Group&&o.children.some(c=>c instanceof T.Group));
  for(const side of [-1,1]){
  const x=center.x+side*width*.34;
  const anchor=(list:T.Vector3[],z:number)=>{const a=list.filter(p=>(p.x-center.x)*side>0).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];return a??new T.Vector3(x,.04,z);};const frontAnchor=anchor(anchors.front,frontZ),rearAnchor=new T.Vector3(center.x+side*mean.x,mean.y,mean.z);
+ if(uv&&profile&&holder){const p=new T.Vector3(side*uv[0]*profile.length,uv[1]*profile.length,uv[2]*profile.length);p.add(holder.position);rearAnchor.copy(p);}
  const lamp=new T.SpotLight(0xffefd8,this.v14?480:950,65,.32,.55,2);lamp.position.copy(frontAnchor);lamp.position.z-=.06;lamp.target.position.set(frontAnchor.x,frontAnchor.y-.49,frontAnchor.z-22);this.body.add(lamp,lamp.target);
  const tail=new T.PointLight(0xff1308,this.v14?.65:1.2,2.2,2);tail.position.copy(rearAnchor);tail.position.z+=.025;this.body.add(tail);this.tails.push(tail);
  const material=new T.SpriteMaterial({map:rearGlintTexture(),color:0xff1608,opacity:.75,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});const sprite=new T.Sprite(material);sprite.name='player-rear-glint';sprite.position.copy(rearAnchor);sprite.position.z+=.035;sprite.scale.set(.26,.17,1);this.body.add(sprite);this.glints.push(material);
