@@ -43,8 +43,8 @@ export class ExpresswayRoad{
   this.streetAsset?.traverse(o=>{if(o instanceof T.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});
   for(const m of materials){for(const v of Object.values(m))if(v instanceof T.Texture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();for(const g of geometries)g.dispose();this.streetParts=[];this.streetAsset=undefined;
  }
- readonly root=new T.Group();private chunks=new Map<number,T.Group>();private center=NaN;private warmChunks=new Map<number,T.Group>();private readonly warmLimit=3;private preloaded=new Map<number,T.Group>();private pinnedIds=new Set<number>();private preloadHits=0;private runtimeBuilds=0;get preloadStats(){return {pinned:this.pinnedIds.size,resident:this.preloaded.size,active:this.chunks.size,warm:this.warmChunks.size,hits:this.preloadHits,runtimeBuilds:this.runtimeBuilds,rollingBuilds:this.rollingBuilds};}private disposed=false;private building?:{id:number;job:Generator<T.Group,T.Group,unknown>;group?:T.Group};
- dispose(){if(this.disposed)return;this.disposed=true;this.cancelBuild();for(const g of this.chunks.values()){this.root.remove(g);g.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();else if(o instanceof T.Mesh&&o.geometry!==this.box)o.geometry.dispose();});}this.chunks.clear();for(const g of this.warmChunks.values())this.releaseChunk(g);this.warmChunks.clear();for(const g of this.preloaded.values())this.releaseChunk(g);this.preloaded.clear();this.disposeStreetLights();this.detail.dispose();this.box.dispose();const materials=[this.asphalt,this.bakedAsphalt,this.concrete,this.tunnelWall,this.tunnelRoof,this.roof,this.paint,this.panelMaterial,this.jointMaterial,this.drainMaterial,this.drainChannel,this.lamp,this.steel,this.windows,this.signMaterial,this.gantrySteel];this.signGreen.dispose();const textures=new Set<T.Texture>();for(const m of materials){if(!m)continue;for(const value of Object.values(m))if(value instanceof T.Texture)textures.add(value);m.dispose();}for(const t of textures)t.dispose();}
+ readonly root=new T.Group();private chunks=new Map<number,T.Group>();private center=NaN;private warmChunks=new Map<number,T.Group>();private readonly warmLimit=3;private preloaded=new Map<number,T.Group>();private pinnedIds=new Set<number>();private preloadHits=0;private runtimeBuilds=0;get preloadStats(){return {pinned:this.pinnedIds.size,resident:this.preloaded.size,active:this.chunks.size,warm:this.warmChunks.size,hits:this.preloadHits,runtimeBuilds:this.runtimeBuilds,rollingBuilds:this.rollingBuilds,maxGeneratorStepMs:this.maxGeneratorStepMs,maxDisposalStepMs:this.maxDisposalStepMs,pendingDisposals:this.disposalQueue.length};}private disposed=false;private building?:{id:number;job:Generator<T.Group,T.Group,unknown>;group?:T.Group};
+ dispose(){if(this.disposed)return;this.disposed=true;this.cancelBuild();this.drainDisposal(Infinity);for(const g of this.chunks.values()){this.root.remove(g);g.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();else if(o instanceof T.Mesh&&o.geometry!==this.box)o.geometry.dispose();});}this.chunks.clear();for(const g of this.warmChunks.values())this.releaseChunk(g);this.warmChunks.clear();for(const g of this.preloaded.values())this.releaseChunk(g);this.preloaded.clear();this.disposeStreetLights();this.detail.dispose();this.box.dispose();const materials=[this.asphalt,this.bakedAsphalt,this.concrete,this.tunnelWall,this.tunnelRoof,this.roof,this.paint,this.panelMaterial,this.jointMaterial,this.drainMaterial,this.drainChannel,this.lamp,this.steel,this.windows,this.signMaterial,this.gantrySteel];this.signGreen.dispose();const textures=new Set<T.Texture>();for(const m of materials){if(!m)continue;for(const value of Object.values(m))if(value instanceof T.Texture)textures.add(value);m.dispose();}for(const t of textures)t.dispose();}
 
  private wearEnabled=new URLSearchParams(location.search).get('asphaltWear')!=='0';
  private jointMaterial=new T.MeshStandardMaterial({color:0x292c2e,roughness:.92});
@@ -70,8 +70,8 @@ export class ExpresswayRoad{
  private openLightTexture(){const n=128,data=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const o=((x+.5)/n-.5)*11.6,s=((y+.5)/n-.5)*40;const v=Math.exp(-s*s/125)*(Math.exp(-((o-4.8)**2)/18)+Math.exp(-((o+4.8)**2)/18));const i=(y*n+x)*4;data[i]=data[i+1]=data[i+2]=Math.round(255*Math.min(1,.08+.92*v));data[i+3]=255;}const t=new T.DataTexture(data,n,n,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(2/11.6,1/20);t.offset.set(.5,0);t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;}
  private tunnelLightTexture(){const canvas=document.createElement('canvas');canvas.width=32;canvas.height=256;const ctx=canvas.getContext('2d')!;const data=ctx.createImageData(32,256);for(let y=0;y<256;y++){const d=Math.abs(y/256-.5)*2;const light=Math.round(255*(.48+.52*Math.exp(-5*d*d)));for(let x=0;x<32;x++){const i=(y*32+x)*4;data.data[i]=data.data[i+1]=data.data[i+2]=light;data.data[i+3]=255;}}ctx.putImageData(data,0,0);const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(1,1/8);return t;}
  private tunnelTexture(ceiling:boolean){const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const ctx=canvas.getContext('2d')!;const data=ctx.createImageData(256,256);let seed=12345;for(let y=0;y<256;y++)for(let x=0;x<256;x++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const noise=(seed>>>24)/255;const base=(ceiling?143:178)+noise*24-12;const i=(y*256+x)*4;data.data[i]=base;data.data[i+1]=base+2;data.data[i+2]=base+3;data.data[i+3]=255;}ctx.putImageData(data,0,0);ctx.fillStyle='#777b7b';ctx.fillRect(0,0,256,2);ctx.fillRect(0,0,2,256);if(!ceiling){ctx.fillStyle='#a1a5a4';ctx.fillRect(0,127,256,2);ctx.fillStyle='#777c7b';ctx.fillRect(0,253,256,3);}const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;return tex;}
- private strip(start:number,end:number,a:number,b:number,ya:number,yb:number,mat:T.Material){
- if(this.wearEnabled&&(mat===this.asphalt||mat===this.bakedAsphalt)&&(mat as T.MeshStandardMaterial).vertexColors){
+ private *asphaltStrip(start:number,end:number,a:number,b:number,ya:number,mat:T.Material,group:T.Group):Generator<T.Group,T.Mesh,unknown>{
+ if(this.wearEnabled&&(mat as T.MeshStandardMaterial).vertexColors){
  const cols=Math.ceil((b-a)/.20),rows=Math.ceil((end-start)/.5),positions:number[]=[],uv:number[]=[],colors:number[]=[],indices:number[]=[];
  const hash=(x:number,y:number)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5453;return n-Math.floor(n);};
  for(let j=0;j<=rows;j++){const s=start+(end-start)*j/rows;for(let i=0;i<=cols;i++){const o=a+(b-a)*i/cols,p=point(s,o),lane=((o+1.625)%3.25+3.25)%3.25-1.625;
@@ -79,12 +79,14 @@ export class ExpresswayRoad{
  const tone=(.94+.06*hash(Math.floor(o/.8),Math.floor(s/3)))*(1-.08*wear)*(1-.12*patch)*(1-.16*edge);
  positions.push(p.x,p.y+ya,p.z);uv.push(o/2,s/2);colors.push(tone,tone,tone);
  if(i&&j){const n=j*(cols+1)+i,k=n-cols-1;indices.push(k-1,k,n-1,n-1,k,n);}
- }}
+ }if(j%8===7)yield group;}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();return new T.Mesh(g,mat);
  }
+ return this.strip(start,end,a,b,ya,ya,mat);}
+ private strip(start:number,end:number,a:number,b:number,ya:number,yb:number,mat:T.Material){
  const data=stripData(start,end,a,b,ya,yb);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(data.position,3));g.setAttribute('uv',new T.BufferAttribute(data.uv,2));g.setIndex(new T.BufferAttribute(data.index,1));g.setAttribute('normal',new T.BufferAttribute(data.normal,3));return new T.Mesh(g,mat);}
 
- private *make(id:number){const g=new T.Group(),a=id*CHUNK,b=a+CHUNK,inside=tunnel(a+1),w=HALF_WIDTH;g.add(this.strip(a,b,-w,w,0,0,inside&&this.bakedAsphalt?this.bakedAsphalt:this.asphalt));yield g;for(const side of [-1,1]){const o=side*w;if(!inside&&(this.smoothBarriers||this.noisePanels)){
+ private *make(id:number){const g=new T.Group(),a=id*CHUNK,b=a+CHUNK,inside=tunnel(a+1),w=HALF_WIDTH;g.add(yield* this.asphaltStrip(a,b,-w,w,0,inside&&this.bakedAsphalt?this.bakedAsphalt:this.asphalt,g));yield g;for(const side of [-1,1]){const o=side*w;if(!inside&&(this.smoothBarriers||this.noisePanels)){
  const profile=[[0,0],[0,.18],[.16,.52],[.23,1.05],[.45,1.05],[.52,.52],[.68,.18],[.68,0]];
  for(let i=1;i<profile.length;i++){const [x,y]=profile[i-1],[u,v]=profile[i];g.add(this.strip(a,b,o+side*x,o+side*u,y,v,this.concrete));yield g;}
  if(this.noisePanels&&((id%12)+12)%12<4){
@@ -180,7 +182,9 @@ export class ExpresswayRoad{
    progress(++done,total);await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
   }
  }
- private rolling=false;private rollingBuilds=0;
+ private rolling=false;private rollingBuilds=0;private maxGeneratorStepMs=0;private maxDisposalStepMs=0;private disposalQueue:(T.BufferGeometry|T.InstancedMesh)[]=[];
+ private deferRelease(g:T.Group){g.traverse(o=>{if(o instanceof T.InstancedMesh)this.disposalQueue.push(o);else if(o instanceof T.Mesh&&o.geometry!==this.box)this.disposalQueue.push(o.geometry);});}
+ private drainDisposal(deadline:number){while(this.disposalQueue.length&&performance.now()<deadline){const start=performance.now();this.disposalQueue.pop()!.dispose();this.maxDisposalStepMs=Math.max(this.maxDisposalStepMs,performance.now()-start);}}
  enableRollingCache(){this.rolling=true;}
  update(s:number){if(this.disposed||!Number.isFinite(s)||Math.abs(s)>1e8)return;const c=Math.floor(s/CHUNK),initial=!Number.isFinite(this.center),jump=Math.abs(c-this.center)>1;this.center=c;
  const wanted=[c,c+1,c-1,c+2,c-2,c+3,c-3,c+4,c+5];
@@ -190,11 +194,12 @@ export class ExpresswayRoad{
  while(completed<(initial||jump?3:1)){
  if(!this.building){const i=wanted.find(i=>!this.chunks.has(i));if(i===undefined){if(!this.rolling)break;const next=Array.from({length:7},(_,j)=>c+6+j).find(id=>!this.chunks.has(id)&&!this.preloaded.has(id)&&!this.warmChunks.has(id));if(next===undefined)break;this.rollingBuilds++;this.building={id:next,job:this.make(next)};}else{this.runtimeBuilds++;this.building={id:i,job:this.make(i)};}}
  const build=this.building;const urgent=initial||jump||build.id===c;
- do{const result=build.job.next();build.group=result.value;if(result.done){if(build.id>c+5){this.pinnedIds.add(build.id);this.preloaded.set(build.id,result.value);}else{this.chunks.set(build.id,result.value);this.root.add(result.value);}this.building=undefined;completed++;break;}}while(urgent||performance.now()<deadline);
+ do{const start=performance.now();const result=build.job.next();this.maxGeneratorStepMs=Math.max(this.maxGeneratorStepMs,performance.now()-start);build.group=result.value;if(result.done){if(build.id>c+5){this.pinnedIds.add(build.id);this.preloaded.set(build.id,result.value);}else{this.chunks.set(build.id,result.value);this.root.add(result.value);}this.building=undefined;completed++;break;}}while(urgent||performance.now()<deadline);
  if(this.building||(!initial&&!jump&&performance.now()>=deadline))break;
  }
  for(const [i,g] of this.chunks)if(i<c-3||i>c+5){this.root.remove(g);this.chunks.delete(i);if(this.pinnedIds.has(i))this.preloaded.set(i,g);else this.warmChunks.set(i,g);}
- while(this.pinnedIds.size>60){const id=[...this.pinnedIds].filter(id=>!this.chunks.has(id)).sort((a,b)=>Math.abs(b-c)-Math.abs(a-c))[0];if(id===undefined)break;this.pinnedIds.delete(id);const g=this.preloaded.get(id);if(g){this.preloaded.delete(id);this.releaseChunk(g);}}
- while(this.warmChunks.size>this.warmLimit){const first=this.warmChunks.keys().next();if(first.done)break;const g=this.warmChunks.get(first.value)!;this.warmChunks.delete(first.value);this.releaseChunk(g);}
+ while(this.pinnedIds.size>60){const id=[...this.pinnedIds].filter(id=>!this.chunks.has(id)).sort((a,b)=>Math.abs(b-c)-Math.abs(a-c))[0];if(id===undefined)break;this.pinnedIds.delete(id);const g=this.preloaded.get(id);if(g){this.preloaded.delete(id);this.deferRelease(g);}}
+ while(this.warmChunks.size>this.warmLimit){const first=this.warmChunks.keys().next();if(first.done)break;const g=this.warmChunks.get(first.value)!;this.warmChunks.delete(first.value);this.deferRelease(g);}
+ this.drainDisposal(performance.now()+.5);
  }
 }
