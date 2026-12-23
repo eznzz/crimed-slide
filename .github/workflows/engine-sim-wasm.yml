@@ -14,6 +14,19 @@ jobs:
           git clone https://github.com/ange-yaghi/engine-sim.git upstream
           git -C upstream checkout 85f7c3b959a908ed5232ede4f1a4ac7eafe6b630
           git -C upstream submodule update --init --recursive
+      - name: Apply pinned upstream C++17 linkage fix
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("upstream/include/constants.h")
+          source = p.read_text()
+          patched, count = re.subn(r"\bextern constexpr double (pi|R|root_2|e)\b", r"inline constexpr double \1", source)
+          if count != 4:
+              raise SystemExit(f"Expected four pinned constant definitions, got {count}")
+          p.write_text(patched)
+          PY
+          git -C upstream diff -- include/constants.h
       - name: Install Emscripten
         run: |
           git clone https://github.com/emscripten-core/emsdk.git
