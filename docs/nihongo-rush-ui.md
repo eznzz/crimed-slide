@@ -18,3 +18,6 @@ Five slots, three visible, 280ms translation with reduced-motion bypass. Standar
 PR71 reconciliation: merged main c92b1b4 artwork mapping into five-slot carousel, retained artwork loading identity and both test sets. Main CI success; combined CI and browser/gamepad acceptance pending. PR73 remains separate.
 
 PR71 second reconciliation: main cc22688 includes V17.0.4 controls; retain all control CSS and carousel additions. Main CI success, combined CI pending.
+
+## V17.0.5 dialog and motion
+Dialogs retain native modal focus behavior, use shared heading metrics and asphalt surface, animate opening 280ms and closing 200ms (including Escape and gamepad B). Quality uses details/summary and buttons, opening 220ms; audio remains a native checkbox with custom visual. Mission text animates alongside carousel, reduced motion disables animations. Loading entrance 300ms without delaying navigation; no cross-document animation or vehicle picker replacement yet. Browser acceptance pending.
