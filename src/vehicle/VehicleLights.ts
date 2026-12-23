@@ -14,12 +14,17 @@ export class VehicleLights{
  this.body.traverse(o=>{
  if(!(o instanceof T.Mesh)||Array.isArray(o.material)||!(o.material instanceof T.MeshStandardMaterial))return;
  const name=o.name.toLowerCase(),mat=o.material.name.toLowerCase();
- const stock=this.car.startsWith('stock-');const rear=(stock&&/tail.?light|rear.?lamp|brake.?light|stop.?lamp/.test(name+' '+mat))||name.includes('taillights_ok_tail')||mat==='tail'||(this.car==='ae86'&&mat==='ae86mi_light1'&&/sm_light_b/.test(name))||(this.car==='rx7'&&mat==='tailight')||(this.car==='r34'&&/taillights_brake|light_brake_center/.test(name))||(this.car==='gt3rs'&&/^(tailght_emissive|ext_tl_third_brake)$/.test(mat));
- const front=(stock&&/head.?light|head.?lamp|front.?lamp/.test(name+' '+mat))||name.includes('misc_a_240sx_headlight')||mat==='240sx_headlight__spec'||(this.car==='ae86'&&mat==='ae86mi_light1'&&/sk_light_f/.test(name))||(this.car==='rx7'&&/^headlight_[lr]$/.test(mat))||(this.car==='r34'&&/^(lamp_[ab]|lights_high)_/.test(name))||(this.car==='gt3rs'&&/^(headlight_led|frontlight)$/.test(mat));
+ const stock=this.car.startsWith('stock-');
+ const nativeMap=stock&&!!o.material.emissiveMap&&/^(mi_light_dp\.083|spmat_lights_055|fcmat_lights_150)$/i.test(mat);
+ const nativeBox=nativeMap?new T.Box3().setFromObject(o):undefined;
+ const nativeCenter=nativeBox?this.body.worldToLocal(nativeBox.getCenter(new T.Vector3())):undefined;
+ const nativeEnd=nativeCenter&&Math.abs(nativeCenter.z-center.z)>Math.abs(rearZ-frontZ)*.25;
+ const rear=(nativeEnd&&nativeCenter!.z>center.z)||(stock&&/tail.?light|rear.?lamp|brake.?light|stop.?lamp/.test(name+' '+mat))||name.includes('taillights_ok_tail')||mat==='tail'||(this.car==='ae86'&&mat==='ae86mi_light1'&&/sm_light_b/.test(name))||(this.car==='rx7'&&mat==='tailight')||(this.car==='r34'&&/taillights_brake|light_brake_center/.test(name))||(this.car==='gt3rs'&&/^(tailght_emissive|ext_tl_third_brake)$/.test(mat));
+ const front=(nativeEnd&&nativeCenter!.z<center.z)||(stock&&/head.?light|head.?lamp|front.?lamp/.test(name+' '+mat))||name.includes('misc_a_240sx_headlight')||mat==='240sx_headlight__spec'||(this.car==='ae86'&&mat==='ae86mi_light1'&&/sk_light_f/.test(name))||(this.car==='rx7'&&/^headlight_[lr]$/.test(mat))||(this.car==='r34'&&/^(lamp_[ab]|lights_high)_/.test(name))||(this.car==='gt3rs'&&/^(headlight_led|frontlight)$/.test(mat));
  if(!rear&&!front)return;
  if(/spoiler|wing|badge|logo|license|plate|housing|reflector/.test(name+' '+mat))return;
  const box=new T.Box3().setFromObject(o);if(!box.isEmpty())anchors[rear?'rear':'front'].push(this.body.worldToLocal(box.getCenter(new T.Vector3())));
- const copy=o.material.clone();copy.emissive.set(rear?0xff0803:0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=rear?(this.v14?.85:1.8):(this.v14?1.5:2.5);o.material=copy;
+ const copy=o.material.clone();copy.emissive.set(nativeMap?0xffffff:rear?0xff0803:0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=rear?(this.v14?.85:1.8):(this.v14?1.5:2.5);o.material=copy;
  (rear?this.rear:this.front).push(copy);
  });
  for(const side of [-1,1]){
