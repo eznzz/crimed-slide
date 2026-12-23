@@ -9,3 +9,5 @@ Runtime modifications: separate groups, omit Building 8, scale and reposition in
 The proxy now derives up to three stacked rectangular bands from transformed source vertices (12–36 triangles), merging them into one geometry per template. Sparse bands use the original footprint; outer-bound mismatch falls back to one box. This is an approximate silhouette, not a mesh simplifier or exact bake. Roof effects remain unchanged pending visual validation.
 
 V16.8.1 visual correction: user reported overly bright proxy buildings. Dark neutral atlas and non-emissive standard material restore light-dependent shading; occasional window highlights remain a visual target, not a verified result. Roof lights and signs unchanged.
+
+V16.8.2: procedural window contrast restored; a matching linear roughness atlas separates matte walls from smoother glass within the same material and geometry. No environment capture or emissive windows. Actual highlights depend on scene lighting; visual acceptance pending.

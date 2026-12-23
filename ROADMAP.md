@@ -180,3 +180,5 @@ Mandatory invariant, without exceptions: 3-to-2 only when the removed lane physi
 - V16.7.1 OPT-19 VERIFY: optional gpuPassTrace=1 labels asynchronous queries for scene, blur, bokeh, composite and reflection instead of whole-frame timing; renderTrace adds static NPC template geometry audit. CI/runtime pending; no model or shader changes.
 
 - OPT-23 VERIFY (V16.8.1): user rejected proxy brightness; darken facade atlas and replace constant unlit body shading with non-emissive light-reactive material. Preserve original default, geometry, roof lights and signs. Visual and performance regression pending.
+
+- OPT-23 VERIFY (V16.8.2): user reports windows lost after night correction. Preserve dark facade, restore neutral window contrast and separate roughness atlas (matte walls, smoother glass), no new geometry or emissive windows. Visual and GPU regression pending.
