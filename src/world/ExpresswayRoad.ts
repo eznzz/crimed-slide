@@ -84,15 +84,15 @@ export class ExpresswayRoad{
  }
  const data=stripData(start,end,a,b,ya,yb);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(data.position,3));g.setAttribute('uv',new T.BufferAttribute(data.uv,2));g.setIndex(new T.BufferAttribute(data.index,1));g.setAttribute('normal',new T.BufferAttribute(data.normal,3));return new T.Mesh(g,mat);}
 
- private *make(id:number){const g=new T.Group(),a=id*CHUNK,b=a+CHUNK,inside=tunnel(a+1),w=HALF_WIDTH;g.add(this.strip(a,b,-w,w,0,0,inside&&this.bakedAsphalt?this.bakedAsphalt:this.asphalt));for(const side of [-1,1]){const o=side*w;if(!inside&&(this.smoothBarriers||this.noisePanels)){
+ private *make(id:number){const g=new T.Group(),a=id*CHUNK,b=a+CHUNK,inside=tunnel(a+1),w=HALF_WIDTH;g.add(this.strip(a,b,-w,w,0,0,inside&&this.bakedAsphalt?this.bakedAsphalt:this.asphalt));yield g;for(const side of [-1,1]){const o=side*w;if(!inside&&(this.smoothBarriers||this.noisePanels)){
  const profile=[[0,0],[0,.18],[.16,.52],[.23,1.05],[.45,1.05],[.52,.52],[.68,.18],[.68,0]];
- for(let i=1;i<profile.length;i++){const [x,y]=profile[i-1],[u,v]=profile[i];g.add(this.strip(a,b,o+side*x,o+side*u,y,v,this.concrete));}
+ for(let i=1;i<profile.length;i++){const [x,y]=profile[i-1],[u,v]=profile[i];g.add(this.strip(a,b,o+side*x,o+side*u,y,v,this.concrete));yield g;}
  if(this.noisePanels&&((id%12)+12)%12<4){
   const center=o+side*.34;
   if(this.acousticV2){
    const positions:number[]=[],uvs:number[]=[],indices:number[]=[];
    const steps=Math.ceil(CHUNK/.5),levels=[0,.5,1,1.5,2];
-   for(let i=0;i<=steps;i++){const station=a+CHUNK*i/steps;for(let j=0;j<levels.length;j++){const h=levels[j],offset=center-side*Math.max(0,h-1.5)*Math.tan(Math.PI/15),p=point(station,offset);positions.push(p.x,p.y+1.05+h,p.z);uvs.push(station/4,h/2);if(i&&j){const k=i*5+j;indices.push(k-6,k-5,k-1,k-1,k-5,k);}}}
+   for(let i=0;i<=steps;i++){const station=a+CHUNK*i/steps;for(let j=0;j<levels.length;j++){const h=levels[j],offset=center-side*Math.max(0,h-1.5)*Math.tan(Math.PI/15),p=point(station,offset);positions.push(p.x,p.y+1.05+h,p.z);uvs.push(station/4,h/2);if(i&&j){const k=i*5+j;indices.push(k-6,k-5,k-1,k-1,k-5,k);}}if(i%64===63)yield g;}
    const panel=new T.BufferGeometry();panel.setAttribute('position',new T.Float32BufferAttribute(positions,3));panel.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));panel.setIndex(indices);panel.computeVertexNormals();g.add(new T.Mesh(panel,this.panelMaterial));
    for(const h of [1.08,1.55,2.05,2.55])g.add(this.strip(a,b,center-side*.045,center-side*.045,h-.018,h+.018,this.steel));
   }else{
@@ -104,7 +104,7 @@ export class ExpresswayRoad{
    const p=point(s,offset);
    positions.set([p.x,p.y+1.05,p.z,p.x,p.y+3.05,p.z],i*6);
    uvs.set([(s-a)/4,0,(s-a)/4,1],i*4);
-   if(i<steps){const k=i*2;indices.set([k,k+1,k+2,k+1,k+3,k+2],i*6);}
+   if(i<steps){const k=i*2;indices.set([k,k+1,k+2,k+1,k+3,k+2],i*6);}if(i%256===255)yield g;
   }
   const panel=new T.BufferGeometry();panel.setAttribute('position',new T.BufferAttribute(positions,3));panel.setAttribute('uv',new T.BufferAttribute(uvs,2));panel.setIndex(new T.BufferAttribute(indices,1));panel.computeVertexNormals();panel.computeBoundingSphere();g.add(new T.Mesh(panel,this.panelMaterial));
   for(const h of [1.08,2.08,3.02])g.add(this.strip(a,b,center-side*.085,center-side*.085,h-.035,h+.035,this.steel));
@@ -119,7 +119,7 @@ export class ExpresswayRoad{
   for(const side of [-1,1]){
    const o=side*(w-.24);
    if(!hqSurface())g.add(this.strip(a,b,o-.10,o+.10,.009,.009,this.drainChannel));
-   if(hqSurface()){for(let s=a+10;s<b;s+=20){g.add(this.strip(s-.52,s+.52,o-.115,o+.115,.006,.006,this.drainChannel));const mesh=this.strip(s-.5,s+.5,o-.10,o+.10,.009,.009,this.drainMaterial);const uv=mesh.geometry.getAttribute('uv');for(let i=0;i<uv.count;i++){const u=(uv.getY(i)*2-(s-.5));const v=(uv.getX(i)*2-(o-.10))/.20;uv.setXY(i,u,v);}uv.needsUpdate=true;g.add(mesh);}continue;}
+   if(hqSurface()){for(let s=a+10;s<b;s+=20){g.add(this.strip(s-.52,s+.52,o-.115,o+.115,.006,.006,this.drainChannel));const mesh=this.strip(s-.5,s+.5,o-.10,o+.10,.009,.009,this.drainMaterial);const uv=mesh.geometry.getAttribute('uv');for(let i=0;i<uv.count;i++){const u=(uv.getY(i)*2-(s-.5));const v=(uv.getX(i)*2-(o-.10))/.20;uv.setXY(i,u,v);}uv.needsUpdate=true;g.add(mesh);yield g;}continue;}
    const grates=new T.InstancedMesh(this.box,this.drainMaterial,Math.floor(CHUNK/20)*7),d=new T.Object3D();
    let k=0;
    for(let s=a+10;s<b;s+=20)for(let j=0;j<7;j++){
