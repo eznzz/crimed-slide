@@ -22,6 +22,15 @@ export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile)
  if(car.id.startsWith('stock-')){
   // Geometrically split a multi-wheel mesh by actual tire islands rather than relying on mesh names.
   const groups=new Map<WheelId,T.Mesh[]>();
+  // Silvia S13 stores both tires on each side inside one GLB mesh. Split along the
+  // vehicle's longitudinal midplane before assigning independently rotating wheels.
+  if(car.id==='stock-s13'){
+   const source:T.Mesh[]=[];holder.traverse(o=>{if(o instanceof T.Mesh&&!Array.isArray(o.material)&&/^tire$/i.test(o.material.name))source.push(o);});
+   const mid=new T.Box3().setFromObject(holder,true).getCenter(new T.Vector3()).z;
+   for(const mesh of source){mesh.updateWorldMatrix(true,false);const quadrants=parts(mesh,mid);if(quadrants.size<2)continue;
+    mesh.removeFromParent();for(const [id,g] of quadrants){const wheel=new T.Mesh(g,mesh.material);wheel.name='stock-s13-tire-'+id;holder.add(wheel);}
+   }
+  }
   const allMeshes:T.Mesh[]=[];holder.traverse(o=>{if(o instanceof T.Mesh)allMeshes.push(o);});
   const bounds=new T.Box3().setFromObject(holder,true),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
   const wheelPattern=/wheel|tyre|tire|rim|rubber|tread|disc|rotor/i;
