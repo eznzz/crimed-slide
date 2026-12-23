@@ -256,3 +256,5 @@ PR71 second reconciliation: main cc22688 includes V17.0.4 controls; retain all c
 - V17.0.8 UI-02: remove visible arrow controls and SELECT MISSION label at user request; retain card click, wheel, swipe, keyboard and gamepad navigation. VERIFY in browser.
 
 - CITY-BASELINE-01 / V17.0.8: owner confirms rights to current city geometry and authorizes removal of obsolete city credits. Remove unused source extraction and envelope generation; validate manifest only. Approved manifest, facade, placement and lights unchanged. VERIFY CI; historical benchmark records preserved.
+
+- V18.0 SHADOW-08/09/10 VERIFY: separate atlas gutter writes from interior filter loop, preserve Float32 intermediates and rounding, skip texture upload on empty shadow frames. Reference path retained via shadowOptimize=0. Byte parity tests at 64/96/128; CI and runtime pending. SHADOW-06/07 and full QA-07 remain open. V17.0.8 UI approved/frozen.
