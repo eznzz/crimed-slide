@@ -43,3 +43,6 @@
 
 /* V17.0.1 approved black asphalt UI; shared existing albedo, no world changes. */
 .nr-menu,#loading-screen{background-color:#101010;background-image:radial-gradient(ellipse at 38% 18%,rgba(0,0,0,.68),rgba(0,0,0,.88) 100%),url('/textures/wangan_hq/asphalt_albedo.webp');background-size:100% 100%,640px 640px;background-repeat:no-repeat,repeat}.nr-menu button,.nr-menu select{background-color:#141414e8}.nr-dialog{background:#101010}.nr-card{border-block-color:#777!important}#loading-retry{background:#efeddd;color:#101010}
+
+/* Five slots, three visible; offscreen neighbours enter during vertical motion. */
+.nr-reel{display:block;position:relative;overflow:hidden;container-type:inline-size;height:calc(100cqw + 24px);height:auto;aspect-ratio:auto;--nr-card-height: max(65px,calc((100vw - 2 * clamp(20px,4vw,64px) - clamp(24px,5vw,90px)) * .45 / 3));height:calc(3 * var(--nr-card-height) + 24px)}.nr-track{position:absolute;top:calc(-1 * (var(--nr-card-height) + 12px));left:0;right:0;display:grid;gap:12px}.nr-track .nr-card{height:var(--nr-card-height);width:100%;aspect-ratio:auto;transform:none}.nr-track .nr-card.active{outline-offset:-2px;transform:none}@media(max-width:700px){.nr-reel{--nr-card-height:max(65px,calc((100vw - 2 * clamp(20px,4vw,64px)) / 5))}}
