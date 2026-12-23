@@ -5,7 +5,7 @@ import {MeshoptSimplifier} from 'meshoptimizer';
 import sharp from 'sharp';
 import {calibrate} from './calibrate-npc-wheels.mjs';
 import {stat,writeFile} from 'node:fs/promises';
-const names=['traffic-mitsubishi_gto_twin_turbo','traffic-subaru_impreza_wrx_sti_hatchback_grf-b','traffic-toyota_altezza_sxe10','traffic-toyota_aristo_v300_rs_limited','traffic-toyota_vellfire'];
+const names=["traffic_2001_toyota_corolla_runx","traffic_2002_toyota_alphard_g_ax","traffic_2005_toyota_townace_gl","traffic_2011_toyota_mark_x_350s","traffic_2017_isuzu_npr"];
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);
 await MeshoptSimplifier.ready;
 const triangles=doc=>doc.getRoot().listMeshes().reduce((n,m)=>n+m.listPrimitives().reduce((s,p)=>s+(p.getMode()===4?Math.floor((p.getIndices()?.getCount()??p.getAttribute('POSITION')?.getCount()??0)/3):0),0),0);
@@ -15,7 +15,7 @@ const report=[];
 function batchMaterials(doc){const root=doc.getRoot(),canonical=[];let merged=0;for(const m of root.listMaterials()){const name=m.getName();if(!name||m.getAlphaMode()!=='OPAQUE')continue;const match=canonical.find(other=>other.getName()===name&&other.equals(m));if(!match){canonical.push(m);continue;}for(const mesh of root.listMeshes())for(const p of mesh.listPrimitives())if(p.getMaterial()===m)p.setMaterial(match);if(!root.listMeshes().some(mesh=>mesh.listPrimitives().some(p=>p.getMaterial()===m))){m.dispose();merged++;}}return merged;}
 
 for(const name of names){
- const source='public/models/'+name+'.glb';
+ const source='public/vehicles/traffic/'+name+'.glb';
  for(const [level,budget,size,error] of [[0,25000,1024,.025]]){
   const doc=await io.read(source),before=triangles(doc),sourcePrimitives=primitives(doc);
   const animated=level<2;
