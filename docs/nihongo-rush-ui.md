@@ -34,3 +34,5 @@ User approved V17 interface and locked artwork. Continuous 1px graphite frames, 
 
 ## V17.0.8
 Single-line wordmark uses mission heading typography: filled NIHONGO and outlined RUSH. City-specific credit removed from menu; repository attribution retained pending license review. Other approved interface elements unchanged.
+
+The visible arrow controls and SELECT MISSION label are removed; existing carousel input methods remain.
