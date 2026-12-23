@@ -25,8 +25,10 @@ export class VehiclePhysics {
  wheels=Object.fromEntries(wheelMounts().map(w=>[w.id,{omega:0,angle:0,slip:0,slipAngle:0,load:0}])) as Record<WheelId,{omega:number;angle:number;slip:number;slipAngle:number;load:number}>;
  private softSteering=false;setSoftSteering(enabled:boolean){this.softSteering=enabled;}
  private highwayTuning=false;setHighwayTuning(enabled:boolean){this.highwayTuning=enabled;this.drivetrain.setHighwayTuning(enabled);}
+ reversing=false;
  private steer=0;private ax=0;private lateral=0;private highwayInput=0;
- reset(preservePose=false){const {x,z,yaw}=this.state;this.suspension.reset();this.drivetrain.reset();this.state=preservePose?{...initial(),x,z,yaw}:initial();this.previous={...this.state};this.steer=this.ax=this.lateral=this.highwayInput=0;for(const w of Object.values(this.wheels)){w.omega=w.angle=w.slip=w.slipAngle=w.load=0;}}
+ reset(preservePose=false){this.reversing=false;const {x,z,yaw}=this.state;this.suspension.reset();this.drivetrain.reset();this.state=preservePose?{...initial(),x,z,yaw}:initial();this.previous={...this.state};this.steer=this.ax=this.lateral=this.highwayInput=0;for(const w of Object.values(this.wheels)){w.omega=w.angle=w.slip=w.slipAngle=w.load=0;}}
+ recover(x:number,z:number,yaw:number){this.reset();Object.assign(this.state,{x,z,yaw});this.previous={...this.state};}
  // Approximate solid perimeter; oriented footprint, no parked-car contacts.
  resolveArenaBoundary(){
  const q=this.state,c=Math.abs(Math.cos(q.yaw)),n=Math.abs(Math.sin(q.yaw));
@@ -40,6 +42,9 @@ export class VehiclePhysics {
  interpolate(a:number){const p=this.previous,q=this.state;return {x:p.x+(q.x-p.x)*a,z:p.z+(q.z-p.z)*a,yaw:p.yaw+(q.yaw-p.yaw)*a,vx:q.vx,vz:q.vz};}
  step(dt:number,input:DriverInput,surface:SurfaceSample,gripScale=1,sampleAt?:(x:number,z:number)=>SurfaceSample,heightAt?:(x:number,z:number)=>number){
   if(!(dt>0&&dt<=0.02))return;
+  if(this.reversing|| (input.brake>.05&&input.throttle<.05&&Math.hypot(this.state.vx,this.state.vz)<.35)){
+   this.reversing=true;this.stepReverse(dt,input,surface,gripScale);return;
+  }
   if(this.wangan){this.stepHighway(dt,input,surface,gripScale,heightAt);return;}
   const q=this.state;this.previous={...q};
   const c=Math.cos(q.yaw),n=Math.sin(q.yaw);
@@ -80,6 +85,19 @@ export class VehiclePhysics {
   if(heightAt){const gx=(heightAt(q.x+.5,q.z)-heightAt(q.x-.5,q.z)),gz=(heightAt(q.x,q.z+.5)-heightAt(q.x,q.z-.5));q.vx-=9.81*gx*dt;q.vz-=9.81*gz*dt;}
   q.yawRate+=(moment/(1900*(1+.15*blend))-q.yawRate*(.15+.20*blend))*dt;
   q.yaw+=q.yawRate*dt;q.x+=q.vx*dt;q.z+=q.vz*dt;
+ }
+ private stepReverse(dt:number,input:DriverInput,surface:SurfaceSample,gripScale:number){
+  const q=this.state;this.previous={...q};const c=Math.cos(q.yaw),n=Math.sin(q.yaw);
+  let u=-n*q.vx-c*q.vz;const grip=clamp(surface.friction*gripScale*this.setup.grip,.35,1.3);
+  const brake=clamp(input.throttle,0,1),drive=clamp(input.brake,0,1);
+  if(brake>.05&&u>=-.05){this.reversing=false;this.drivetrain.reset();q.vx=q.vz=q.yawRate=0;this.ax=0;return;}
+  const old=u;u=Math.min(0,u);u=brake>.05?Math.min(0,u+brake*8*grip*dt):Math.max(-25/3.6,u-drive*2.8*grip*dt+(.35*(1-drive))*dt);
+  this.steer+=clamp(input.steer*.45-this.steer,-2.8*dt,2.8*dt);
+  q.yawRate=u*Math.tan(this.steer)/this.wheelbase;q.yaw+=q.yawRate*dt;
+  q.vx=-Math.sin(q.yaw)*u;q.vz=-Math.cos(q.yaw)*u;q.x+=q.vx*dt;q.z+=q.vz*dt;
+  this.ax=(u-old)/dt;this.lateral=0;this.suspension.step(dt,this.ax,0);
+  this.drivetrain.rpm=900+Math.abs(u)*350;this.telemetry.speedKmh=Math.abs(u)*3.6;this.telemetry.acceleration=this.ax;
+  for(const m of this.mounts){const w=this.wheels[m.id];w.omega=(u+q.yawRate*m.x)/(this.radii.get(m.id)??s.wheelRadius);w.angle-=w.omega*dt;w.slip=w.slipAngle=0;w.load=this.suspension.loads[m.id];}
  }
  // Independent expressway hybrid: acceleration envelope + inertial bicycle response.
  private stepHighway(dt:number,input:DriverInput,surface:SurfaceSample,gripScale:number,heightAt?:(x:number,z:number)=>number){
