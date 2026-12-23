@@ -89,14 +89,15 @@ export class VehiclePhysics {
   // Freeze steering response at the 70 km/h reference above that speed.
   const steeringSpeed=Math.min(Math.abs(u),70/3.6);
   const high=smooth(Math.min(speed,70/3.6)/65),grip=clamp(surface.friction*gripScale*this.setup.grip,.35,1.3);
-  this.highwayInput+=(clamp(input.steer,-1,1)-this.highwayInput)*(1-Math.exp(-dt/(.085*(1+.02*high))));
-  const lateralLimit=8.2*(1-.02*high)*grip;
-  const maxSteer=Math.min(.52,Math.atan(lateralLimit*this.wheelbase/Math.max(1,steeringSpeed*steeringSpeed)));
+  this.highwayInput+=(clamp(input.steer,-1,1)-this.highwayInput)*(1-Math.exp(-dt/(.085*(1+.02*high)*(1-.12*(1-smooth(speed/(60/3.6)))))));
+  const lowBoost=1-smooth(speed/(60/3.6));
+  const lateralLimit=8.2*(1-.02*high)*grip*(1+.12*lowBoost);
+  const maxSteer=Math.min(.52*(1+.10*lowBoost),Math.atan(lateralLimit*this.wheelbase/Math.max(1,steeringSpeed*steeringSpeed)));
   const desired=this.highwayInput*maxSteer;
-  this.steer+=(desired-this.steer)*(1-Math.exp(-dt/(.065*(1+.02*high))));
+  this.steer+=(desired-this.steer)*(1-Math.exp(-dt/(.065*(1+.02*high)*(1-.12*lowBoost))));
   const yawTarget=Math.sign(u)*steeringSpeed*Math.tan(this.steer)/this.wheelbase;
   const yawLimit=lateralLimit/Math.max(5,steeringSpeed);
-  q.yawRate+=(clamp(yawTarget,-yawLimit,yawLimit)-q.yawRate)*(1-Math.exp(-dt/(.10*(1+.02*high))));
+  q.yawRate+=(clamp(yawTarget,-yawLimit,yawLimit)-q.yawRate)*(1-Math.exp(-dt/(.10*(1+.02*high)*(1-.12*lowBoost))));
   const slipTarget=-q.yawRate*Math.min(1.2,this.wheelbase*.45)*(1+hand*.8);
   const oldV=v;v+=(slipTarget-v)*(1-Math.exp(-dt*(5-2*hand)));
   const drag=.5*1.225*this.cdA*u*Math.abs(u),rolling=this.crr*this.mass*9.81*Math.tanh(u/1.5);
