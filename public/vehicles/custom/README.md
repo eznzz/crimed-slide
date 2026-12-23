@@ -1,3 +1,3 @@
-# custom
+# Custom vehicles
 
-Modified and custom player vehicles. Upload GLB models and their license/attribution here. New assets are not automatically enabled in the game.
+Eight original playable custom/legacy models. Runtime catalog loads these files directly. See ATTRIBUTION.md for asset credits.

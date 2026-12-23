@@ -1,13 +1,13 @@
 export const cars=[
- {id:'240sx',name:'Nissan 240SX',file:'nissan-240sx.glb',length:4.6,cylinders:6,tone:1,exhaust:1,engine:'Approved I6'},
- {id:'180sx',name:'Nissan 180SX',file:'nissan_180sx.glb',length:4.52,cylinders:4,tone:1.15,exhaust:.88,engine:'K20A-inspired I4'},
- {id:'s15',name:'Nissan S15 Drift',file:'nissan_s15_drift.glb',length:4.45,cylinders:6,tone:.85,exhaust:1.15,engine:'RB26-inspired I6'},
- {id:'911',name:'Porsche 911 RWB',file:'porsche_911_rauh-welt.glb',length:4.3,cylinders:6,tone:1.3,exhaust:.92,engine:'GT3-inspired flat-six'}
+ {id:'240sx',name:'Nissan 240SX',file:'../vehicles/custom/nissan-240sx.glb',length:4.6,cylinders:6,tone:1,exhaust:1,engine:'Approved I6'},
+ {id:'180sx',name:'Nissan 180SX',file:'../vehicles/custom/nissan_180sx.glb',length:4.52,cylinders:4,tone:1.15,exhaust:.88,engine:'K20A-inspired I4'},
+ {id:'s15',name:'Nissan S15 Drift',file:'../vehicles/custom/nissan_s15_drift.glb',length:4.45,cylinders:6,tone:.85,exhaust:1.15,engine:'RB26-inspired I6'},
+ {id:'911',name:'Porsche 911 RWB',file:'../vehicles/custom/porsche_911_rauh-welt.glb',length:4.3,cylinders:6,tone:1.3,exhaust:.92,engine:'GT3-inspired flat-six'}
 ,
- {id:'ae86',name:'Toyota Sprinter Trueno AE86',file:'1985_toyota_sprinter_trueno_ae86.glb',length:4.2,cylinders:4,tone:1.3,exhaust:.85,engine:'4A-GE-inspired I4'},
- {id:'rx7',name:'Mazda RX-7 VeilSide',file:'1997_veilside_fortune_mazda_rx-7_fd_tokyo_drift.glb',length:4.5,cylinders:4,tone:1.45,exhaust:1.1,engine:'Rotary-inspired approximation'},
- {id:'r34',name:'Nissan Skyline GT-R R34',file:'nissan_skyline_gtr_r34_v-spec.glb',length:4.6,cylinders:6,tone:.85,exhaust:1.15,engine:'RB26-inspired I6'},
- {id:'gt3rs',name:'Porsche 911 GT3 RS',file:'porsche_911_gt3_rs_weissach.glb',length:4.57,cylinders:6,tone:1.3,exhaust:.92,engine:'GT3-inspired flat-six'}
+ {id:'ae86',name:'Toyota Sprinter Trueno AE86',file:'../vehicles/custom/1985_toyota_sprinter_trueno_ae86.glb',length:4.2,cylinders:4,tone:1.3,exhaust:.85,engine:'4A-GE-inspired I4'},
+ {id:'rx7',name:'Mazda RX-7 VeilSide',file:'../vehicles/custom/1997_veilside_fortune_mazda_rx-7_fd_tokyo_drift.glb',length:4.5,cylinders:4,tone:1.45,exhaust:1.1,engine:'Rotary-inspired approximation'},
+ {id:'r34',name:'Nissan Skyline GT-R R34',file:'../vehicles/custom/nissan_skyline_gtr_r34_v-spec.glb',length:4.6,cylinders:6,tone:.85,exhaust:1.15,engine:'RB26-inspired I6'},
+ {id:'gt3rs',name:'Porsche 911 GT3 RS',file:'../vehicles/custom/porsche_911_gt3_rs_weissach.glb',length:4.57,cylinders:6,tone:1.3,exhaust:.92,engine:'GT3-inspired flat-six'}
 ,
  {id:"stock-z432",name:"Nissan Fairlady Z 432",file:"../vehicles/stock/1969_nissan_fairlady_z_432.glb",length:4.115,cylinders:6,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
  {id:"stock-ae86",name:"Toyota Sprinter Trueno GT-Apex",file:"../vehicles/stock/1983_toyota_sprinter_trueno_gt-apex_ae86.glb",length:4.205,cylinders:4,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
