@@ -240,3 +240,5 @@ V17.0.4 refinement: heading font stack, weight 900 and uppercase for vehicle lab
 PR71 reconciliation: merged main c92b1b4 artwork mapping into five-slot carousel, retained artwork loading identity and both test sets. Main CI success; combined CI and browser/gamepad acceptance pending. PR73 remains separate.
 
 PR71 second reconciliation: main cc22688 includes V17.0.4 controls; retain all control CSS and carousel additions. Main CI success, combined CI pending.
+
+- V17.0.5 UI-03/UI-05/UI-07/UI-10 VERIFY: shared heading typography, asphalt dialogs, animated modal open/close/backdrop, quality disclosure dropdown with native keyboard activation, monochrome audio checkbox, mission text motion, button press, loading entrance without delaying navigation. Native vehicle picker unchanged; full cross-document transition and animated vehicle picker deferred. Browser/gamepad/accessibility acceptance pending; main de06f3c CI running at inspection.
