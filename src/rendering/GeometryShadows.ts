@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {filterShadowTile} from './ShadowTile';
 import {repairHullOrder} from './ShadowHullOrder';
 type P={x:number;z:number};
 // Reusable monotone-chain workspace; input coordinates and hull predicate unchanged.
@@ -79,9 +80,8 @@ export class GeometryShadows{
  }
  const filterStart=performance.now();this.timings.raster+=filterStart-rasterStart;
  // Separable tent filter after union; transparent gutter isolates atlas tiles.
- for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++){const i=y*128+x;this.blur[i]=(this.tile[i-1]+2*this.tile[i]+this.tile[i+1])*.25;}
  const ox=(this.slot%4)*128,oy=Math.floor(this.slot++/4)*128;
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*128+x,j=((oy+y)*512+ox+x)*4;this.atlas[j+3]=y===0||y===n-1||x===0||x===n-1?0:Math.round(255*(this.blur[i-128]+2*this.blur[i]+this.blur[i+128])*.25);}
+ filterShadowTile(this.tile,this.blur,this.atlas,n,ox,oy,this.optimized);
  const meshStart=performance.now();this.timings.filter+=meshStart-filterStart;
  const nx=Math.min(32,Math.max(1,Math.ceil((maxX-minX)/1.5))),nz=Math.min(32,Math.max(1,Math.ceil((maxZ-minZ)/1.5)));
  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const k=(j*(nx+1)+i)*3,x=T.MathUtils.lerp(minX,maxX,i/nx),z=T.MathUtils.lerp(minZ,maxZ,j/nz);this.grid[k]=x;this.grid[k+1]=ground(x,z)+.065;this.grid[k+2]=z;}
@@ -89,5 +89,5 @@ export class GeometryShadows{
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){if(this.count+6>65536)return;put(i,j);put(i+1,j);put(i+1,j+1);put(i,j);put(i+1,j+1);put(i,j+1);}
  this.timings.mesh+=performance.now()-meshStart;
  }
- end(){this.geometry.setDrawRange(0,this.count);for(const name of ['position','uv']){const a=this.geometry.getAttribute(name) as T.BufferAttribute;a.clearUpdateRanges();if(this.count)a.addUpdateRange(0,this.count*a.itemSize);a.needsUpdate=true;}this.map.needsUpdate=true;}
+ end(){this.geometry.setDrawRange(0,this.count);for(const name of ['position','uv']){const a=this.geometry.getAttribute(name) as T.BufferAttribute;a.clearUpdateRanges();if(this.count)a.addUpdateRange(0,this.count*a.itemSize);a.needsUpdate=true;}if(this.count||!this.optimized)this.map.needsUpdate=true;}
 }
