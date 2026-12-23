@@ -86,9 +86,9 @@ export class VehiclePhysics {
   let u=-n*q.vx-c*q.vz,v=c*q.vx-n*q.vz;const speed=Math.hypot(u,v),top=310/3.6;
   const throttle=clamp(input.throttle,0,1),brake=clamp(input.brake,0,1),hand=clamp(input.handbrake,0,1);
   const smooth=(x:number)=>{x=clamp(x,0,1);return x*x*(3-2*x);};
-  // Freeze steering response at the approved 140 km/h reference above that speed.
-  const steeringSpeed=Math.min(Math.abs(u),140/3.6);
-  const high=smooth(Math.min(speed,140/3.6)/65),grip=clamp(surface.friction*gripScale*this.setup.grip,.35,1.3);
+  // Freeze steering response at the 70 km/h reference above that speed.
+  const steeringSpeed=Math.min(Math.abs(u),70/3.6);
+  const high=smooth(Math.min(speed,70/3.6)/65),grip=clamp(surface.friction*gripScale*this.setup.grip,.35,1.3);
   this.highwayInput+=(clamp(input.steer,-1,1)-this.highwayInput)*(1-Math.exp(-dt/(.085*(1+.02*high))));
   const lateralLimit=8.2*(1-.02*high)*grip;
   const maxSteer=Math.min(.52,Math.atan(lateralLimit*this.wheelbase/Math.max(1,steeringSpeed*steeringSpeed)));
