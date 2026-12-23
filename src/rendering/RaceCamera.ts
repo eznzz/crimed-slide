@@ -8,7 +8,7 @@ export const CAMERA_PRESETS=[
 ] as const;
 export class RaceCamera{
  private free=false;private lag=new T.Vector3();private previous=new T.Vector3();private delta=new T.Vector3();private lagVelocity=new T.Vector3();setFree(enabled:boolean){this.free=enabled;}
- private pullbackEnabled=false;private pullback=0;private speedLens=0;private shakeTime=0;private roadTravel=0;
+ private pullbackEnabled=false;private pullback=0;private speedLens=0;private shakeTime=0;private roadTravel=0;private rpmShake=.25;
  setPullback(enabled:boolean){this.pullbackEnabled=enabled;}
  private desired=new T.Vector3();private target=new T.Vector3();private look=new T.Vector3();private velocity=new T.Vector3();private q=new T.Quaternion();private initialized=false;private offset=0;private speed=0;private acceleration=0;private kick=0;private ground?:(x:number,z:number)=>number;private length=4.6;private wangan=false;
  setWangan(enabled:boolean){this.wangan=enabled;}
@@ -19,8 +19,8 @@ export class RaceCamera{
  setCorridor(fn?:(p:T.Vector3)=>boolean){this.corridor=fn;}
  private anchor=new T.Vector3();private ray=new T.Raycaster();private direction=new T.Vector3();private obstacles:T.Object3D[]=[];
  setObstacles(objects:T.Object3D[]){this.obstacles=objects;}
- reset(){this.lag.set(0,0,0);this.lagVelocity.set(0,0,0);this.pullback=0;this.speedLens=0;this.shakeTime=0;this.roadTravel=0;this.initialized=false;this.offset=0;this.speed=0;this.acceleration=0;this.kick=0;}
- update(camera:T.PerspectiveCamera,root:T.Object3D,mode:number,dt:number,vx:number,vz:number){
+ reset(){this.lag.set(0,0,0);this.lagVelocity.set(0,0,0);this.pullback=0;this.speedLens=0;this.shakeTime=0;this.roadTravel=0;this.rpmShake=.25;this.initialized=false;this.offset=0;this.speed=0;this.acceleration=0;this.kick=0;}
+ update(camera:T.PerspectiveCamera,root:T.Object3D,mode:number,dt:number,vx:number,vz:number,rpmFraction=1){
  const p=CAMERA_PRESETS[mode]??CAMERA_PRESETS[1],speed=Math.hypot(vx,vz);
  root.updateWorldMatrix(true,false);root.getWorldQuaternion(this.q);
  this.velocity.set(vx,0,vz).applyQuaternion(this.q.invert());
@@ -33,7 +33,7 @@ export class RaceCamera{
  this.speedLens=T.MathUtils.lerp(this.speedLens,fast,1-Math.exp(-3.5*safeDt));
  const pullTarget=this.pullbackEnabled&&this.wangan&&chase?T.MathUtils.clamp(.28*fast+.025*this.acceleration,-.12,.42):0;this.pullback+=(pullTarget-this.pullback)*(1-Math.exp(-3*safeDt));
  const distance=chase&&this.wangan?p.distance*this.length/4.6+this.pullback:chase?p.distance*this.length/4.6+Math.min(.65,speed*.016)+this.acceleration*.025:p.distance*this.length/4.6;
- this.shakeTime+=safeDt;this.roadTravel+=speed*safeDt;const shake=this.wangan&&chase?T.MathUtils.smoothstep(speed,15/3.6,220/3.6):0;const phase=(this.roadTravel%16)/16;const seam=phase<.22?Math.exp(-phase*24)*Math.sin(phase*75):0;const hoodShake=this.wangan&&mode===4?T.MathUtils.smoothstep(speed,10/3.6,180/3.6):0;const jitterX=hoodShake*.004*Math.sin(this.shakeTime*31);const jitterY=(shake+hoodShake*.65)*(.012*Math.sin(this.shakeTime*47)+.009*Math.sin(this.shakeTime*79)+.035*seam);
+ this.rpmShake+=(.25+.75*T.MathUtils.smoothstep(rpmFraction,.25,.85)-this.rpmShake)*(1-Math.exp(-8*safeDt));this.shakeTime+=safeDt;this.roadTravel+=speed*safeDt;const shake=this.wangan&&chase?T.MathUtils.smoothstep(speed,15/3.6,220/3.6)*this.rpmShake:0;const phase=(this.roadTravel%16)/16;const seam=phase<.22?Math.exp(-phase*24)*Math.sin(phase*75):0;const hoodShake=this.wangan&&mode===4?T.MathUtils.smoothstep(speed,10/3.6,180/3.6)*this.rpmShake:0;const jitterX=hoodShake*.004*Math.sin(this.shakeTime*31);const jitterY=(shake+hoodShake*.65)*(.012*Math.sin(this.shakeTime*47)+.009*Math.sin(this.shakeTime*79)+.035*seam);
  this.desired.set(jitterX+this.offset*(this.wangan?.38:1),this.wangan&&chase?p.height*.60-.08*this.speedLens:p.height+(this.wangan?0:this.kick),distance);if(this.wangan&&chase)this.desired.y+=Math.tan(T.MathUtils.degToRad(2))*distance;root.localToWorld(this.desired);
  this.look.set(chase?-this.offset*.45:0,p.lookY,p.lookZ-(this.wangan&&chase?.45*this.speedLens:0));root.localToWorld(this.look);
  // Follow fixed local poses exactly; only dynamic mode uses positional damping.
