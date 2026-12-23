@@ -1,4 +1,4 @@
-# CRIMED SLIDE — Living roadmap
+# NIHONGO RUSH — Living roadmap
 
 Baseline: 2026-12-23, V16.4.4 (9966d99). Current sprint supersedes historical entries.
 
@@ -248,3 +248,5 @@ PR71 second reconciliation: main cc22688 includes V17.0.4 controls; retain all c
 - UI-04 VERIFY: user reports missing card artwork despite all three WebP assets present in main. Resolve runtime CSS custom-property URLs against document.baseURI rather than relative bundled stylesheet location; regression test project subpath. Browser confirmation pending.
 
 - V17.0.6 UI-04/UI-05 VERIFY: user reports missing card artwork; existing three WebP blobs confirmed on main. PR75 resolves artwork URLs against document.baseURI (relative Vite base), with regression test. Navigation buttons share PLAY palette and typeface, existing padding and font size retained. Browser rendering and deployment verification pending.
+
+- DOC-BRAND-01 WIP: NIHONGO RUSH branding, canonical repository and Pages URLs, current README and baseline status; historical benchmark evidence retained. Remaining documentation audit pending. Main 69f7352 CI and Alpha deployment successful; PR75 verification pending.

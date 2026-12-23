@@ -1,5 +1,5 @@
-# Current project baseline — V14.4
-Updated 2026-12-22. PR #35 merged (ccb44bb4). This document supersedes conflicting historical subsystem notes; ROADMAP.md tracks outstanding work.
+# NIHONGO RUSH — current status and historical V14.4 baseline
+Historical baseline recorded 2026-12-22. PR #35 merged (ccb44bb4). This document supersedes conflicting historical subsystem notes; ROADMAP.md tracks outstanding work.
 
 ## Runtime
 Three.js / TypeScript / Vite; fixed 120 Hz physics, three maps (Industrial Arena, Mountain Pass, Expressway Run). Player fleet: 240SX, 180SX, S15, R34, AE86, RX-7, 911, GT3 RS. Traffic: GTO, Impreza, Altezza, Aristo, Vellfire; five loaded templates, up to eight active models, bounded pools. AI following, braking, lane changes and collision handling implemented; visual and behavioral acceptance pending. Optimized NPC GLBs generated at build; optional KTX2 fallback.
@@ -75,3 +75,6 @@ Canonical runtime baseline: V14.5.5e.1, PR #50, commit 8fbc645a4d9fda160599995e3
 
 ### V15.1a — Shared cross section and graph foundation (VERIFY)
 User approved V15 including rare junctions, topology-linked 3/2 lane transitions, purposeful sustained curves (no gratuitous zigzags), worn red anti-skid surface, advance warnings, red-white chevrons, banking, hatched shoulders and anticipatory NPC braking. Shared 3.25m lanes, .925m shoulders, .15m markings and 11.6m deck; traffic centers and render/strip markings aligned. Added pure 2/3-lane taper and directed segment/link validation helpers with unit tests. Runtime remains single three-lane legacy profile: no active branches, lane transitions or alignment reconstruction yet; these require coordinated physics, traffic, camera and streaming migration. FULL baseline untouched. CI and runtime verification pending.
+
+## Current status — 2026-12-23
+V17.0.5 merged at 69f7352; main CI and Alpha deployment succeeded. V17.0.6 PR #75 pending acceptance. Current catalog: 8 custom and 13 stock entries; city manifest is approved default, legacy city GLB removed; gantry composite default with rollback; shadow CPU and QA-07 remain open. See ROADMAP.md and nihongo-rush-ui.md for current implementation and verification gates. Earlier measurements above remain historical.
