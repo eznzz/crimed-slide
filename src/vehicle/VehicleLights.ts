@@ -1,5 +1,9 @@
 import * as T from 'three';
+let glintTexture:T.DataTexture|undefined;
+function rearGlintTexture(){if(glintTexture)return glintTexture;const n=64,data=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const r=((x+.5)/n*2-1)**2+((y+.5)/n*2-1)**2,i=(y*n+x)*4;data[i]=data[i+1]=data[i+2]=255;data[i+3]=Math.round(255*Math.exp(-5*r)*Math.max(0,1-r));}glintTexture=new T.DataTexture(data,n,n);glintTexture.minFilter=glintTexture.magFilter=T.LinearFilter;glintTexture.needsUpdate=true;return glintTexture;}
 export class VehicleLights{
+ private glints:T.SpriteMaterial[]=[];
+ private tails:T.PointLight[]=[];
  private rear:T.MeshStandardMaterial[]=[];
  private front:T.MeshStandardMaterial[]=[];
  private brake=false;
@@ -10,6 +14,7 @@ export class VehicleLights{
  const frontZ=this.body.worldToLocal(new T.Vector3(bounds.min.x,bounds.min.y,bounds.min.z)).z;
  const rearZ=this.body.worldToLocal(new T.Vector3(bounds.max.x,bounds.max.y,bounds.max.z)).z;
  const width=bounds.max.x-bounds.min.x;
+ const redAnchors:T.Vector3[]=[];
  const anchors={front:[] as T.Vector3[],rear:[] as T.Vector3[]};
  this.body.traverse(o=>{
  if(!(o instanceof T.Mesh)||Array.isArray(o.material)||!(o.material instanceof T.MeshStandardMaterial))return;
@@ -20,7 +25,7 @@ export class VehicleLights{
  if(lens&&o.material.transparent){
  const glass=o.material.clone();const neutral=/^(light_glass|glass_light|mi_glass_light\.042|m_lightglassnormal_clear_low|headlight_g(?:_in)?(?:\.\d+)?)$/.test(mat);
  glass.metalness=0;glass.depthWrite=false;
- if(neutral){glass.color.set(0xffffff);glass.opacity=Math.min(glass.opacity,.16);}
+ if(neutral){glass.color.set(0xffffff);glass.opacity=Math.min(glass.opacity,this.car==='stock-sti'?.04:.16);}
  if(glass instanceof T.MeshPhysicalMaterial&&glass.transmission>0){glass.transmission=0;glass.opacity=Math.min(glass.opacity,.25);}
  glass.needsUpdate=true;o.material=glass;
  }
@@ -29,7 +34,7 @@ export class VehicleLights{
  const p=o.geometry.getAttribute('position');const bins=[new T.Box3(),new T.Box3(),new T.Box3(),new T.Box3()];
  const transform=new T.Matrix4().copy(this.body.matrixWorld).invert().multiply(o.matrixWorld);const v=new T.Vector3();
  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(transform);if(Math.abs(v.z-center.z)<Math.abs(rearZ-frontZ)*.30||Math.abs(v.x-center.x)<width*.12)continue;const end=v.z>center.z?1:0;const side=v.x>center.x?1:0;bins[end*2+side].expandByPoint(v);}
- for(let i=0;i<4;i++){const b=bins[i];if(!b.isEmpty())anchors[i>=2?'rear':'front'].push(b.getCenter(new T.Vector3()));}
+ for(let i=0;i<4;i++){const b=bins[i];if(!b.isEmpty()){const a=b.getCenter(new T.Vector3());anchors[i>=2?'rear':'front'].push(a);if(i>=2&&/red_g$|red_glass|lightglass.*red/.test(mat))redAnchors.push(a);}}
  }
  const nativeBox=nativeMap?new T.Box3().setFromObject(o):undefined;
  const nativeCenter=nativeBox?this.body.worldToLocal(nativeBox.getCenter(new T.Vector3())):undefined;
@@ -39,15 +44,20 @@ export class VehicleLights{
  if(lens||(!rear&&!front))return;
  if(/spoiler|wing|badge|logo|license|plate|housing|reflector/.test(name+' '+mat))return;
  const box=new T.Box3().setFromObject(o);if(!stockLamp&&!box.isEmpty())anchors[rear?'rear':'front'].push(this.body.worldToLocal(box.getCenter(new T.Vector3())));
+ if(stock&&rear){if(nativeMap){const original=o.material.clone();original.emissiveIntensity=0;o.material=original;}return;}
  const copy=o.material.clone();copy.emissive.set(nativeMap?0xffffff:rear?0xff0803:0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=rear?(this.v14?.85:1.8):(this.v14?1.5:2.5);o.material=copy;
  (rear?this.rear:this.front).push(copy);
  });
+ const rearList=redAnchors.length?redAnchors:anchors.rear;
+ const paired=[-1,1].map(side=>rearList.filter(p=>(p.x-center.x)*side>0).sort((a,b)=>Math.abs(a.x-center.x-side*width*.34)-Math.abs(b.x-center.x-side*width*.34))[0]);
+ const pair=paired.filter((p):p is T.Vector3=>!!p);const mean=pair.length?pair.reduce((a,p)=>a.add(new T.Vector3(Math.abs(p.x-center.x),p.y,p.z)),new T.Vector3()).divideScalar(pair.length):new T.Vector3(width*.34,bounds.min.y-this.body.getWorldPosition(new T.Vector3()).y+(bounds.max.y-bounds.min.y)*.45,rearZ);
  for(const side of [-1,1]){
  const x=center.x+side*width*.34;
- const anchor=(list:T.Vector3[],z:number)=>{const a=list.filter(p=>(p.x-center.x)*side>0).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];return a??new T.Vector3(x,.04,z);};const frontAnchor=anchor(anchors.front,frontZ),rearAnchor=anchor(anchors.rear,rearZ);
+ const anchor=(list:T.Vector3[],z:number)=>{const a=list.filter(p=>(p.x-center.x)*side>0).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];return a??new T.Vector3(x,.04,z);};const frontAnchor=anchor(anchors.front,frontZ),rearAnchor=new T.Vector3(center.x+side*mean.x,mean.y,mean.z);
  const lamp=new T.SpotLight(0xffefd8,this.v14?480:950,65,.32,.55,2);lamp.position.copy(frontAnchor);lamp.position.z-=.06;lamp.target.position.set(frontAnchor.x,frontAnchor.y-.49,frontAnchor.z-22);this.body.add(lamp,lamp.target);
- const tail=new T.PointLight(0xff1308,this.v14?.65:1.2,2.2,2);tail.position.copy(rearAnchor);tail.position.z+=.08;this.body.add(tail);
+ const tail=new T.PointLight(0xff1308,this.v14?.65:1.2,2.2,2);tail.position.copy(rearAnchor);tail.position.z+=.025;this.body.add(tail);this.tails.push(tail);
+ const material=new T.SpriteMaterial({map:rearGlintTexture(),color:0xff1608,opacity:.75,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});const sprite=new T.Sprite(material);sprite.name='player-rear-glint';sprite.position.copy(rearAnchor);sprite.position.z+=.035;sprite.scale.set(.26,.17,1);this.body.add(sprite);this.glints.push(material);
  }
  }
- update(brake:boolean){if(brake===this.brake)return;this.brake=brake;for(const m of this.rear)m.emissiveIntensity=brake?(this.v14?2.2:5):(this.v14?.85:1.8);}
+ update(brake:boolean){if(brake===this.brake)return;this.brake=brake;for(const m of this.glints){m.color.set(0xff1608).multiplyScalar(brake?2.8:1);m.opacity=brake?1:.75;}for(const l of this.tails)l.intensity=(this.v14?.65:1.2)*(brake?2:1);for(const m of this.rear)m.emissiveIntensity=brake?(this.v14?2.2:5):(this.v14?.85:1.8);}
 }
