@@ -2,3 +2,8 @@
 Super Low-poly Background Buildings by Jungle Jim (https://sketchfab.com/jungle_jim), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 Source: https://sketchfab.com/3d-models/super-low-poly-background-buildings-6525f2a9d4a84ab6817e78e50b7b21e5
 Runtime modifications: separate groups, omit Building 8, scale and reposition instances, adapt materials for night lighting.
+
+## V16.8 experimental city proxy
+`cityProxy=1` replaces each loaded template with a bounds-sized 12-triangle box and a shared procedural night-window atlas. Placement, dimensions, roof beacon/halo and neon algorithms are unchanged. Original mode remains default. The atlas is not a bake of original textures; silhouette details and facade patterns differ. Original GLB is still loaded. `cityStats` reports resident batches, instances and submitted-capacity triangles (before culling), including roof effects. Compare identical route/settings with and without the flag before acceptance.
+
+The proxy now derives up to three stacked rectangular bands from transformed source vertices (12–36 triangles), merging them into one geometry per template. Sparse bands use the original footprint; outer-bound mismatch falls back to one box. This is an approximate silhouette, not a mesh simplifier or exact bake. Roof effects remain unchanged pending visual validation.
