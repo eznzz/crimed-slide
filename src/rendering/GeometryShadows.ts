@@ -33,6 +33,7 @@ export class GeometryShadows{
  private slot=0;
  readonly timings={projection:0,raster:0,filter:0,mesh:0,transform:0,hull:0};
  private readonly rowZ=new Float64Array(128);
+ private readonly nearestLights:T.PointLight[]=[];
  private readonly lo=new Float64Array(128);
  private readonly hi=new Float64Array(128);
  readonly mesh:T.Mesh;
@@ -52,7 +53,7 @@ export class GeometryShadows{
  add(root:T.Object3D,lights:T.PointLight[],ground:(x:number,z:number)=>number,player=false){
  if(this.slot>=16)return;const start=performance.now();const proxy=this.proxy(root);if(proxy.length<3)return;root.updateWorldMatrix(true,false);const world=this.world;for(let i=0;i<proxy.length;i++)world[i].copy(proxy[i]).applyMatrix4(root.matrixWorld);const center=this.center.setFromMatrixPosition(root.matrixWorld);const y=ground(center.x,center.z);
  const contact=this.projected[0];for(let i=0;i<proxy.length;i++){contact[i].x=world[i].x;contact[i].z=world[i].z;}const masks=this.masks;let maskCount=1;let hullStart=performance.now();this.timings.transform+=hullStart-start;this.hullWorkspace.build(contact,proxy.length,masks[0].poly);masks[0].alpha=.55;this.timings.hull+=performance.now()-hullStart;
- const nearest=lights.filter(l=>l.intensity>0&&l.position.y-y>2&&l.position.distanceTo(center)<l.distance).sort((a,b)=>a.position.distanceToSquared(center)-b.position.distanceToSquared(center)).slice(0,player?Math.max(1,this.budget):this.budget);
+ const nearest=this.nearestLights;nearest.length=0;for(const l of lights)if(l.intensity>0&&l.position.y-y>2&&l.position.distanceToSquared(center)<l.distance*l.distance)nearest.push(l);nearest.sort((a,b)=>a.position.distanceToSquared(center)-b.position.distanceToSquared(center));nearest.length=Math.min(nearest.length,player?Math.max(1,this.budget):this.budget);
  for(const l of nearest){const lightStart=performance.now(),alpha=.55*T.MathUtils.clamp(l.intensity/350*(1-l.position.distanceTo(center)/l.distance),0,1);if(alpha<=.015)continue;const projected=this.projected[maskCount],lx=l.position.x,ly=l.position.y,lz=l.position.z,dy=ly-y;for(let i=0;i<proxy.length;i++){const v=world[i],k=T.MathUtils.clamp(dy/Math.max(.5,ly-v.y),1,3);projected[i].x=lx+(v.x-lx)*k;projected[i].z=lz+(v.z-lz)*k;}hullStart=performance.now();this.timings.transform+=hullStart-lightStart;this.hullWorkspace.build(projected,proxy.length,masks[maskCount].poly);masks[maskCount++].alpha=alpha;this.timings.hull+=performance.now()-hullStart;}
  if(this.slot>=16)return;
  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;for(let mi=0;mi<maskCount;mi++)for(const p of masks[mi].poly){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z);}if(minX===Infinity)return;minX-=.45;maxX+=.45;minZ-=.45;maxZ+=.45;
