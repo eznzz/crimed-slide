@@ -1,4 +1,4 @@
-import {engineProfile,limitedPowerScale,type EngineProfile} from '../vehicle/EngineProfile';
+import {engineProfile,limitedPowerScale,output,type EngineProfile} from '../vehicle/EngineProfile';
 import {defaults,type Setup} from '../vehicle/Setup';
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 export const ratios=[3.32,1.90,1.31,1,0.76] as const;
@@ -60,4 +60,35 @@ export class Drivetrain {
   this.rpm=clamp(omega*60/(2*Math.PI),850,this.profile.redline);
   return splitLsd(clutchTorque*ratio*0.9,leftOmega,rightOmega,this.setup.lsd);
  }
+ // Highway-only virtual final drive, matched to the 310 km/h envelope.
+ stepHighway(dt:number,throttle:number,speed:number,radius:number,roadLoad:number,mass:number,handbrake:number){
+  const p=this.profile,top=310/3.6,shaft=Math.max(0,speed)/Math.max(.15,radius);
+  const last=p.ratios[p.ratios.length-1],up=clamp(this.setup.upshift,p.redline*.72,p.redline*.94);
+  const final=(p.redline*.94)*2*Math.PI/60/(top/Math.max(.15,radius)*last);
+  const ratioAt=(g:number)=>p.ratios[g-1]*final;
+  this.cooldown=Math.max(0,this.cooldown-dt);
+  const linked=shaft*ratioAt(this.gear)*60/(2*Math.PI);
+  if(!this.electric&&this.shiftTime<=0&&this.cooldown<=0){
+   if(this.gear<p.ratios.length&&linked>up){this.gear++;this.shiftTime=.24;this.cooldown=.65;}
+   else if(this.gear>1&&linked<Math.min(up*.58,this.setup.downshift)&&shaft*ratioAt(this.gear-1)*60/(2*Math.PI)<up*.92){this.gear--;this.shiftTime=.24;this.cooldown=.65;}
+  }
+  this.shiftTime=Math.max(0,this.shiftTime-dt);
+  const ratio=ratioAt(this.gear),shaftRpm=shaft*ratio*60/(2*Math.PI);
+  const launch=this.electric?0:900+throttle*1700;
+  const targetRpm=clamp(Math.max(launch,shaftRpm),this.electric?0:850,p.redline);
+  this.rpm+=(targetRpm-this.rpm)*(1-Math.exp(-dt*(this.shiftTime>0?16:9)));
+  const targetClutch=this.shiftTime>0||handbrake>.5?0:this.electric?1:clamp((this.rpm-850)/1100,0,1);
+  this.clutch+=(targetClutch-this.clutch)*(1-Math.exp(-dt*(targetClutch<this.clutch?24:8)));
+  const peakW=output(p).ps*735.5;
+  // Arcade homologation: enough power to overcome road load near maximum speed.
+  const scale=Math.max(limitedPowerScale(p,this.setup.power),(roadLoad*top+mass*top*.55)/Math.max(1,peakW*.72));
+  const engineNm=engineTorque(this.rpm,p.curve)*scale*throttle;
+  const clutchNm=engineNm*this.clutch*(this.shiftTime>0?0:1);
+  const wheelNm=clutchNm*ratio*.92;
+  this.telemetry.engineNm=engineNm;this.telemetry.engineKw=engineNm*this.rpm*2*Math.PI/60000;
+  this.telemetry.shaftKw=wheelNm*shaft/1000;this.telemetry.slipRpm=this.rpm-shaftRpm;
+  this.telemetry.clutchLossKw=Math.max(0,clutchNm*(this.rpm-shaftRpm)*2*Math.PI/60000);
+  return wheelNm/Math.max(.15,radius);
+ }
+
 }
