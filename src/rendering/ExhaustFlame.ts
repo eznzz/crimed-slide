@@ -11,6 +11,8 @@ export class ExhaustFlame{
  if(!tips.isEmpty()){p.x=(tips.min.x+tips.max.x)/2;p.y=(tips.min.y+tips.max.y)/2;p.z=tips.max.z;}
  }
  this.root.position.copy(this.body.worldToLocal(p));this.body.add(this.root);}
+ // Keep the ninth point light in the warmup light topology without emitting light.
+ setWarmupLight(active:boolean){this.root.visible=active;this.light.intensity=0;this.outer.visible=false;this.inner.visible=false;this.plume.visible=false;this.particles.visible=false;}
  fire(){this.life=this.wangan?.18:.095;this.root.visible=true;this.root.scale.setScalar(1);for(let i=0;i<96;i++){this.ages[i]=Math.random()*.12;this.positions[i*3]=(Math.random()-.5)*.045;this.positions[i*3+1]=(Math.random()-.5)*.045;this.positions[i*3+2]=Math.random()*.08;}}
  update(dt:number,throttle=0){this.clock+=Math.min(.1,dt);this.life=Math.max(0,this.life-dt);const k=this.life/(this.wangan?.18:.095);const glow=this.wangan?T.MathUtils.smoothstep(throttle,.75,1)*(.35+.15*Math.sin(this.clock*37)):0;this.root.visible=k>0||glow>.01;this.plume.visible=false;(this.plume.material as T.MeshBasicMaterial).opacity=glow*.22;this.plume.scale.y=.7+glow;this.light.intensity=5*k;this.particles.visible=k>0;(this.particles.material as T.ShaderMaterial).uniforms.opacity.value=k*.65;for(let i=0;i<96;i++){this.ages[i]+=dt;this.positions[i*3]+=(Math.random()-.5)*dt*.25;this.positions[i*3+1]+=dt*.12;this.positions[i*3+2]+=dt*(1.4+this.ages[i]*4);}this.particles.geometry.attributes.position.needsUpdate=true;for(const mesh of [this.outer,this.inner]){(mesh.material as T.MeshBasicMaterial).opacity=k*.9;mesh.visible=!this.wangan&&k>0;mesh.scale.y=.45+.55*k;}}
 }
