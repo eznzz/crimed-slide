@@ -174,7 +174,7 @@ export class ExpresswayRoad{
   for(let id=first;id<=last;id++){this.pinnedIds.add(id);
    if(!this.chunks.has(id)&&!this.warmChunks.has(id)&&!this.preloaded.has(id)){
     const job=this.make(id);let result=job.next();
-    while(!result.done){await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));result=job.next();}
+    while(!result.done){await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));const deadline=performance.now()+6;do{result=job.next();}while(!result.done&&performance.now()<deadline);}
     this.preloaded.set(id,result.value);
    }
    progress(++done,total);await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
