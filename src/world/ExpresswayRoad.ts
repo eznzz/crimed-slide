@@ -168,6 +168,7 @@ export class ExpresswayRoad{
  return g;}
  private releaseChunk(g:T.Group){g.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();else if(o instanceof T.Mesh&&o.geometry!==this.box)o.geometry.dispose();});}
  private cancelBuild(){const g=this.building?.group;if(g)g.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();else if(o instanceof T.Mesh&&o.geometry!==this.box)o.geometry.dispose();});this.building=undefined;}
+ get preloadIds(){return [...this.preloaded.keys(),...this.chunks.keys(),...this.warmChunks.keys()].sort((a,b)=>a-b);}
  async preload(first:number,last:number,progress:(done:number,total:number)=>void){
   this.cancelBuild();let done=0;const total=last-first+1;
   for(let id=first;id<=last;id++){
