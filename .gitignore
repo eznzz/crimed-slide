@@ -10,3 +10,5 @@ public/models/*-optimized-lod*.glb
 public/basis/
 
 public/models/*-ktx2.glb
+
+public/models/city-proxy.json

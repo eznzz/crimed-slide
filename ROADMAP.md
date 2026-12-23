@@ -10,14 +10,14 @@ Baseline: 2026-12-23, V16.4.4 (9966d99). Current sprint supersedes historical en
 - Preserve approved 240SX v7 audio, original-model default, approved night sky and 1000 PS limit. Do not reintroduce removed vehicles. Keep experimental features reversible.
 - For each development session: inspect current main and CI, implement coherent tasks, run available tests, update roadmap and subsystem docs, verify deployment when available. Report blockers rather than inventing results.
 
-## Current sprint — V16.9
+## Current sprint — V16.10
 
 - VEH-STOCK-FD VERIFY: CI fix: MotorV8 finite-sample coverage includes all entries; distinct timbre assertion excludes catalog-only stock-fd until separate audio profile is explicitly approved.  register uploaded 2002 Mazda RX-7 Spirit R Type A in stock selector (13 stock / 8 custom). Generic provisional import defaults only; orientation, wheel binding, optics, physics, audio, optimization and attribution review deferred. No visual or driving acceptance yet.
 
 - OPT-23 VERIFY: V16.8.2 user-approved visual baseline; proxy now default, original reversible via cityProxy=0. Final runtime QA pending.
 - CITY-SIGN-01 VERIFY: nine approved short Japanese labels plus three existing phrases; six formats, shared instanced atlas, unchanged placement probability. Visual/GPU acceptance pending.
-- CITY-ASSET-01 TODO: standalone source-derived proxy asset; original GLB still required.
-- CITY-LIGHT-01 TODO: reversible roof beacon optimization; preserve appearance.
+- CITY-ASSET-01 VERIFY: build-time geometry-only GLTFLoader extraction, shared envelope algorithm, compact JSON default in proxy mode with GLB fallback and cityAsset=0 reference. CI and runtime equivalence pending.
+- CITY-LIGHT-01 VERIFY: optional cityLights=1 reduces sphere segments from 8x6 to 6x4, preserves radii/materials/placement; default unchanged pending visual and GPU acceptance.
 - OPT-17 VERIFY: further exact shadow projection/hull optimization pending.
 
 ## Planned sprint — V17.0 NIHONGO RUSH / Visual Identity
@@ -210,3 +210,5 @@ Mandatory invariant, without exceptions: 3-to-2 only when the removed lane physi
 - OPT-23 VERIFY (V16.8.2): user reports windows lost after night correction. Preserve dark facade, restore neutral window contrast and separate roughness atlas (matte walls, smoother glass), no new geometry or emissive windows. Visual and GPU regression pending.
 
 - CITY-SIGN-01 VERIFY (V16.9.1): user requests larger signs; proxy short labels +300% (4x linear dimensions), legacy long phrases +20% (1.2x), applied after roof width fit. Original mode unchanged. Larger overhang and visibility require visual acceptance; no new material or geometry topology.
+
+- CITY-BASELINE-01 APPROVED / VERIFY: user approves Super Low Poly City V2 as sole Wangan visual baseline and authorizes removal of original city GLB and legacy display mode. Export exact eight-template manifest from CI, commit it, then remove source GLB and build/runtime dependencies in a subsequent atomic change. Keep CC BY attribution. Compact lights remain optional pending visual acceptance. Control benchmark: 140 s, 13/14 intervals pass, 17 frames >33.3 ms, 2 >50 ms, max 166.1 ms, 151 stable programs, scale 1; QA-07 remains open.
