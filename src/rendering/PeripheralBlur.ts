@@ -38,14 +38,15 @@ export class PeripheralBlur {
  const previous=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel(),material=this.quad.material;
  try{renderer.setRenderTarget(this.full);await renderer.compileAsync(scene,camera);this.quad.material=this.blur;renderer.setRenderTarget(this.half);await renderer.compileAsync(this.scene,this.camera);this.quad.material=this.bokeh;renderer.setRenderTarget(this.bokehTarget);await renderer.compileAsync(this.scene,this.camera);this.quad.material=this.composite;renderer.setRenderTarget(null);await renderer.compileAsync(this.scene,this.camera);}finally{this.quad.material=material;renderer.setRenderTarget(previous,face,mip);}
  }
- render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Camera,speed:number,dt:number,enabled:boolean,tunnel=0){
+ render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.Camera,speed:number,dt:number,enabled:boolean,tunnel=0,measure?:(label:string,run:()=>void)=>void){
+ const pass=(label:string,run:()=>void)=>measure?measure(label,run):run();
  const target=enabled?T.MathUtils.smoothstep(speed,10/3.6,115/3.6):0;
  this.strength=enabled?T.MathUtils.lerp(this.strength,target,1-Math.exp(-4*Math.min(.1,Math.max(0,dt)))):0;
- if(!enabled||!renderer.extensions.has('EXT_color_buffer_float')){renderer.render(scene,camera);return;}
+ if(!enabled||!renderer.extensions.has('EXT_color_buffer_float')){pass('scene',()=>renderer.render(scene,camera));return;}
  renderer.getDrawingBufferSize(this.size);const w=Math.max(1,this.size.x),h=Math.max(1,this.size.y);
  if(w!==this.width||h!==this.height){this.width=w;this.height=h;this.full.setSize(w,h);this.half.setSize(Math.max(1,Math.floor(w/2)),Math.max(1,Math.floor(h/2)));this.bokehTarget.setSize(Math.max(1,Math.floor(w/2)),Math.max(1,Math.floor(h/2)));}
  this.composite.uniforms.tunnel.value=tunnel;this.time+=dt;this.grainFrame++;this.composite.uniforms.noiseOffset.value.set((Math.imul(this.grainFrame,73)&255),(Math.imul(this.grainFrame,151)&255));this.composite.uniforms.time.value=this.time; if(camera instanceof T.PerspectiveCamera){this.composite.uniforms.nearPlane.value=camera.near;this.composite.uniforms.farPlane.value=camera.far;}this.bokeh.uniforms.pixel.value.set(1/w,1/h);this.bokeh.uniforms.nearPlane.value=this.composite.uniforms.nearPlane.value;this.bokeh.uniforms.farPlane.value=this.composite.uniforms.farPlane.value;this.blur.uniforms.pixel.value.set(1/w,1/h);this.blur.uniforms.amount.value=this.strength;this.composite.uniforms.amount.value=this.strength;
- try{renderer.setRenderTarget(this.full);renderer.render(scene,camera);this.quad.material=this.blur;renderer.setRenderTarget(this.half);renderer.render(this.scene,this.camera);this.quad.material=this.bokeh;renderer.setRenderTarget(this.bokehTarget);renderer.render(this.scene,this.camera);this.quad.material=this.composite;renderer.setRenderTarget(null);renderer.render(this.scene,this.camera);}finally{renderer.setRenderTarget(null);}
+ try{pass('scene',()=>{renderer.setRenderTarget(this.full);renderer.render(scene,camera);});pass('blur',()=>{this.quad.material=this.blur;renderer.setRenderTarget(this.half);renderer.render(this.scene,this.camera);});pass('bokeh',()=>{this.quad.material=this.bokeh;renderer.setRenderTarget(this.bokehTarget);renderer.render(this.scene,this.camera);});pass('composite',()=>{this.quad.material=this.composite;renderer.setRenderTarget(null);renderer.render(this.scene,this.camera);});}finally{renderer.setRenderTarget(null);}
  }
  dispose(){this.grainTexture.dispose();this.full.dispose();this.half.dispose();this.bokehTarget.dispose();this.bokeh.dispose();this.geometry.dispose();this.blur.dispose();this.composite.dispose();}
 }

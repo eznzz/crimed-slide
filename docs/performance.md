@@ -20,3 +20,6 @@ With frameTrace=1, each benchmark interval logs at most nine initial long frames
 
 ### V16.7.1 draw attribution
 Enable `renderTrace=1` alongside perfTrace. On the final frame of each benchmark interval, renderBufferDirect counter deltas are grouped by object ancestry (road, city, npc, player, shadows, effects, other). This is a single-frame sample, not an interval mean; other includes unclassified objects and postprocessing. Calls bypassing renderBufferDirect may be absent; compare bucket totals with renderer.info totals. Reflection draws are included when enabled. No additional passes or visibility changes. The optional wrapper adds CPU overhead; compare with renderTrace=0.
+
+### GPU pass and NPC template audit
+`gpuPassTrace=1` replaces whole-frame GPU queries with labeled nonnested queries. `gpu.passes` reports asynchronous sample means and maxima; aggregate gpu.meanMs in this mode is a mean of individual queries, not a frame total. Queue saturation can bias pass sampling; sample counts must be inspected. `npcGeometry` reports template mesh/group/material/geometry counts and raw triangle counts, not visible draw calls. No geometry changes.
