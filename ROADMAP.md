@@ -234,3 +234,9 @@ Mandatory invariant, without exceptions: 3-to-2 only when the removed lane physi
 - V17.0.4 UI-03/UI-06/UI-07 VERIFY: approved graphite native vehicle select, dark options, custom chevron, solid warm-white PLAY with same heading font and responsive oversized text, hover inversion, visible focus and disabled LOCKED. CSS only; native picker appearance may vary by OS. Main 101ebb8 CI success, deployment pending; PR71/72 not present at inspection, reconcile append-only CSS/docs changes when merging. Browser acceptance pending.
 
 V17.0.4 refinement: heading font stack, weight 900 and uppercase for vehicle label, selected value and native options; OS picker may override styling. Reconciled with main c92b1b4 including artwork. CI not yet reported for inspected main.
+
+- V17.0.2 UI-02/UI-07 VERIFY: five-slot cyclic reel with three visible, 280ms vertical translation, reduced-motion bypass, standard gamepad D-pad/left stick and A/B, document keyboard selection. UI-04 actual gameplay previews still pending capture; no fabricated screenshots. Repository renamed nihongo-rush; Vite relative base confirmed, full rename audit pending. Main 71cc721 CI/deployment in progress at inspection. Browser/controller verification pending.
+
+PR71 reconciliation: merged main c92b1b4 artwork mapping into five-slot carousel, retained artwork loading identity and both test sets. Main CI success; combined CI and browser/gamepad acceptance pending. PR73 remains separate.
+
+PR71 second reconciliation: main cc22688 includes V17.0.4 controls; retain all control CSS and carousel additions. Main CI success, combined CI pending.
