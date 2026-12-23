@@ -16,8 +16,8 @@ export class Drivetrain {
  constructor(private setup:Setup=defaults()){}
  private improvedClutch=false;private capacity=420;
  setImprovedClutch(enabled:boolean){this.improvedClutch=enabled;}
- private profile=engineProfile('240sx');private electric=false;
- configureEngine(id:string){this.profile=engineProfile(id);this.capacity=Math.max(420,...this.profile.curve.map(v=>v[1]*1.15));this.electric=id==='leaf';this.reset();}
+ private highwayCar='240sx';private profile=engineProfile('240sx');private electric=false;
+ configureEngine(id:string){this.highwayCar=id;this.profile=engineProfile(id);this.capacity=Math.max(420,...this.profile.curve.map(v=>v[1]*1.15));this.electric=id==='leaf';this.reset();}
  telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:0,clutchLossKw:0};
  get rpmFraction(){return clamp(this.rpm/this.profile.redline,0,1);}
  rpm=900;gear=1;clutch=0;private shiftTime=0;private cooldown=0;
@@ -82,7 +82,9 @@ export class Drivetrain {
   this.clutch+=(targetClutch-this.clutch)*(1-Math.exp(-dt*(targetClutch<this.clutch?24:8)));
   const peakW=output(p).ps*735.5;
   // Arcade homologation: enough power to overcome road load near maximum speed.
-  const scale=Math.max(limitedPowerScale(p,this.setup.power),(roadLoad*top+mass*top*.55)/Math.max(1,peakW*.72));
+  // Preserve the approved GT3 RS envelope exactly; other cars use nominal factory power.
+  const nominalPS:Record<string,number>={'240sx':157,'180sx':205,s15:250,'911':300,ae86:130,rx7:265,r34:280,'stock-z432':160,'stock-ae86':130,'stock-fc3s':215,'stock-s13':205,'stock-nsx':280,'stock-evo6':280,'stock-s15':250,'stock-r34':280,'stock-sti':280,'stock-m3':420,'stock-abarth':135,'stock-brz':235};
+  const scale=this.highwayCar==='gt3rs'?Math.max(limitedPowerScale(p,this.setup.power),(roadLoad*top+mass*top*.55)/Math.max(1,peakW*.72)):(nominalPS[this.highwayCar]??output(p).ps)/Math.max(1,output(p).ps);
   const engineNm=engineTorque(this.rpm,p.curve)*scale*throttle;
   const clutchNm=engineNm*this.clutch*(this.shiftTime>0?0:1);
   const wheelNm=clutchNm*ratio*.92;
