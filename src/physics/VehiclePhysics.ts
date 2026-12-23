@@ -26,7 +26,7 @@ export class VehiclePhysics {
  private softSteering=false;setSoftSteering(enabled:boolean){this.softSteering=enabled;}
  private highwayTuning=false;setHighwayTuning(enabled:boolean){this.highwayTuning=enabled;this.drivetrain.setHighwayTuning(enabled);}
  private steer=0;private ax=0;private lateral=0;private highwayInput=0;
- reset(){this.suspension.reset();this.drivetrain.reset();this.state=initial();this.previous=initial();this.steer=this.ax=this.lateral=this.highwayInput=0;for(const w of Object.values(this.wheels)){w.omega=w.angle=w.slip=w.slipAngle=w.load=0;}}
+ reset(preservePose=false){const {x,z,yaw}=this.state;this.suspension.reset();this.drivetrain.reset();this.state=preservePose?{...initial(),x,z,yaw}:initial();this.previous={...this.state};this.steer=this.ax=this.lateral=this.highwayInput=0;for(const w of Object.values(this.wheels)){w.omega=w.angle=w.slip=w.slipAngle=w.load=0;}}
  // Approximate solid perimeter; oriented footprint, no parked-car contacts.
  resolveArenaBoundary(){
  const q=this.state,c=Math.abs(Math.cos(q.yaw)),n=Math.abs(Math.sin(q.yaw));

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {spiritRLightKind} from './SpiritRMaterials';
 import {cars} from './CarCatalog';
 let glintTexture:T.DataTexture|undefined;
 function rearGlintTexture(){if(glintTexture)return glintTexture;const n=64,data=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const r=((x+.5)/n*2-1)**2+((y+.5)/n*2-1)**2,i=(y*n+x)*4;data[i]=data[i+1]=data[i+2]=255;data[i+3]=Math.round(255*Math.exp(-5*r)*Math.max(0,1-r));}glintTexture=new T.DataTexture(data,n,n);glintTexture.minFilter=glintTexture.magFilter=T.LinearFilter;glintTexture.needsUpdate=true;return glintTexture;}
@@ -23,6 +24,10 @@ export class VehicleLights{
  private rear:T.MeshStandardMaterial[]=[];
  private front:T.MeshStandardMaterial[]=[];
  private brake=false;
+ private enabled=true;
+ private beams:T.SpotLight[]=[];
+ toggle(){this.enabled=!this.enabled;for(const l of this.beams)l.intensity=this.enabled?(this.v14?480:950):0;for(const m of this.front)m.emissiveIntensity=this.enabled?(this.v14?1.5:2.5):0;this.applyRear();}
+ private applyRear(){const factor=this.brake?2:1;for(const m of this.glints){m.color.set(0xff1608).multiplyScalar(this.brake?2.8:1);m.opacity=this.brake?1:this.enabled?.75:0;}for(const l of this.tails)l.intensity=this.brake||this.enabled?(this.v14?.65:1.2)*factor:0;for(const m of this.rear)m.emissiveIntensity=this.brake?(this.v14?2.2:5):this.enabled?(this.v14?.85:1.8):0;}
  constructor(private body:T.Group,private car='240sx',private v14=false){}
  bind(){
  const bounds=new T.Box3().setFromObject(this.body);this.body.updateWorldMatrix(true,false);
@@ -36,6 +41,19 @@ export class VehicleLights{
  if(!(o instanceof T.Mesh)||Array.isArray(o.material)||!(o.material instanceof T.MeshStandardMaterial))return;
  const name=o.name.toLowerCase(),mat=o.material.name.toLowerCase();
  const stock=this.car.startsWith('stock-');
+ if(this.car==='stock-fd'){
+ const kind=spiritRLightKind(name,mat);if(!kind)return;
+ const copy=o.material.clone();copy.metalness=0;copy.depthWrite=false;
+ if(kind==='front'||kind==='clear'){copy.color.set(0xffffff);copy.opacity=Math.min(copy.opacity,.16);}
+ if(kind==='front'||kind==='rear'){
+ const box=new T.Box3().setFromObject(o);const a=this.body.worldToLocal(box.getCenter(new T.Vector3()));
+ a.z=this.body.worldToLocal(new T.Vector3(box.min.x,box.min.y,kind==='rear'?box.max.z:box.min.z)).z;
+ anchors[kind].push(a);if(kind==='rear')redAnchors.push(a);
+ copy.emissive.set(kind==='rear'?0xff0803:0xfff0d8);copy.emissiveIntensity=kind==='rear'?(this.v14?.85:1.8):(this.v14?1.5:2.5);
+ if(kind==='rear'){copy.opacity=.68;this.rear.push(copy);}else{copy.opacity=.65;this.front.push(copy);}
+ }
+ o.material=copy;return;
+ }
  const nativeMap=stock&&!!o.material.emissiveMap&&/^(mi_light_dp\.083|spmat_lights_055|fcmat_lights_150)$/i.test(mat);
  const lens=stock&&/^(light_glass|glass_light|mi_glass_light\.042|red_glass|orange_glass|red_g|orange_g|clear_g(?:\.\d+)?|headlight_g(?:_in)?(?:\.\d+)?|m_lightglass.*_low)$/.test(mat);
  if(lens&&o.material.transparent){
@@ -76,10 +94,10 @@ export class VehicleLights{
  const x=center.x+side*width*.34;
  const anchor=(list:T.Vector3[],z:number)=>{const a=list.filter(p=>(p.x-center.x)*side>0).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];return a??new T.Vector3(x,.04,z);};const frontAnchor=anchor(anchors.front,frontZ),rearAnchor=new T.Vector3(center.x+side*mean.x,mean.y,mean.z);
  if(uv&&profile&&holder){const p=new T.Vector3(side*uv[0]*profile.length,uv[1]*profile.length,uv[2]*profile.length);p.add(holder.position);rearAnchor.copy(p);}
- const lamp=new T.SpotLight(0xffefd8,this.v14?480:950,65,.32,.55,2);lamp.position.copy(frontAnchor);lamp.position.z-=.06;lamp.target.position.set(frontAnchor.x,frontAnchor.y-.49,frontAnchor.z-22);this.body.add(lamp,lamp.target);
+ const lamp=new T.SpotLight(0xffefd8,this.v14?480:950,65,.32,.55,2);lamp.position.copy(frontAnchor);lamp.position.z-=.06;lamp.target.position.set(frontAnchor.x,frontAnchor.y-.49,frontAnchor.z-22);this.body.add(lamp,lamp.target);this.beams.push(lamp);
  const tail=new T.PointLight(0xff1308,this.v14?.65:1.2,2.2,2);tail.position.copy(rearAnchor);tail.position.z+=.025;this.body.add(tail);this.tails.push(tail);
  const material=new T.SpriteMaterial({map:rearGlintTexture(),color:0xff1608,opacity:.75,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});const sprite=new T.Sprite(material);sprite.name='player-rear-glint';sprite.position.copy(rearAnchor);sprite.position.z+=this.car==='stock-s15'?.075:.035;sprite.scale.set(.26,.17,1);this.body.add(sprite);this.glints.push(material);
  }
  }
- update(brake:boolean){if(brake===this.brake)return;this.brake=brake;for(const m of this.glints){m.color.set(0xff1608).multiplyScalar(brake?2.8:1);m.opacity=brake?1:.75;}for(const l of this.tails)l.intensity=(this.v14?.65:1.2)*(brake?2:1);for(const m of this.rear)m.emissiveIntensity=brake?(this.v14?2.2:5):(this.v14?.85:1.8);}
+ update(brake:boolean){if(brake===this.brake)return;this.brake=brake;this.applyRear();}
 }
