@@ -1,11 +1,13 @@
 import * as T from 'three';
+import {repairHullOrder} from './ShadowHullOrder';
 type P={x:number;z:number};
 // Reusable monotone-chain workspace; input coordinates and hull predicate unchanged.
 class HullWorkspace{
+ constructor(private optimized:boolean){}
  private sorted:P[]=[];private chain:P[]=[];
  build(points:P[],count:number,out:P[],order?:number[]){
  const sorted=this.sorted,chain=this.chain;sorted.length=count;for(let i=0;i<count;i++)sorted[i]=points[order?.length===count?order[i]:i];
- const compare=(a:P,b:P)=>a.x-b.x||a.z-b.z;let ordered=true;for(let i=1;i<count;i++)if(compare(sorted[i-1],sorted[i])>0){ordered=false;break;}if(!ordered)sorted.sort(compare);
+ const compare=(a:P,b:P)=>a.x-b.x||a.z-b.z;let ordered=true;for(let i=1;i<count;i++)if(compare(sorted[i-1],sorted[i])>0){ordered=false;break;}if(!ordered){if(this.optimized&&order)repairHullOrder(sorted as (P & {index:number})[]);else sorted.sort(compare);}
  if(order){order.length=count;for(let i=0;i<count;i++)order[i]=(sorted[i] as P & {index:number}).index;}
  const cross=(a:P,b:P,c:P)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
  let k=0;for(let i=0;i<count;i++){const v=sorted[i];while(k>1&&cross(chain[k-2],chain[k-1],v)<=0)k--;chain[k++]=v;}
@@ -24,7 +26,7 @@ export class GeometryShadows{
  private readonly projected=Array.from({length:3},()=>Array.from({length:1024},(_,index)=>({x:0,z:0,index})));
  private readonly lightOrders=new WeakMap<T.Object3D,number[][]>();
  private readonly center=new T.Vector3();
- private readonly hullWorkspace=new HullWorkspace();
+ private readonly hullWorkspace:HullWorkspace;
  private readonly contours:P[][]=[[],[],[]];
  private readonly masks=this.contours.map(poly=>({poly,alpha:0}));
  private readonly grid=new Float32Array(33*33*3);
@@ -43,7 +45,8 @@ export class GeometryShadows{
  private budget=2;
  private frame=0;
  private average=16.7;
- constructor(private debug=false){
+ constructor(private debug=false,private optimized=true){
+ this.hullWorkspace=new HullWorkspace(optimized);
  this.geometry.setAttribute('position',new T.BufferAttribute(this.positions,3).setUsage(T.DynamicDrawUsage));
  this.geometry.setAttribute('color',new T.BufferAttribute(this.colors,4).setUsage(T.DynamicDrawUsage));
  this.geometry.setAttribute('uv',new T.BufferAttribute(this.uv,2).setUsage(T.DynamicDrawUsage));
@@ -64,7 +67,7 @@ export class GeometryShadows{
  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;for(let mi=0;mi<maskCount;mi++)for(const p of masks[mi].poly){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z);}if(minX===Infinity)return;minX-=.45;maxX+=.45;minZ-=.45;maxZ+=.45;
  const n=player?128:this.budget===2?96:64,dx=(maxX-minX)/n,dz=(maxZ-minZ)/n;
  const rasterStart=performance.now();this.timings.projection+=rasterStart-start;
- this.tile.fill(0);this.blur.fill(0);
+ this.tile.fill(0,0,this.optimized?n*128:this.tile.length);this.blur.fill(0,0,this.optimized?n*128:this.blur.length);
  for(let row=1;row<n-1;row++)this.rowZ[row]=minZ+(row+.5)*dz;
  for(let mi=0;mi<maskCount;mi++){const {poly,alpha}=masks[mi];
  this.lo.fill(Infinity,0,n);this.hi.fill(-Infinity,0,n);

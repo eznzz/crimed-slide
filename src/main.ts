@@ -114,7 +114,7 @@ async function boot(){
   else {scene.environment=createNightReflection(renderer,scene).texture;scene.environmentIntensity=.55;}
   const spray=new WaterSpray();scene.add(spray.points);
   let cgHeight:number=vehicleSpec.cgHeight;const rig=new VehicleRig();scene.add(rig.root);const tireFx=params.get('tireFx')!=='0'?new TireEffects():null;if(tireFx)scene.add(tireFx.root);window.addEventListener('pagehide',e=>{if(!e.persisted)tireFx?.dispose();});const lights=new VehicleLights(rig.body,selected.id,v14);const liveReflection=expressway&&params.get('liveReflection')==='1'&&renderer.extensions.has('EXT_color_buffer_float')?new LiveReflection():null;window.addEventListener('pagehide',e=>{if(!e.persisted)liveReflection?.dispose();});
-  const geometryShadows=expressway&&params.get('geometryShadows')!=='0'?new GeometryShadows(params.get('contactShadowDebug')==='1'):null;if(geometryShadows){scene.add(geometryShadows.mesh);geometryShadows.mesh.visible=params.get('contactShadows')!=='0';}
+  const geometryShadows=expressway&&params.get('geometryShadows')!=='0'?new GeometryShadows(params.get('contactShadowDebug')==='1',params.get('shadowOptimize')!=='0'):null;if(geometryShadows){scene.add(geometryShadows.mesh);geometryShadows.mesh.visible=params.get('contactShadows')!=='0';}
   const shadows=new ContactShadows(100,params.get('contactShadowDebug')==='1');scene.add(shadows.mesh);shadows.mesh.visible=!geometryShadows&&params.get('contactShadows')!=='0';
   const requestedCars=Number(new URLSearchParams(location.search).get('cars')??'4');
   const carCount=road?1:Number.isFinite(requestedCars)?Math.max(1,Math.min(20,Math.floor(requestedCars))):4;
