@@ -6,3 +6,19 @@
 .start-menu{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 70% 20%,#29322c,#101214 65%);z-index:100}.start-panel{width:min(88vw,520px);padding:24px}.start-panel p{letter-spacing:.15em;color:#a6aaa5}.start-panel form{display:grid;gap:20px}.start-panel label{display:grid;gap:8px;font-size:12px;letter-spacing:.12em}.start-panel select,.start-panel button{font:inherit;padding:15px;border:1px solid #59605a;background:#202522;color:#f1f0e9;border-radius:4px}.start-panel button{background:#d6e74b;color:#101214;font-weight:800;cursor:pointer}
 
 .setup-panel{position:fixed;right:12px;top:48px;bottom:12px;width:min(420px,90vw);overflow:auto;background:#111713f5;color:#eee;padding:16px;z-index:90;border:1px solid #59605a;font:13px system-ui}.setup-panel[hidden]{display:none}.setup-panel label{display:grid;grid-template-columns:1fr 120px 55px;gap:6px;align-items:center;margin:10px 0}.setup-panel button,.setup-open{background:#d6e74b;color:#111;border:0;padding:8px;margin:4px;cursor:pointer}.setup-open{position:fixed;right:12px;top:8px;z-index:91}
+
+/* Transparent telemetry and standalone digital instrument cluster. */
+.driving-hud{width:min(360px,90vw);background:none;border:0;padding:0;display:flex;flex-direction:column;gap:18px;text-shadow:0 1px 5px #000,0 0 12px #000}
+.hud-meta{display:grid;gap:5px;opacity:.85}.hud-meta .hud-controls{margin-top:0}
+.hud-instruments{display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:20px;row-gap:10px;color:#e5f6ff}
+.hud-speed,.hud-gear,.hud-rpm{display:flex;align-items:baseline;gap:9px}.hud-instruments small{font-size:10px;letter-spacing:.14em;color:#d0dce1}
+.hud-tach{grid-column:1/-1}.hud-speed{--digit:38px}.hud-gear{--digit:21px}.hud-rpm{--digit:17px}
+.digital-number{display:inline-flex;gap:calc(var(--digit)*.14);filter:drop-shadow(0 0 4px #bdeaff55) drop-shadow(0 2px 3px #000a)}
+.digital-digit{position:relative;display:inline-block;width:var(--digit);height:calc(var(--digit)*1.8);transform:skewX(-7deg)}
+.seg{position:absolute;background:currentColor;opacity:.055}.seg.on{opacity:1}
+.seg.s0,.seg.s3,.seg.s6{left:12%;width:76%;height:8%;clip-path:polygon(10% 0,90% 0,100% 50%,90% 100%,10% 100%,0 50%)}
+.seg.s0{top:0}.seg.s3{bottom:0}.seg.s6{top:46%}
+.seg.s1,.seg.s2,.seg.s4,.seg.s5{width:14%;height:42%;clip-path:polygon(50% 0,100% 12%,100% 88%,50% 100%,0 88%,0 12%)}
+.seg.s1{right:0;top:5%}.seg.s2{right:0;bottom:5%}.seg.s4{left:0;bottom:5%}.seg.s5{left:0;top:5%}
+.hud-readable{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.hud-tach .rpm-track{height:5px;margin:9px 0 0;background:#ffffff24}.hud-tach .rpm-fill{background:#d8f1ff;box-shadow:0 0 6px #bdeaff66}.hud-tach .rpm-fill.red{background:#ff765c}
