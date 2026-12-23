@@ -48,13 +48,14 @@ export class VehicleLights{
  if(this.car==='stock-fd'){
  const kind=spiritRLightKind(name,mat);if(!kind)return;
  const copy=o.material.clone();copy.metalness=0;copy.depthWrite=false;
- if(kind==='front'||kind==='clear'){copy.color.set(0xffffff);copy.opacity=Math.min(copy.opacity,.16);}
+ if(kind==='front'){copy.color.set(0xffffff);copy.opacity=Math.min(copy.opacity,.16);}
+ if(kind==='clear'){o.material=copy;return;}
  if(kind==='front'||kind==='rear'){
  const box=new T.Box3().setFromObject(o);const a=this.body.worldToLocal(box.getCenter(new T.Vector3()));
  a.z=this.body.worldToLocal(new T.Vector3(box.min.x,box.min.y,kind==='rear'?box.max.z:box.min.z)).z;
  anchors[kind].push(a);if(kind==='rear')redAnchors.push(a);
  copy.emissive.set(kind==='rear'?0xff0803:0xfff0d8);copy.emissiveIntensity=kind==='rear'?(this.v14?.85:1.8):(this.v14?1.5:2.5);
- if(kind==='rear'){copy.opacity=.68;this.rear.push(copy);}else{copy.opacity=.65;this.front.push(copy);}
+ if(kind==='rear'){copy.opacity=.45;copy.roughness=.18;this.rear.push(copy);}else{copy.opacity=.65;this.front.push(copy);}
  }
  o.material=copy;return;
  }
