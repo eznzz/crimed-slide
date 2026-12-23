@@ -43,11 +43,11 @@ export function prepareTrafficWheels(root:T.Group,id:string=''){
 // Repair baked wheel groups without deleting geometry: keep non-wheel attachments stationary.
 export function repairVellfireWheelAttachments(root:T.Group){
  root.updateMatrixWorld(true);
- const spins:T.Object3D[]=[];root.traverse(o=>{if(o.userData.npcWheelSpin)spins.push(o);});
+ const spins:T.Object3D[]=[];root.traverse(o=>{if(o.userData.npcWheelSpin||/^npc-wheel-spin(?:_\d+)?$/.test(o.name))spins.push(o);});
  for(const spin of spins){const pivot=spin.parent;if(!pivot)continue;const radius=Number(pivot.userData.npcWheel?.radius);if(!Number.isFinite(radius)||radius<=0)continue;
  const center=pivot.getWorldPosition(new T.Vector3()),inverse=spin.matrixWorld.clone().invert(),origin=center.clone().applyMatrix4(inverse);
- const detach:T.Object3D[]=[];spin.traverse(o=>{if(!(o instanceof T.Mesh))return;const name=o.name+' '+materialName(o);const p=o.geometry.getAttribute('position');if(!p)return;const transform=inverse.clone().multiply(o.matrixWorld);let outside=0;const count=o.geometry.index?.count??p.count;const step=Math.max(1,Math.floor(count/1024));let samples=0;for(let i=0;i<count;i+=step){const v=new T.Vector3().fromBufferAttribute(p,o.geometry.index?o.geometry.index.getX(i):i).applyMatrix4(transform).sub(origin);samples++;if(Math.hypot(v.y,v.z)>radius*1.35||Math.abs(v.x)>radius*1.15)outside++;}
- if(isBrake(o)||/arch|wheel.?well|fender|mudguard|suspension/i.test(name)||outside>samples*.12)detach.push(o);});
+ const detach:T.Object3D[]=[];spin.traverse(o=>{if(!(o instanceof T.Mesh))return;const name=o.name+' '+materialName(o);const p=o.geometry.getAttribute('position');if(!p)return;const transform=inverse.clone().multiply(o.matrixWorld);let outside=0;const count=o.geometry.index?.count??p.count;const step=Math.max(1,Math.floor(count/1024));let samples=0;for(let i=0;i<count;i+=step){const v=new T.Vector3().fromBufferAttribute(p,o.geometry.index?o.geometry.index.getX(i):i).applyMatrix4(transform).sub(origin);samples++;if(Math.hypot(v.y,v.z)>radius*1.12||Math.abs(v.x)>radius*.85)outside++;}
+ if(isBrake(o)||/arch|wheel.?well|fender|mudguard|suspension|body|bumper|chassis|underbody|exhaust/i.test(name)||outside>Math.max(1,samples*.015))detach.push(o);});
  for(const o of detach)root.attach(o);
  }
 }
