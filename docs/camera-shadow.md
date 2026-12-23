@@ -10,3 +10,6 @@ Shadow tile filtering separates gutter and interior writes with unchanged tent k
 
 ## V18.1
 Contact cache hits refresh only contour vertices in optimized mode; misses and rollback refresh all samples. Hull comparator and cross predicate are shared functions with identical arithmetic. Temporal hull coordinate parity test added. Point-light projection and adaptive budget unchanged; runtime savings unmeasured.
+
+## V18.2
+Strict interior rejection using an inscribed quadrilateral and scale-aware roundoff margin reduces hull sort input. Degenerate cases retain full input. Reference mode remains shadowOptimize=0. Tests compare contour coordinates including large translations. Runtime and visual parity pending.
