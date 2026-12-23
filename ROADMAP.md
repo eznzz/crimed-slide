@@ -12,6 +12,8 @@ Baseline: 2026-12-23, V16.4.4 (9966d99). Current sprint supersedes historical en
 
 ## Current sprint — V16.9
 
+- VEH-STOCK-FD VERIFY: CI fix: MotorV8 finite-sample coverage includes all entries; distinct timbre assertion excludes catalog-only stock-fd until separate audio profile is explicitly approved.  register uploaded 2002 Mazda RX-7 Spirit R Type A in stock selector (13 stock / 8 custom). Generic provisional import defaults only; orientation, wheel binding, optics, physics, audio, optimization and attribution review deferred. No visual or driving acceptance yet.
+
 - OPT-23 VERIFY: V16.8.2 user-approved visual baseline; proxy now default, original reversible via cityProxy=0. Final runtime QA pending.
 - CITY-SIGN-01 VERIFY: nine approved short Japanese labels plus three existing phrases; six formats, shared instanced atlas, unchanged placement probability. Visual/GPU acceptance pending.
 - CITY-ASSET-01 TODO: standalone source-derived proxy asset; original GLB still required.

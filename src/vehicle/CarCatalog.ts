@@ -16,6 +16,7 @@ export const cars=[
  {id:"stock-nsx",name:"Honda NSX-R",file:"../vehicles/stock/1997_honda_nsx-r.glb",length:4.43,cylinders:6,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
  {id:"stock-evo6",name:"Mitsubishi Lancer Evo VI GSR",file:"../vehicles/stock/1999_mitsubishi_lancer_evo_vi_gsr.glb",length:4.35,cylinders:4,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
  {id:"stock-s15",name:"Nissan Silvia S15",file:"../vehicles/stock/2000_nissan_silvia_s15.glb",length:4.445,cylinders:4,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
+ {id:"stock-fd",name:"Mazda RX-7 Spirit R Type A",file:"../vehicles/stock/2002_mazda_rx-7_spirit_r_type_a_fd.glb",length:4.285,cylinders:4,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
  {id:"stock-r34",name:"Nissan Skyline GT-R V-Spec II Nür",file:"../vehicles/stock/2002_nissan_skyline_gt-r_v-spec_ii_nur_r34.glb",length:4.6,cylinders:6,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
  {id:"stock-sti",name:"Subaru Impreza WRX STI",file:"../vehicles/stock/2006_subaru_impreza_wrx_sti.glb",length:4.465,cylinders:4,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
  {id:"stock-m3",name:"BMW M3 E92",file:"../vehicles/stock/2008_bmw_m3_e92.glb",length:4.615,cylinders:8,tone:1,exhaust:1,engine:'Stock-inspired approximation'},
