@@ -17,7 +17,7 @@ function parts(mesh:T.Mesh,mid:number){
  g.dispose();return result;
 }
 export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile){
- const holder=alignParkedVehicle(model,car.length);holder.rotation.y=importedYawCorrection(car.id);
+ const holder=alignParkedVehicle(model,car.length);holder.name='player-aligned-import';holder.rotation.y=importedYawCorrection(car.id);
  holder.updateMatrixWorld(true);
  if(car.id.startsWith('stock-')){
   // Geometrically split a multi-wheel mesh by actual tire islands rather than relying on mesh names.

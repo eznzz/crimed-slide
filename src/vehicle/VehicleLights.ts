@@ -69,7 +69,7 @@ export class VehicleLights{
  const uv=stockRearUV[this.car],profile=cars.find(c=>c.id===this.car);
  // The aligned holder is translated by the rig's CG offset; transform the
  // ground-relative audit coordinates through that holder, not the body bounds.
- const holder=this.body.children.find(o=>o instanceof T.Group&&o.children.some(c=>c instanceof T.Group));
+ const holder=this.body.children.find(o=>o.name==='player-aligned-import');
  for(const side of [-1,1]){
  const x=center.x+side*width*.34;
  const anchor=(list:T.Vector3[],z:number)=>{const a=list.filter(p=>(p.x-center.x)*side>0).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];return a??new T.Vector3(x,.04,z);};const frontAnchor=anchor(anchors.front,frontZ),rearAnchor=new T.Vector3(center.x+side*mean.x,mean.y,mean.z);
