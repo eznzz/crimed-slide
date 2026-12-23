@@ -1,4 +1,5 @@
 import {prepareTrafficWheels} from '../world/TrafficWheels';
+import {prepareSpiritRMaterials} from './SpiritRMaterials';
 import {fitWheel} from './FitWheel';
 import * as T from 'three';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -17,6 +18,7 @@ function parts(mesh:T.Mesh,mid:number){
  g.dispose();return result;
 }
 export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile){
+ if(car.id==='stock-fd')prepareSpiritRMaterials(model);
  const holder=alignParkedVehicle(model,car.length);holder.name='player-aligned-import';holder.rotation.y=importedYawCorrection(car.id);
  holder.updateMatrixWorld(true);
  if(car.id.startsWith('stock-')){

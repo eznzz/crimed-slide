@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {spiritRLightKind} from './SpiritRMaterials';
 import {cars} from './CarCatalog';
 let glintTexture:T.DataTexture|undefined;
 function rearGlintTexture(){if(glintTexture)return glintTexture;const n=64,data=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const r=((x+.5)/n*2-1)**2+((y+.5)/n*2-1)**2,i=(y*n+x)*4;data[i]=data[i+1]=data[i+2]=255;data[i+3]=Math.round(255*Math.exp(-5*r)*Math.max(0,1-r));}glintTexture=new T.DataTexture(data,n,n);glintTexture.minFilter=glintTexture.magFilter=T.LinearFilter;glintTexture.needsUpdate=true;return glintTexture;}
@@ -36,6 +37,19 @@ export class VehicleLights{
  if(!(o instanceof T.Mesh)||Array.isArray(o.material)||!(o.material instanceof T.MeshStandardMaterial))return;
  const name=o.name.toLowerCase(),mat=o.material.name.toLowerCase();
  const stock=this.car.startsWith('stock-');
+ if(this.car==='stock-fd'){
+ const kind=spiritRLightKind(name,mat);if(!kind)return;
+ const copy=o.material.clone();copy.metalness=0;copy.depthWrite=false;
+ if(kind==='front'||kind==='clear'){copy.color.set(0xffffff);copy.opacity=Math.min(copy.opacity,.16);}
+ if(kind==='front'||kind==='rear'){
+ const box=new T.Box3().setFromObject(o);const a=this.body.worldToLocal(box.getCenter(new T.Vector3()));
+ a.z=this.body.worldToLocal(new T.Vector3(box.min.x,box.min.y,kind==='rear'?box.max.z:box.min.z)).z;
+ anchors[kind].push(a);if(kind==='rear')redAnchors.push(a);
+ copy.emissive.set(kind==='rear'?0xff0803:0xfff0d8);copy.emissiveIntensity=kind==='rear'?(this.v14?.85:1.8):(this.v14?1.5:2.5);
+ if(kind==='rear'){copy.opacity=.68;this.rear.push(copy);}else{copy.opacity=.65;this.front.push(copy);}
+ }
+ o.material=copy;return;
+ }
  const nativeMap=stock&&!!o.material.emissiveMap&&/^(mi_light_dp\.083|spmat_lights_055|fcmat_lights_150)$/i.test(mat);
  const lens=stock&&/^(light_glass|glass_light|mi_glass_light\.042|red_glass|orange_glass|red_g|orange_g|clear_g(?:\.\d+)?|headlight_g(?:_in)?(?:\.\d+)?|m_lightglass.*_low)$/.test(mat);
  if(lens&&o.material.transparent){

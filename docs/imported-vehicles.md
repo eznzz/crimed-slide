@@ -4,3 +4,6 @@
 Stock FD (`stock-fd`): catalog registration only; provisional length 4.285 m and generic stock audio parameters (not a physical cylinder specification). Model-specific calibration, attribution review and visual/runtime verification deferred at user request.
 
 CI validation: MotorV8 test still renders and checks finite audio samples for stock-fd but excludes its placeholder/default shared sound from uniqueness assertion; independent sound integration is explicitly deferred.
+
+## VEH-FD-01 — Spirit R Type A integration (VERIFY)
+Asset JSON audit: 29 materials; painted mirrors, spoiler and headlight covers use mazdaM_CarPaint_Max_018, main paint variant mazdaM_CarPaintNormal_Max1. Match paint parameters, preserve mirror glass and trim. Original rim main linear RGB .194132 each, metallic .796955, roughness .400763; retain dark metallic finish, no unverified factory recolor. Tire texture retained, rubber metallic 0 roughness .85. Correct yaw by PI before wheel calibration. Bind exact clear front and red rear lens meshes, exclude painted covers and reflectors; brake response via existing rear material update. Visual verification of lamp positions, pop-up geometry and wheel finish pending. No changes to other cars or frozen engine.
