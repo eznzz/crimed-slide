@@ -83,7 +83,7 @@ export class Drivetrain {
   const peakW=output(p).ps*735.5;
   // Arcade homologation: enough power to overcome road load near maximum speed.
   // Preserve the approved GT3 RS envelope exactly; other cars use nominal factory power.
-  const nominalPS:Record<string,number>={'240sx':157,'180sx':205,s15:250,'911':300,ae86:130,rx7:265,r34:280,'stock-z432':160,'stock-ae86':130,'stock-fc3s':215,'stock-s13':205,'stock-nsx':280,'stock-evo6':280,'stock-s15':250,'stock-r34':280,'stock-sti':280,'stock-m3':420,'stock-abarth':135,'stock-brz':235};
+  const nominalPS:Record<string,number>={'240sx':360,'180sx':385,s15:370,'911':300,ae86:130,rx7:395,r34:460,'stock-z432':160,'stock-ae86':130,'stock-fc3s':215,'stock-s13':205,'stock-nsx':280,'stock-evo6':280,'stock-s15':250,'stock-r34':280,'stock-sti':280,'stock-m3':420,'stock-abarth':135,'stock-brz':235};
   const scale=this.highwayCar==='gt3rs'?Math.max(limitedPowerScale(p,this.setup.power),(roadLoad*top+mass*top*.55)/Math.max(1,peakW*.72)):(nominalPS[this.highwayCar]??output(p).ps)/Math.max(1,output(p).ps);
   const engineNm=engineTorque(this.rpm,p.curve)*scale*throttle;
   const clutchNm=engineNm*this.clutch*(this.shiftTime>0?0:1);
