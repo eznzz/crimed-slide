@@ -248,3 +248,5 @@ PR71 second reconciliation: main cc22688 includes V17.0.4 controls; retain all c
 - UI-04 VERIFY: user reports missing card artwork despite all three WebP assets present in main. Resolve runtime CSS custom-property URLs against document.baseURI rather than relative bundled stylesheet location; regression test project subpath. Browser confirmation pending.
 
 - V17.0.6 UI-04/UI-05 VERIFY: user reports missing card artwork; existing three WebP blobs confirmed on main. PR75 resolves artwork URLs against document.baseURI (relative Vite base), with regression test. Navigation buttons share PLAY palette and typeface, existing padding and font size retained. Browser rendering and deployment verification pending.
+
+- V17.0.7 UI-03/UI-04: user approved V17 interface visual baseline and locked artwork; continuous 1px card/loading frames replace perforation. Locked route remains unavailable. VERIFY: upload locked.webp and verify deployment; QA-07 and DOC-BRAND-01 remain open. Main cedae33 CI and Alpha successful.
