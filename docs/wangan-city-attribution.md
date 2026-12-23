@@ -11,3 +11,5 @@ The proxy now derives up to three stacked rectangular bands from transformed sou
 V16.8.1 visual correction: user reported overly bright proxy buildings. Dark neutral atlas and non-emissive standard material restore light-dependent shading; occasional window highlights remain a visual target, not a verified result. Roof lights and signs unchanged.
 
 V16.8.2: procedural window contrast restored; a matching linear roughness atlas separates matte walls from smoother glass within the same material and geometry. No environment capture or emissive windows. Actual highlights depend on scene lighting; visual acceptance pending.
+
+V16.9: V16.8.2 facade appearance approved by user; proxy is default, cityProxy=0 retains original mode and legacy signs. Proxy signs use one shared atlas and per-instance UV offsets, six format options and nine approved short labels plus three legacy phrases. Existing placement probability retained. Standalone asset and roof lights remain pending; original GLB still loaded. Visual and performance tests pending.

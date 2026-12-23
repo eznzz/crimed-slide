@@ -10,7 +10,31 @@ Baseline: 2026-12-23, V16.4.4 (9966d99). Current sprint supersedes historical en
 - Preserve approved 240SX v7 audio, original-model default, approved night sky and 1000 PS limit. Do not reintroduce removed vehicles. Keep experimental features reversible.
 - For each development session: inspect current main and CI, implement coherent tasks, run available tests, update roadmap and subsystem docs, verify deployment when available. Report blockers rather than inventing results.
 
-## Current sprint — V16.8
+## Current sprint — V16.9
+
+- OPT-23 VERIFY: V16.8.2 user-approved visual baseline; proxy now default, original reversible via cityProxy=0. Final runtime QA pending.
+- CITY-SIGN-01 VERIFY: nine approved short Japanese labels plus three existing phrases; six formats, shared instanced atlas, unchanged placement probability. Visual/GPU acceptance pending.
+- CITY-ASSET-01 TODO: standalone source-derived proxy asset; original GLB still required.
+- CITY-LIGHT-01 TODO: reversible roof beacon optimization; preserve appearance.
+- OPT-17 VERIFY: further exact shadow projection/hull optimization pending.
+
+## Planned sprint — V17.0 NIHONGO RUSH / Visual Identity
+
+User-approved specification; implementation pending completion of V16.x.
+- UI-01 TODO: rename visible project branding to NIHONGO RUSH; preserve repository and existing URLs.
+- UI-02 TODO: vertical sliding selector, three visible cards, four entries (Expressway Run, Arena Playground, Mountain Pass, locked); central active card.
+- UI-03 TODO: reference-inspired muted graphite/olive background, condensed bold typography, solid first line and outlined second line, mission-specific English description.
+- UI-04 TODO: static WebP previews captured from actual game locations; no parallel world rendering.
+- UI-05 TODO: NIHONGO RUSH // INFO / SETTINGS / CREDITS navigation.
+- UI-06 TODO: single wide PLAY button, locked entry cannot launch; preserve existing mission routing.
+- UI-07 TODO: responsive layout, wheel/swipe/keyboard/gamepad, 250–350 ms slide, reduced-motion support.
+- UI-08 TODO: lightweight HTML/CSS/TypeScript interface, no additional Three.js scene; measure startup and gameplay regression.
+- UI-09 TODO: matching loading screen with mission preview, title, description and visual identity.
+- UI-10 TODO: smooth menu-to-loading-to-gameplay transition, automatic start after readiness, no artificial delay.
+- UI-11 TODO: actual asset/world/shader preparation progress; do not fabricate percentages.
+- V17.1: interface acceptance and regression fixes. Preserve approved HUD, driving physics, world graphics and audio.
+
+## Previous sprint — V16.8
 
 - OPT-23 VERIFY: experimental bounds-derived city proxy (`cityProxy=1`), shared procedural window atlas, 12–36 triangles per building body, original placement and roof lights/neon retained. Original mode remains default. This is a silhouette approximation, not an exact facade bake. CI, visual comparison and runtime acceptance pending. Three-band vertex-derived envelope with conservative fallback implemented; unit tests added, not run. Next: source-derived facade baking, city chunk pooling, exact shadow optimization and gantry readback elimination.
 - V16.7.1 diagnostic runs (anonymous vehicle profiles): 220.2 s / 48.36 FPS and 130.17 s / 47.16 FPS reported; different traffic and route coverage, not controlled A/B. QA-07 not accepted.
