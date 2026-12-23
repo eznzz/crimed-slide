@@ -43,7 +43,7 @@ export class ExpresswayRoad{
   this.streetAsset?.traverse(o=>{if(o instanceof T.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});
   for(const m of materials){for(const v of Object.values(m))if(v instanceof T.Texture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();for(const g of geometries)g.dispose();this.streetParts=[];this.streetAsset=undefined;
  }
- readonly root=new T.Group();private chunks=new Map<number,T.Group>();private center=NaN;private warmChunks=new Map<number,T.Group>();private readonly warmLimit=3;private preloaded=new Map<number,T.Group>();private disposed=false;private building?:{id:number;job:Generator<T.Group,T.Group,unknown>;group?:T.Group};
+ readonly root=new T.Group();private chunks=new Map<number,T.Group>();private center=NaN;private warmChunks=new Map<number,T.Group>();private readonly warmLimit=3;private preloaded=new Map<number,T.Group>();private pinnedIds=new Set<number>();private preloadHits=0;private runtimeBuilds=0;get preloadStats(){return {pinned:this.pinnedIds.size,resident:this.preloaded.size,active:this.chunks.size,warm:this.warmChunks.size,hits:this.preloadHits,runtimeBuilds:this.runtimeBuilds};}private disposed=false;private building?:{id:number;job:Generator<T.Group,T.Group,unknown>;group?:T.Group};
  dispose(){if(this.disposed)return;this.disposed=true;this.cancelBuild();for(const g of this.chunks.values()){this.root.remove(g);g.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();else if(o instanceof T.Mesh&&o.geometry!==this.box)o.geometry.dispose();});}this.chunks.clear();for(const g of this.warmChunks.values())this.releaseChunk(g);this.warmChunks.clear();for(const g of this.preloaded.values())this.releaseChunk(g);this.preloaded.clear();this.disposeStreetLights();this.detail.dispose();this.box.dispose();const materials=[this.asphalt,this.bakedAsphalt,this.concrete,this.tunnelWall,this.tunnelRoof,this.roof,this.paint,this.panelMaterial,this.jointMaterial,this.drainMaterial,this.drainChannel,this.lamp,this.steel,this.windows,this.signMaterial,this.gantrySteel];this.signGreen.dispose();const textures=new Set<T.Texture>();for(const m of materials){if(!m)continue;for(const value of Object.values(m))if(value instanceof T.Texture)textures.add(value);m.dispose();}for(const t of textures)t.dispose();}
 
  private wearEnabled=new URLSearchParams(location.search).get('asphaltWear')!=='0';
@@ -171,7 +171,7 @@ export class ExpresswayRoad{
  get preloadIds(){return [...this.preloaded.keys(),...this.chunks.keys(),...this.warmChunks.keys()].sort((a,b)=>a-b);}
  async preload(first:number,last:number,progress:(done:number,total:number)=>void){
   this.cancelBuild();let done=0;const total=last-first+1;
-  for(let id=first;id<=last;id++){
+  for(let id=first;id<=last;id++){this.pinnedIds.add(id);
    if(!this.chunks.has(id)&&!this.warmChunks.has(id)&&!this.preloaded.has(id)){
     const job=this.make(id);let result=job.next();
     while(!result.done){await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));result=job.next();}
@@ -182,16 +182,16 @@ export class ExpresswayRoad{
  }
  update(s:number){if(this.disposed||!Number.isFinite(s)||Math.abs(s)>1e8)return;const c=Math.floor(s/CHUNK),initial=!Number.isFinite(this.center),jump=Math.abs(c-this.center)>1;this.center=c;
  const wanted=[c,c+1,c-1,c+2,c-2,c+3,c-3,c+4,c+5];
- for(const id of wanted){const cached=this.preloaded.get(id)??this.warmChunks.get(id);if(cached){this.preloaded.delete(id);this.warmChunks.delete(id);this.chunks.set(id,cached);this.root.add(cached);}}
+ for(const id of wanted){const cached=this.preloaded.get(id)??this.warmChunks.get(id);if(cached){if(this.preloaded.has(id))this.preloadHits++;this.preloaded.delete(id);this.warmChunks.delete(id);this.chunks.set(id,cached);this.root.add(cached);}}
  if(this.building&&(this.building.id<c-3||this.building.id>c+5||((initial||jump)&&this.building.id!==c)))this.cancelBuild();
  const deadline=performance.now()+2;let completed=0;
  while(completed<(initial||jump?3:1)){
- if(!this.building){const i=wanted.find(i=>!this.chunks.has(i));if(i===undefined)break;this.building={id:i,job:this.make(i)};}
+ if(!this.building){const i=wanted.find(i=>!this.chunks.has(i));if(i===undefined)break;this.runtimeBuilds++;this.building={id:i,job:this.make(i)};}
  const build=this.building;const urgent=initial||jump||build.id===c;
  do{const result=build.job.next();build.group=result.value;if(result.done){this.chunks.set(build.id,result.value);this.root.add(result.value);this.building=undefined;completed++;break;}}while(urgent||performance.now()<deadline);
  if(this.building||(!initial&&!jump&&performance.now()>=deadline))break;
  }
- for(const [i,g] of this.chunks)if(i<c-3||i>c+5){this.root.remove(g);this.chunks.delete(i);this.warmChunks.set(i,g);}
+ for(const [i,g] of this.chunks)if(i<c-3||i>c+5){this.root.remove(g);this.chunks.delete(i);if(this.pinnedIds.has(i))this.preloaded.set(i,g);else this.warmChunks.set(i,g);}
  while(this.warmChunks.size>this.warmLimit){const first=this.warmChunks.keys().next();if(first.done)break;const g=this.warmChunks.get(first.value)!;this.warmChunks.delete(first.value);this.releaseChunk(g);}
  }
 }
