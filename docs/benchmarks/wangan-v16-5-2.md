@@ -1,0 +1,3 @@
+# Wangan V16.5.2
+
+V16.5.2: bundle index-DRrv29Kd.js, 19 intervals, 10.133 km, 6 slow frames, max frame 149.1 ms, max road 51.4 ms, programs 157 stable, scale 1, ready 18.654 s. Runtime generator max 50.5 ms (gantry), startup 251.4 ms (gantry); normals 13.8 ms, vertices 0.7 ms, buffers 0.2 ms, disposal 0.1 ms, pending zero at samples. Rolling builds 17, demand builds 12 unchanged after first interval, pinned 60. Final interval FPS 54.17, CPU 17.48 ms, GPU 14.29 ms, submission 10.89 ms, shadow 5.44 ms. Stage labels cover entire generator steps, not isolated operations. Prioritize gantry substage profiling and exact sign resource reuse, incremental normals, frame pacing and shadow optimization. Full acceptance failed; test shorter than 300 s.
