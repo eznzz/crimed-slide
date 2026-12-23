@@ -10,7 +10,7 @@ Baseline: 2026-12-23, V16.4.4 (9966d99). Current sprint supersedes historical en
 - Preserve approved 240SX v7 audio, original-model default, approved night sky and 1000 PS limit. Do not reintroduce removed vehicles. Keep experimental features reversible.
 - For each development session: inspect current main and CI, implement coherent tasks, run available tests, update roadmap and subsystem docs, verify deployment when available. Report blockers rather than inventing results.
 
-## Current sprint — V16.5.1
+## Current sprint — V16.5.2
 
 - OPT-16 DONE (test scope): dual topology warmup, 157→157 programs, zero slow frames over 130 s, ready 26.43 s. [Evidence](docs/benchmarks/wangan-v16-4-4.md).
 - OPT-17 VERIFY: exact hull sorted-order fast path, unchanged comparator and hull predicate.
@@ -18,6 +18,7 @@ Baseline: 2026-12-23, V16.4.4 (9966d99). Current sprint supersedes historical en
 - V16.5 benchmark: [400 s / 15.23 km](docs/benchmarks/wangan-v16-5.md). Forward rolling cache verified (49 builds, no additional demand builds after startup, 60 pinned); shader count stable at 166. Full acceptance failed: 58.65 FPS, 9 slow frames, max 82.6 ms, shadow 5.46 ms, road max 64.5 ms. Prioritize generator-step/disposal timing and bounded work; reverse/reset pending. Shadow speedup unproven.
 - OPT-20 VERIFY: asphalt vertex generation yields every eight rows; exact geometry and normals retained. Deferred eviction disposal with 0.5 ms cooperative budget. Lifetime max generator/disposal step and pending disposal counters. Remaining indivisible operations (normal calculation, merge, sign canvas, detail) require profiling; no hard real-time guarantee.
 - V16.5.1 benchmark: [150 s](docs/benchmarks/wangan-v16-5-1.md). V16.5.1: 150.1677 s, 7.362 km, weighted FPS 59.4136, 9/15 passing, zero slow frames, max frame 49.8 ms, max road 48.3 ms, programs 157→157, scale 1. Ready 18.8012 s; CPU/GPU interval means 12.64/12.36 ms, shadow 5.23 ms, hull 2.80 ms. Pinned 60, rollingBuilds 2, runtimeBuilds 12 after first interval. Lifetime generator max 261.1 ms already present at ready; disposal max 0.1 ms, pending zero at samples. Runtime generator max masked by startup; separate counters and stage profiling needed. Test too short to validate long-distance eviction; uncontrolled comparison. Full acceptance pending.
+- OPT-21 VERIFY: separate startup/runtime generator maxima at rolling activation; coarse stage maxima (last stage executed per generator step), typed asphalt buffers with unchanged vertex/index order and native normals. Normal calculation isolated by yield; merge and normals remain indivisible. No visual changes intended; benchmark pending.
 - OPT-19 TODO: memory byte accounting, frame pacing diagnostics, further exact shadow projection optimization.
 - QA-07 TODO: 300 s reference run, >=59.5 FPS, zero new shaders/slow frames, max frame <=33.3 ms, shadow CPU <=2 ms, scale 1. Repeat on UHD730 and MacBook; control cache and route.
 - Approved scope: Wangan graphics, roughness, traffic, physics and HUD frozen; Playground shares driving reference with F2, Wangan without F2. Eight custom and twelve stock player entries; five NPC models, 19 variants. No exits/junctions or donor GLB barriers; historical tasks proposing these are blocked by user decision. Live reflection disabled in measured reference runs.
