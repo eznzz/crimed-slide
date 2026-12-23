@@ -19,4 +19,9 @@ export function prepareSpiritRMaterials(model:T.Object3D){
  if(!interior&&!trim&&!/^mazdam_carpaint_max_018$/i.test(m.name)&&!/TNRRims_92A18NbTireBlur_Material1$/i.test(m.name))return;
  let copy=copies.get(m);if(!copy){copy=m.clone();if(/^mazdam_carpaint_max_018$/i.test(m.name)&&paint){copy.color.copy(paint.color);copy.metalness=paint.metalness;copy.roughness=paint.roughness;}else if(interior){copy.metalness=0;copy.roughness=Math.max(.8,copy.roughness);copy.metalnessMap=null;}else if(trim){copy.metalness=0;copy.roughness=Math.max(.55,copy.roughness);}else if(/TireBlur/i.test(m.name)){copy.metalness=0;copy.roughness=.85;}copies.set(m,copy);}o.material=copy;
  });
+ // The source cabin atlas uses BLEND. Keep alpha cutouts, but avoid blended depth sorting on the interior assembly.
+ model.traverse(o=>{if(!(o instanceof T.Mesh)||Array.isArray(o.material)||!(o.material instanceof T.MeshStandardMaterial))return;
+ if(!/Interior5_Mesh_007/i.test(o.name)||!/^mazdam_interior_max1$/i.test(o.material.name))return;
+ const m=o.material.clone();m.transparent=false;m.opacity=1;m.alphaTest=.5;m.depthWrite=true;m.depthTest=true;m.side=T.DoubleSide;o.material=m;
+ });
 }
