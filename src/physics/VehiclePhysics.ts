@@ -111,7 +111,7 @@ export class VehiclePhysics {
    const tire=tireForces(slip,Math.atan2(lateral,Math.max(1.5,Math.abs(longitudinal))),load,surface.friction*gripScale*this.setup.grip,surface.wetness);
    if(!m.steer)tire.lateral*=1-.85*hand;
    const fu=tire.longitudinal*cd+tire.lateral*sd,fv=-tire.longitudinal*sd+tire.lateral*cd;handForce+=fu;handSide+=fv;handMoment+=m.z*fv+m.x*fu;w.omega=omega;w.slip=slip;
-  }v+=(handSide/this.mass+u*q.yawRate)*dt*hand;q.yawRate+=(handMoment/1900-q.yawRate*.15)*dt*hand;v=clamp(v,-Math.max(1,u)*.85,Math.max(1,u)*.85);}
+  }v+=handSide/this.mass*dt*hand;q.yawRate+=(handMoment/1900-q.yawRate*.15)*dt*hand;v=clamp(v,-Math.max(1,u)*.85,Math.max(1,u)*.85);}
   const drag=.5*1.225*this.cdA*u*Math.abs(u),rolling=this.crr*this.mass*9.81*Math.tanh(u/1.5);
   const driven=this.mounts.filter(m=>m.driven);
   const radius=driven.reduce((sum,m)=>sum+(this.radii.get(m.id)??s.wheelRadius),0)/Math.max(1,driven.length)||s.wheelRadius;
@@ -122,9 +122,15 @@ export class VehiclePhysics {
   const drive=Math.min(force/this.mass,available,7.8)*limiter*(1-brake)*(1-hand);
   const serviceBrake=brake*16*this.setup.brake*grip*(.75+.25*clamp(available/(9.81*grip),0,1));
   const parkingBrake=Math.max(0,-handForce/this.mass)*hand;
-  const targetAx=drive-(drag+rolling)/this.mass-serviceBrake-parkingBrake;
+  const slideAngle=Math.atan2(Math.abs(v),Math.max(.5,Math.abs(u)));
+  const slideDrag=hand*grip*(1.2+3.8*Math.sin(slideAngle));
+  const targetAx=drive-(drag+rolling)/this.mass-serviceBrake-parkingBrake-slideDrag;
   this.ax+=(targetAx-this.ax)*(1-Math.exp(-dt/(brake>.01?.055:.16)));
   u=Math.max(0,u+this.ax*dt);if(u>top)u=top+(u-top)*Math.exp(-dt*3);
+  // Rotate local velocity opposite the body rotation to preserve world-space inertia.
+  // Handbrake cannot inject translational kinetic energy.
+  if(hand>0){const turn=q.yawRate*dt*hand,ct=Math.cos(turn),st=Math.sin(turn),nextU=u*ct-v*st;v=u*st+v*ct;u=nextU;
+   const cap=Math.max(0,speed-dt*hand*grip*(.8+2.5*Math.sin(slideAngle))),actual=Math.hypot(u,v);if(actual>cap&&actual>0){u*=cap/actual;v*=cap/actual;}}
   this.lateral=(v-oldV)/dt-u*q.yawRate;
   q.yaw+=q.yawRate*dt;const nc=Math.cos(q.yaw),nn=Math.sin(q.yaw);
   q.vx=-nn*u+nc*v;q.vz=-nc*u-nn*v;
