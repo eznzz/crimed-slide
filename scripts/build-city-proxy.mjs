@@ -18,3 +18,6 @@ if(!validCityShapes(shapes))throw Error('Unexpected city hierarchy or invalid en
 const output=JSON.stringify(shapes);
 await writeFile('public/models/city-proxy.json',output);
 console.log('City proxy:',shapes.length,'templates;',Buffer.byteLength(output),'bytes; source',source.length,'bytes');
+
+// Export exact generated data in CI for the one-time checked-in baseline migration.
+console.log('CITY_BASELINE_JSON '+output);
