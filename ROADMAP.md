@@ -211,7 +211,7 @@ Mandatory invariant, without exceptions: 3-to-2 only when the removed lane physi
 
 - CITY-SIGN-01 VERIFY (V16.9.1): user requests larger signs; proxy short labels +300% (4x linear dimensions), legacy long phrases +20% (1.2x), applied after roof width fit. Original mode unchanged. Larger overhang and visibility require visual acceptance; no new material or geometry topology.
 
-- CITY-BASELINE-01 APPROVED / VERIFY: user approves Super Low Poly City V2 as sole Wangan visual baseline and authorizes removal of original city GLB and legacy display mode. Export exact eight-template manifest from CI, commit it, then remove source GLB and build/runtime dependencies in a subsequent atomic change. Keep CC BY attribution. Compact lights remain optional pending visual acceptance. Control benchmark: 140 s, 13/14 intervals pass, 17 frames >33.3 ms, 2 >50 ms, max 166.1 ms, 151 stable programs, scale 1; QA-07 remains open.
+- CITY-BASELINE-01 APPROVED / VERIFY: user approves Super Low Poly City V2 as sole Wangan visual baseline and authorizes removal of original city GLB and legacy display mode. Export exact eight-template manifest from CI, commit it, then remove source GLB and build/runtime dependencies in a subsequent atomic change. Historical attribution requirement superseded by owner's authorization in V17.0.8. Compact lights remain optional pending visual acceptance. Control benchmark: 140 s, 13/14 intervals pass, 17 frames >33.3 ms, 2 >50 ms, max 166.1 ms, 151 stable programs, scale 1; QA-07 remains open.
 
 - CITY-BASELINE-01 VERIFY (V16.10.1): exact eight-template manifest exported by successful CI 51406085090 is checked in; original GLB, generator and runtime legacy city mode removed. Visual parity and new CI pending. Compact lights remain optional.
 
@@ -250,3 +250,9 @@ PR71 second reconciliation: main cc22688 includes V17.0.4 controls; retain all c
 - V17.0.6 UI-04/UI-05 VERIFY: user reports missing card artwork; existing three WebP blobs confirmed on main. PR75 resolves artwork URLs against document.baseURI (relative Vite base), with regression test. Navigation buttons share PLAY palette and typeface, existing padding and font size retained. Browser rendering and deployment verification pending.
 
 - V17.0.7 UI-03/UI-04: user approved V17 interface visual baseline and locked artwork; continuous 1px card/loading frames replace perforation. Locked route remains unavailable. VERIFY: upload locked.webp and verify deployment; QA-07 and DOC-BRAND-01 remain open. Main cedae33 CI and Alpha successful.
+
+- V17.0.8 UI-01/UI-05 VERIFY: user-approved single-line filled NIHONGO / outlined RUSH header wordmark; remove city-specific credit from menu, remove obsolete city attribution on owner's authorization. V17.0.7 visual baseline otherwise frozen; main 0267a63 CI and Alpha successful.
+
+- V17.0.8 UI-02: remove visible arrow controls and SELECT MISSION label at user request; retain card click, wheel, swipe, keyboard and gamepad navigation. VERIFY in browser.
+
+- CITY-BASELINE-01 / V17.0.8: owner confirms rights to current city geometry and authorizes removal of obsolete city credits. Remove unused source extraction and envelope generation; validate manifest only. Approved manifest, facade, placement and lights unchanged. VERIFY CI; historical benchmark records preserved.
