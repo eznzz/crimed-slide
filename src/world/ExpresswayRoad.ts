@@ -22,7 +22,7 @@ export class ExpresswayRoad{
    if(this.disposed||!Number.isFinite(h)||h<=0){this.disposeStreetLights();return;}
    this.streetScale=8/h;this.streetBase=bounds.min.y;
    scene.traverse(o=>{if(o instanceof T.Mesh)this.streetParts.push(o);});
-   for(const [id,g] of this.chunks)this.replaceStreetLights(id,g);for(const [id,g] of this.warmChunks)this.replaceStreetLights(id,g);
+   for(const [id,g] of this.chunks)this.replaceStreetLights(id,g);for(const [id,g] of this.warmChunks)this.replaceStreetLights(id,g);for(const [id,g] of this.preloaded)this.replaceStreetLights(id,g);
    if(this.building?.group)this.replaceStreetLights(this.building.id,this.building.group);
   }catch(e){console.warn('Street light model unavailable; retaining fallback',e);}
  }
@@ -43,8 +43,8 @@ export class ExpresswayRoad{
   this.streetAsset?.traverse(o=>{if(o instanceof T.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});
   for(const m of materials){for(const v of Object.values(m))if(v instanceof T.Texture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();for(const g of geometries)g.dispose();this.streetParts=[];this.streetAsset=undefined;
  }
- readonly root=new T.Group();private chunks=new Map<number,T.Group>();private center=NaN;private warmChunks=new Map<number,T.Group>();private readonly warmLimit=3;private disposed=false;private building?:{id:number;job:Generator<T.Group,T.Group,unknown>;group?:T.Group};
- dispose(){if(this.disposed)return;this.disposed=true;this.cancelBuild();for(const g of this.chunks.values()){this.root.remove(g);g.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();else if(o instanceof T.Mesh&&o.geometry!==this.box)o.geometry.dispose();});}this.chunks.clear();for(const g of this.warmChunks.values())this.releaseChunk(g);this.warmChunks.clear();this.disposeStreetLights();this.detail.dispose();this.box.dispose();const materials=[this.asphalt,this.bakedAsphalt,this.concrete,this.tunnelWall,this.tunnelRoof,this.roof,this.paint,this.panelMaterial,this.jointMaterial,this.drainMaterial,this.drainChannel,this.lamp,this.steel,this.windows,this.signMaterial,this.gantrySteel];this.signGreen.dispose();const textures=new Set<T.Texture>();for(const m of materials){if(!m)continue;for(const value of Object.values(m))if(value instanceof T.Texture)textures.add(value);m.dispose();}for(const t of textures)t.dispose();}
+ readonly root=new T.Group();private chunks=new Map<number,T.Group>();private center=NaN;private warmChunks=new Map<number,T.Group>();private readonly warmLimit=3;private preloaded=new Map<number,T.Group>();private disposed=false;private building?:{id:number;job:Generator<T.Group,T.Group,unknown>;group?:T.Group};
+ dispose(){if(this.disposed)return;this.disposed=true;this.cancelBuild();for(const g of this.chunks.values()){this.root.remove(g);g.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();else if(o instanceof T.Mesh&&o.geometry!==this.box)o.geometry.dispose();});}this.chunks.clear();for(const g of this.warmChunks.values())this.releaseChunk(g);this.warmChunks.clear();for(const g of this.preloaded.values())this.releaseChunk(g);this.preloaded.clear();this.disposeStreetLights();this.detail.dispose();this.box.dispose();const materials=[this.asphalt,this.bakedAsphalt,this.concrete,this.tunnelWall,this.tunnelRoof,this.roof,this.paint,this.panelMaterial,this.jointMaterial,this.drainMaterial,this.drainChannel,this.lamp,this.steel,this.windows,this.signMaterial,this.gantrySteel];this.signGreen.dispose();const textures=new Set<T.Texture>();for(const m of materials){if(!m)continue;for(const value of Object.values(m))if(value instanceof T.Texture)textures.add(value);m.dispose();}for(const t of textures)t.dispose();}
 
  private wearEnabled=new URLSearchParams(location.search).get('asphaltWear')!=='0';
  private jointMaterial=new T.MeshStandardMaterial({color:0x292c2e,roughness:.92});
@@ -168,9 +168,20 @@ export class ExpresswayRoad{
  return g;}
  private releaseChunk(g:T.Group){g.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();else if(o instanceof T.Mesh&&o.geometry!==this.box)o.geometry.dispose();});}
  private cancelBuild(){const g=this.building?.group;if(g)g.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();else if(o instanceof T.Mesh&&o.geometry!==this.box)o.geometry.dispose();});this.building=undefined;}
+ async preload(first:number,last:number,progress:(done:number,total:number)=>void){
+  this.cancelBuild();let done=0;const total=last-first+1;
+  for(let id=first;id<=last;id++){
+   if(!this.chunks.has(id)&&!this.warmChunks.has(id)&&!this.preloaded.has(id)){
+    const job=this.make(id);let result=job.next();
+    while(!result.done){await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));result=job.next();}
+    this.preloaded.set(id,result.value);
+   }
+   progress(++done,total);await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
+  }
+ }
  update(s:number){if(this.disposed||!Number.isFinite(s)||Math.abs(s)>1e8)return;const c=Math.floor(s/CHUNK),initial=!Number.isFinite(this.center),jump=Math.abs(c-this.center)>1;this.center=c;
  const wanted=[c,c+1,c-1,c+2,c-2,c+3,c-3,c+4,c+5];
- for(const id of wanted){const cached=this.warmChunks.get(id);if(cached){this.warmChunks.delete(id);this.chunks.set(id,cached);this.root.add(cached);}}
+ for(const id of wanted){const cached=this.preloaded.get(id)??this.warmChunks.get(id);if(cached){this.preloaded.delete(id);this.warmChunks.delete(id);this.chunks.set(id,cached);this.root.add(cached);}}
  if(this.building&&(this.building.id<c-3||this.building.id>c+5||((initial||jump)&&this.building.id!==c)))this.cancelBuild();
  const deadline=performance.now()+2;let completed=0;
  while(completed<(initial||jump?3:1)){
