@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {spiritRLightKind} from './SpiritRMaterials';
+import {PopupHeadlights} from './PopupHeadlights';
 import {cars} from './CarCatalog';
 let glintTexture:T.DataTexture|undefined;
 function rearGlintTexture(){if(glintTexture)return glintTexture;const n=64,data=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const r=((x+.5)/n*2-1)**2+((y+.5)/n*2-1)**2,i=(y*n+x)*4;data[i]=data[i+1]=data[i+2]=255;data[i+3]=Math.round(255*Math.exp(-5*r)*Math.max(0,1-r));}glintTexture=new T.DataTexture(data,n,n);glintTexture.minFilter=glintTexture.magFilter=T.LinearFilter;glintTexture.needsUpdate=true;return glintTexture;}
@@ -25,11 +26,14 @@ export class VehicleLights{
  private front:T.MeshStandardMaterial[]=[];
  private brake=false;
  private enabled=true;
+ private popup?:PopupHeadlights;
  private beams:T.SpotLight[]=[];
- toggle(){this.enabled=!this.enabled;for(const l of this.beams)l.intensity=this.enabled?(this.v14?480:950):0;for(const m of this.front)m.emissiveIntensity=this.enabled?(this.v14?1.5:2.5):0;this.applyRear();}
+ toggle(){this.enabled=!this.enabled;this.popup?.setEnabled(this.enabled);this.applyFront();this.applyRear();}
+ private applyFront(){const on=this.enabled&&(!this.popup||this.popup.ready);for(const l of this.beams)l.intensity=on?(this.v14?480:950):0;for(const m of this.front)m.emissiveIntensity=on?(this.v14?1.5:2.5):0;}
  private applyRear(){const factor=this.brake?2:1;for(const m of this.glints){m.color.set(0xff1608).multiplyScalar(this.brake?2.8:1);m.opacity=this.brake?1:this.enabled?.75:0;}for(const l of this.tails)l.intensity=this.brake||this.enabled?(this.v14?.65:1.2)*factor:0;for(const m of this.rear)m.emissiveIntensity=this.brake?(this.v14?2.2:5):this.enabled?(this.v14?.85:1.8):0;}
  constructor(private body:T.Group,private car='240sx',private v14=false){}
  bind(){
+ this.popup=PopupHeadlights.bind(this.body,this.car);
  const bounds=new T.Box3().setFromObject(this.body);this.body.updateWorldMatrix(true,false);
  const center=this.body.worldToLocal(bounds.getCenter(new T.Vector3()));
  const frontZ=this.body.worldToLocal(new T.Vector3(bounds.min.x,bounds.min.y,bounds.min.z)).z;
@@ -99,5 +103,5 @@ export class VehicleLights{
  const material=new T.SpriteMaterial({map:rearGlintTexture(),color:0xff1608,opacity:.75,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});const sprite=new T.Sprite(material);sprite.name='player-rear-glint';sprite.position.copy(rearAnchor);sprite.position.z+=this.car==='stock-s15'?.075:.035;sprite.scale.set(.26,.17,1);this.body.add(sprite);this.glints.push(material);
  }
  }
- update(brake:boolean){if(brake===this.brake)return;this.brake=brake;this.applyRear();}
+ update(brake:boolean){if(this.popup?.update())this.applyFront();if(brake===this.brake)return;this.brake=brake;this.applyRear();}
 }

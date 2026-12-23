@@ -13,3 +13,6 @@ L toggles player front beams, bound emissive front materials and rear running li
 
 ## CTRL-01 / CTRL-02 (VERIFY)
 R recovers in place, preserving x/z/yaw and resetting drivetrain, suspension, wheel dynamics and interpolation; no route restart or frame clock reset. Q runtime economy toggle removed; initial quality profile unchanged. HUD replaces Q with L LIGHTS, R RECOVER and current branding. Mechanical popup calibration remains open.
+
+## V18.4 / VEH-POPUP-01 — FD first implementation (VERIFY)
+Spirit R uses ten source transform nodes, validated as two five-part assemblies with shared local origins. Candidate open angle -60 degrees about source X; 700 ms smoothstep, initial open, beams bound at open pose and enabled only when fully open. No source GLB edits. Visual calibration required; remaining five models OPEN. No engine optimization.
