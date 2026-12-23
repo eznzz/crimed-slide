@@ -19,6 +19,7 @@ export class Drivetrain {
  private profile=engineProfile('240sx');private electric=false;
  configureEngine(id:string){this.profile=engineProfile(id);this.capacity=Math.max(420,...this.profile.curve.map(v=>v[1]*1.15));this.electric=id==='leaf';this.reset();}
  telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:0,clutchLossKw:0};
+ get rpmFraction(){return clamp(this.rpm/this.profile.redline,0,1);}
  rpm=900;gear=1;clutch=0;private shiftTime=0;private cooldown=0;
  reset(){this.telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:0,clutchLossKw:0};this.rpm=this.electric?0:900;this.gear=1;this.clutch=0;this.shiftTime=0;this.cooldown=0;}
  step(dt:number,throttle:number,leftOmega:number,rightOmega:number,handbrake=0){
