@@ -9,7 +9,22 @@ export class HullWorkspace{
  constructor(private optimized:boolean){}
  private sorted:P[]=[];private chain:P[]=[];
  build(points:P[],count:number,out:P[],order?:number[]){
- const sorted=this.sorted,chain=this.chain;sorted.length=count;for(let i=0;i<count;i++)sorted[i]=points[order?.length===count?order[i]:i];
+ const sorted=this.sorted,chain=this.chain;const originalCount=count;
+ // Conservative interior rejection: only points strictly inside an inscribed
+ // convex quadrilateral, with a scale-aware roundoff margin, are discarded.
+ let reduced=false;
+ if(this.optimized&&count>=64){
+ let left=points[0],right=left,bottom=left,top=left;
+ for(let i=1;i<count;i++){const p=points[i];if(p.x<left.x)left=p;if(p.x>right.x)right=p;if(p.z<bottom.z)bottom=p;if(p.z>top.z)top=p;}
+ const corners=[left,bottom,right,top],span=Math.max(right.x-left.x,top.z-bottom.z),magnitude=Math.max(1,Math.abs(left.x),Math.abs(right.x),Math.abs(bottom.z),Math.abs(top.z));
+ const margin=64*Number.EPSILON*magnitude*Math.max(1,span);
+ if(corners.every((p,i)=>hullCross(p,corners[(i+1)%4],corners[(i+2)%4])>margin)){
+ let k=0;for(let i=0;i<count;i++){const p=points[i];if(hullCross(left,bottom,p)>margin&&hullCross(bottom,right,p)>margin&&hullCross(right,top,p)>margin&&hullCross(top,left,p)>margin)continue;sorted[k++]=p;}
+ count=k;reduced=count!==originalCount;
+ }
+ }
+ if(!reduced)for(let i=0;i<count;i++)sorted[i]=points[order?.length===count?order[i]:i];
+ sorted.length=count;
  const compare=compareHullPoints;let ordered=true;for(let i=1;i<count;i++)if(compare(sorted[i-1],sorted[i])>0){ordered=false;break;}if(!ordered){if(this.optimized&&order)repairHullOrder(sorted as (P & {index:number})[]);else sorted.sort(compare);}
  if(order){order.length=count;for(let i=0;i<count;i++)order[i]=(sorted[i] as P & {index:number}).index;}
  const cross=hullCross;
