@@ -98,9 +98,18 @@ export class VehiclePhysics {
   this.steer+=(desired-this.steer)*(1-Math.exp(-dt/(.065*(1+.02*high)*(1-.12*lowBoost))));
   const yawTarget=Math.sign(u)*steeringSpeed*Math.tan(this.steer)/this.wheelbase;
   const yawLimit=lateralLimit/Math.max(5,steeringSpeed)*highBoost;
-  q.yawRate+=(clamp(yawTarget,-yawLimit,yawLimit)-q.yawRate)*(1-Math.exp(-dt/(.10*(1+.02*high)*(1-.12*lowBoost))));
-  const slipTarget=-q.yawRate*Math.min(1.2,this.wheelbase*.45)*(1+hand*.8);
-  const oldV=v;v+=(slipTarget-v)*(1-Math.exp(-dt*(5-2*hand)));
+  q.yawRate+=(clamp(yawTarget,-yawLimit,yawLimit)-q.yawRate)*(1-Math.exp(-dt*(1-hand)/(.10*(1+.02*high)*(1-.12*lowBoost))));
+  const slipTarget=-q.yawRate*Math.min(1.2,this.wheelbase*.45);
+  const oldV=v;v+=(slipTarget-v)*(1-Math.exp(-dt*5*(1-hand)));
+  // Restore legacy rear-wheel brake torque and tire-force yaw response only while handbraking.
+  let handForce=0,handSide=0,handMoment=0;
+  if(hand>0){for(const m of this.mounts){const w=this.wheels[m.id],r=this.radii.get(m.id)??s.wheelRadius,delta=m.steer?this.steer:0,cd=Math.cos(delta),sd=Math.sin(delta),wu=u+q.yawRate*m.x,wv=v+q.yawRate*m.z;
+   const longitudinal=wu*cd-wv*sd,lateral=wu*sd+wv*cd,load=this.suspension.loads[m.id];
+   const omega=m.steer?longitudinal/r:Math.sign(w.omega)*Math.max(0,Math.abs(w.omega)-hand*this.setup.handbrake*dt/1.8);
+   const slip=(omega*r-longitudinal)/Math.max(3,Math.abs(longitudinal),Math.abs(omega*r));
+   const tire=tireForces(slip,Math.atan2(lateral,Math.max(1.5,Math.abs(longitudinal))),load,surface.friction*gripScale*this.setup.grip,surface.wetness);
+   const fu=tire.longitudinal*cd+tire.lateral*sd,fv=-tire.longitudinal*sd+tire.lateral*cd;handForce+=fu;handSide+=fv;handMoment+=m.z*fv+m.x*fu;w.omega=omega;w.slip=slip;
+  }v+=handSide/this.mass*dt*hand;q.yawRate+=(handMoment/1900-q.yawRate*.15)*dt*hand;}
   const drag=.5*1.225*this.cdA*u*Math.abs(u),rolling=this.crr*this.mass*9.81*Math.tanh(u/1.5);
   const driven=this.mounts.filter(m=>m.driven);
   const radius=driven.reduce((sum,m)=>sum+(this.radii.get(m.id)??s.wheelRadius),0)/Math.max(1,driven.length)||s.wheelRadius;
@@ -110,7 +119,7 @@ export class VehiclePhysics {
   const limiter=1-smooth((u-(top-1.5))/1.5);
   const drive=Math.min(force/this.mass,available,7.8)*limiter*(1-brake)*(1-hand);
   const serviceBrake=brake*16*this.setup.brake*grip*(.75+.25*clamp(available/(9.81*grip),0,1));
-  const parkingBrake=hand*3.0;
+  const parkingBrake=Math.max(0,-handForce/this.mass)*hand;
   const targetAx=drive-(drag+rolling)/this.mass-serviceBrake-parkingBrake;
   this.ax+=(targetAx-this.ax)*(1-Math.exp(-dt/(brake>.01?.055:.16)));
   u=Math.max(0,u+this.ax*dt);if(u>top)u=top+(u-top)*Math.exp(-dt*3);
@@ -120,7 +129,7 @@ export class VehiclePhysics {
   if(heightAt){q.vx-=9.81*(heightAt(q.x+.5,q.z)-heightAt(q.x-.5,q.z))*dt;q.vz-=9.81*(heightAt(q.x,q.z+.5)-heightAt(q.x,q.z-.5))*dt;}
   q.x+=q.vx*dt;q.z+=q.vz*dt;
   this.suspension.step(dt,this.ax,this.lateral);
-  for(const m of this.mounts){const w=this.wheels[m.id],radius=this.radii.get(m.id)??s.wheelRadius;const rollingOmega=(u+q.yawRate*m.x)/radius;w.omega=rollingOmega*(m.steer?1:1-hand);w.angle-=w.omega*dt;w.slip=m.steer?0:-hand*smooth(speed/2);w.slipAngle=Math.atan2(v+q.yawRate*m.z,Math.max(1,u));w.load=this.suspension.loads[m.id];}
+  for(const m of this.mounts){const w=this.wheels[m.id],radius=this.radii.get(m.id)??s.wheelRadius;const rollingOmega=(u+q.yawRate*m.x)/radius;if(hand===0||m.steer){w.omega=rollingOmega;w.slip=0;}w.angle-=w.omega*dt;w.slipAngle=Math.atan2(v+q.yawRate*m.z,Math.max(1,u));w.load=this.suspension.loads[m.id];}
   this.telemetry.speedKmh=Math.hypot(q.vx,q.vz)*3.6;this.telemetry.acceleration=this.ax;this.telemetry.dragN=drag;this.telemetry.rollingN=rolling;this.telemetry.downforceN=0;
  }
 
