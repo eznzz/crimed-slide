@@ -14,7 +14,7 @@ try{
  ({prepareTrafficWheels:prepare}=await import(pathToFileURL(join(dir,'TrafficWheels.mjs')).href));
  ({alignParkedVehicle:align}=await import(pathToFileURL(join(dir,'AlignParkedVehicle.mjs')).href));
 }finally{await rm(dir,{recursive:true,force:true});}
-const fleet=[["corolla",4.175],["alphard",4.8],["townace",4.44],["markx",4.73],["npr",5.9]];
+const fleet=[["gto",4.56],["impreza",4.42],["aristo",4.8],["townace",4.44],["npr",5.9]];
 export function calibrate(doc,ordinal){
  const [id,length]=fleet[ordinal],source=new T.Group(),mapping=new Map(),root=doc.getRoot();
  const scene=root.getDefaultScene()??root.listScenes()[0];if(!scene)return 0;
@@ -22,7 +22,7 @@ export function calibrate(doc,ordinal){
  for(const primitive of node.getMesh()?.listPrimitives()??[]){const pos=primitive.getAttribute('POSITION');if(!pos||primitive.getMode()!==4)continue;const geometry=new T.BufferGeometry(),attribute=new T.BufferAttribute(new Float32Array(pos.getArray()),3);geometry.setAttribute('position',attribute);const indices=primitive.getIndices();if(indices)geometry.setIndex(new T.BufferAttribute(indices.getArray(),1));const material=new T.MeshBasicMaterial();material.name=primitive.getMaterial()?.getName()??'';const mesh=new T.Mesh(geometry,material);mesh.name=node.getName();group.add(mesh);mapping.set(attribute,primitive);}
  for(const child of node.listChildren())visit(child,group);};
  for(const node of scene.listChildren())visit(node,source);
- const model=align(source,length);model.rotation.y=Math.PI;const holder=new T.Group();holder.add(model);const count=prepare(holder,id);
+ const model=align(source,length);model.rotation.y=['gto','impreza'].includes(id)?0:Math.PI;const holder=new T.Group();holder.add(model);const count=prepare(holder,id);
  if(count!==4)return count; // keep original asset and runtime fallback if calibration is incomplete
  holder.updateMatrixWorld(true);
  const buffer=root.listBuffers()[0]??doc.createBuffer();

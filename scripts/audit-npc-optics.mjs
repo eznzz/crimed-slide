@@ -3,7 +3,7 @@ import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
 import {writeFile} from 'node:fs/promises';
 import * as T from 'three';
 import sharp from 'sharp';
-const names=["traffic_2001_toyota_corolla_runx","traffic_2002_toyota_alphard_g_ax","traffic_2005_toyota_townace_gl","traffic_2011_toyota_mark_x_350s","traffic_2017_isuzu_npr"];
+const names=["traffic-mitsubishi_gto_twin_turbo","traffic-subaru_impreza_wrx_sti_hatchback_grf-b","traffic-toyota_aristo_v300_rs_limited","traffic_2005_toyota_townace_gl","traffic_2017_isuzu_npr"];
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const report=[];
 for(const name of names){
@@ -33,8 +33,8 @@ for(const name of names){
  };
  for(const node of scene?.listChildren()??[])await visit(node);
  const bounds=new T.Box3();for(const section of sections){bounds.expandByPoint(new T.Vector3().fromArray(section.min));bounds.expandByPoint(new T.Vector3().fromArray(section.max));}
- const lengths=[4.175,4.8,4.44,4.73,5.9],ordinal=names.indexOf(name),size=bounds.getSize(new T.Vector3()),rotate=size.x>size.z;const pivot=new T.Matrix4().makeRotationY(rotate?Math.PI/2:0);const alignedBounds=bounds.clone().applyMatrix4(pivot);const scale=lengths[ordinal]/alignedBounds.getSize(new T.Vector3()).z;pivot.multiply(new T.Matrix4().makeScale(scale,scale,scale));alignedBounds.copy(bounds).applyMatrix4(pivot);const center=alignedBounds.getCenter(new T.Vector3());pivot.premultiply(new T.Matrix4().makeTranslation(-center.x,-alignedBounds.min.y,-center.z));
- pivot.premultiply(new T.Matrix4().makeRotationY(Math.PI));
+ const lengths=[4.56,4.42,4.8,4.44,5.9],ordinal=names.indexOf(name),size=bounds.getSize(new T.Vector3()),rotate=size.x>size.z;const pivot=new T.Matrix4().makeRotationY(rotate?Math.PI/2:0);const alignedBounds=bounds.clone().applyMatrix4(pivot);const scale=lengths[ordinal]/alignedBounds.getSize(new T.Vector3()).z;pivot.multiply(new T.Matrix4().makeScale(scale,scale,scale));alignedBounds.copy(bounds).applyMatrix4(pivot);const center=alignedBounds.getCenter(new T.Vector3());pivot.premultiply(new T.Matrix4().makeTranslation(-center.x,-alignedBounds.min.y,-center.z));
+ if(ordinal>=2)pivot.premultiply(new T.Matrix4().makeRotationY(Math.PI));
  const groups={frontLeft:[],frontRight:[],rearLeft:[],rearRight:[]};for(const sample of samples){const p=new T.Vector3().fromArray(sample.position).applyMatrix4(pivot);if(Math.abs(p.z)<lengths[ordinal]*.30||p.y<.15||p.y>2.2||Math.abs(p.x)<.12)continue;const key=(p.z<0?'front':'rear')+(p.x<0?'Left':'Right');groups[key].push(p);}
  const candidates=Object.fromEntries(Object.entries(groups).map(([key,points])=>{if(!points.length)return [key,null];const b=new T.Box3().setFromPoints(points);const extent=b.getSize(new T.Vector3());const center=b.getCenter(new T.Vector3());const confidence=points.length>=6&&extent.x<=.85&&extent.y<=.65&&extent.z<=.85?'compact':'review';return [key,{count:points.length,center:center.toArray(),min:b.min.toArray(),max:b.max.toArray(),confidence}];}));
  const paired={front:false,rear:false};for(const end of ['front','rear']){const l=candidates[end+'Left'],r=candidates[end+'Right'];paired[end]=!!(l&&r&&l.confidence==='compact'&&r.confidence==='compact'&&Math.abs(l.center[0]+r.center[0])<.25&&Math.abs(l.center[1]-r.center[1])<.20&&Math.abs(l.center[2]-r.center[2])<.30);}

@@ -5,7 +5,7 @@ import {MeshoptSimplifier} from 'meshoptimizer';
 import sharp from 'sharp';
 import {calibrate} from './calibrate-npc-wheels.mjs';
 import {stat,writeFile} from 'node:fs/promises';
-const names=["traffic_2001_toyota_corolla_runx","traffic_2002_toyota_alphard_g_ax","traffic_2005_toyota_townace_gl","traffic_2011_toyota_mark_x_350s","traffic_2017_isuzu_npr"];
+const names=["traffic-mitsubishi_gto_twin_turbo","traffic-subaru_impreza_wrx_sti_hatchback_grf-b","traffic-toyota_aristo_v300_rs_limited","traffic_2005_toyota_townace_gl","traffic_2017_isuzu_npr"];
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);
 await MeshoptSimplifier.ready;
 const triangles=doc=>doc.getRoot().listMeshes().reduce((n,m)=>n+m.listPrimitives().reduce((s,p)=>s+(p.getMode()===4?Math.floor((p.getIndices()?.getCount()??p.getAttribute('POSITION')?.getCount()??0)/3):0),0),0);
