@@ -24,11 +24,11 @@ export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile)
   const groups=new Map<WheelId,T.Mesh[]>();
   // Silvia S13 stores both tires on each side inside one GLB mesh. Split along the
   // vehicle's longitudinal midplane before assigning independently rotating wheels.
-  if(car.id==='stock-s13'){
-   const source:T.Mesh[]=[];holder.traverse(o=>{if(o instanceof T.Mesh&&!Array.isArray(o.material)&&(/^(tire|Material\.001)$/i.test(o.material.name)))source.push(o);});
+  if(car.id==='stock-s13'||car.id==='stock-fc3s'){
+   const source:T.Mesh[]=[];holder.traverse(o=>{if(o instanceof T.Mesh&&!Array.isArray(o.material)&&(car.id==='stock-fc3s'?/^tire$/i.test(o.material.name):/^(tire|Material\.001)$/i.test(o.material.name)))source.push(o);});
    const mid=new T.Box3().setFromObject(holder,true).getCenter(new T.Vector3()).z;
    for(const mesh of source){mesh.updateWorldMatrix(true,false);const quadrants=parts(mesh,mid);if(quadrants.size<2)continue;
-    mesh.removeFromParent();for(const [id,g] of quadrants){const wheel=new T.Mesh(g,mesh.material);wheel.name='stock-s13-'+(/^tire$/i.test(mesh.material instanceof T.Material?mesh.material.name:'')?'tire':'wheel-part')+'-'+id;holder.add(wheel);}
+    mesh.removeFromParent();for(const [id,g] of quadrants){const wheel=new T.Mesh(g,mesh.material);wheel.name=car.id+'-'+(/^tire$/i.test(mesh.material instanceof T.Material?mesh.material.name:'')?'tire':'wheel-part')+'-'+id;holder.add(wheel);}
    }
   }
   const allMeshes:T.Mesh[]=[];holder.traverse(o=>{if(o instanceof T.Mesh)allMeshes.push(o);});
@@ -38,16 +38,17 @@ export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile)
   const sorted=allMeshes.map(mesh=>{const box=new T.Box3().setFromObject(mesh,true),sz=box.getSize(new T.Vector3()),p=box.getCenter(new T.Vector3());
     const name=mesh.name+' '+(Array.isArray(mesh.material)?mesh.material.map(m=>m.name).join(' '):mesh.material.name);
     const good=sz.y>.2&&sz.y<Math.min(1.05,size.y*.75)&&sz.z>.2&&sz.z<Math.min(1.05,size.z*.3)&&sz.x<.9&&Math.abs(p.x-center.x)>size.x*.20&&p.y<bounds.min.y+size.y*.48&&Math.abs(p.z-center.z)>size.z*.14;
-    const score=(wheelPattern.test(name)?8:0)+(good?4:0)-(bodyPattern.test(name)?50:0)+Math.min(.5,sz.y);
-    return {mesh,box,sz,p,score,good};}).filter(v=>v.good&&v.score>0);
+    const exactTire=car.id==='stock-ae86'&&/^Object_(4|22|24|68)(?:_\d+)?$/i.test(mesh.name)&&!Array.isArray(mesh.material)&&mesh.material.name==='Material'||car.id==='stock-fc3s'&&!Array.isArray(mesh.material)&&mesh.material.name==='tire';
+    const score=(exactTire?16:wheelPattern.test(name)?8:0)+(good?4:0)-(bodyPattern.test(name)?50:0)+Math.min(.5,sz.y);
+    return {mesh,box,sz,p,score,good,exactTire};}).filter(v=>v.good&&v.score>0);
   const mid=center.z,clusters=new Map<WheelId,typeof sorted>();
   for(const item of sorted){const id=quadrant(item.p.x,item.p.z,mid),a=clusters.get(id)??[];a.push(item);clusters.set(id,a);}
   const chosen=new Map<WheelId,{center:T.Vector3;radius:number;axis:T.Vector3;objects:T.Mesh[]}>();
   for(const id of ids){const list=clusters.get(id)??[];list.sort((a,b)=>b.score-a.score);
     const main=list[0];if(!main)throw new Error('Stock tire geometry not found: '+car.id+' '+id);
-    const selected=list.filter(v=>Math.abs(v.p.z-main.p.z)<.25&&Math.abs(v.p.y-main.p.y)<.22&&v.score>=main.score-8&&v.sz.y<=main.sz.y*1.35);
+    const selected=list.filter(v=>Math.abs(v.p.z-main.p.z)<.25&&Math.abs(v.p.y-main.p.y)<.22&&(v.score>=main.score-8||((car.id==='stock-ae86'||car.id==='stock-fc3s')&&v.score>0))&&v.sz.y<=main.sz.y*1.35);
     let center=main.p.clone(),radius=Math.max(.16,Math.min(.49,Math.max(main.sz.y,main.sz.z)/2)),axis=new T.Vector3(1,0,0);
-    const tire=selected.filter(v=>/tyre|tire|rubber|tread/i.test(v.mesh.name+' '+(Array.isArray(v.mesh.material)?v.mesh.material.map(m=>m.name).join(' '):v.mesh.material.name))).sort((a,b)=>b.sz.y-a.sz.y)[0]??main;
+    const tire=selected.filter(v=>v.exactTire||/tyre|tire|rubber|tread/i.test(v.mesh.name+' '+(Array.isArray(v.mesh.material)?v.mesh.material.map(m=>m.name).join(' '):v.mesh.material.name))).sort((a,b)=>b.sz.y-a.sz.y)[0]??main;
     const geometry=tire.mesh.geometry.clone();geometry.applyMatrix4(tire.mesh.matrixWorld);try{const fit=fitWheel([geometry],.55);center=fit.center;radius=fit.radius;axis=fit.axis;}catch(e){console.warn('Stock wheel fit fallback',car.id,id,e);}finally{geometry.dispose();}
     chosen.set(id,{center,radius,axis,objects:selected.map(v=>v.mesh)});
   }
