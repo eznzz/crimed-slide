@@ -18,6 +18,7 @@ function makeCityProxies(templates:Building[]):Building[]{
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
  const ctx=canvas.getContext('2d');if(!ctx)return templates;
  ctx.fillStyle='#101218';ctx.fillRect(0,0,512,512);
+ const roughCanvas=document.createElement('canvas');roughCanvas.width=512;roughCanvas.height=512;const rough=roughCanvas.getContext('2d');if(!rough)return templates;rough.fillStyle='#e6e6e6';rough.fillRect(0,0,512,512);
  const rows=templates.length, tile=480/rows;
  templates.forEach((t,i)=>{
   const y=16+i*tile, floors=Math.max(2,Math.min(16,Math.round(t.height/3.2)));
@@ -25,13 +26,15 @@ function makeCityProxies(templates:Building[]):Building[]{
    const x=face*128, cols=Math.max(2,Math.min(12,Math.round((face%2?t.width:t.depth)/3)));
    for(let r=0;r<floors;r++)for(let c=0;c<cols;c++){
     const hash=(Math.imul(i+1,73856093)^Math.imul(face+1,19349663)^Math.imul(r*cols+c+1,83492791))>>>0;
-    ctx.fillStyle=hash%5===0?'#15181e':hash%3===0?'#282b30':'#34383e';
+    ctx.fillStyle=hash%5===0?'#242830':hash%3===0?'#555c66':'#737c88';
+    rough.fillStyle=hash%5===0?'#777777':'#353535';rough.fillRect(x+4+(c+.18)*120/cols,y+2+(r+.18)*(tile-4)/floors,120/cols*.62,(tile-4)/floors*.58);
     ctx.fillRect(x+4+(c+.18)*120/cols,y+2+(r+.18)*(tile-4)/floors,120/cols*.62,(tile-4)/floors*.58);
    }
   }
  });
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
- const material=new T.MeshStandardMaterial({map,color:0x555555,roughness:.48,metalness:.08,envMapIntensity:0,emissive:0x000000});
+ const roughnessMap=new T.CanvasTexture(roughCanvas);roughnessMap.anisotropy=4;
+ const material=new T.MeshStandardMaterial({map,roughnessMap,color:0x888888,roughness:1,metalness:0,envMapIntensity:0,emissive:0x000000});
  return templates.map((t,i)=>{
   const points:number[]=[];const v3=new T.Vector3();for(const part of t.parts){const pos=part.geometry.getAttribute('position');for(let j=0;j<pos.count;j++){v3.fromBufferAttribute(pos,j).applyMatrix4(part.matrix);points.push(v3.x,v3.y,v3.z);}}
   const boxes=cityEnvelope(points,t.width,t.height,t.depth);const pieces=boxes.map(b=>{const g=new T.BoxGeometry(b.width,b.height,b.depth);g.translate(b.x,b.y,b.z);return g;});
