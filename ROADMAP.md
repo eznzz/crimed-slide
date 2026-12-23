@@ -212,3 +212,5 @@ Mandatory invariant, without exceptions: 3-to-2 only when the removed lane physi
 - CITY-SIGN-01 VERIFY (V16.9.1): user requests larger signs; proxy short labels +300% (4x linear dimensions), legacy long phrases +20% (1.2x), applied after roof width fit. Original mode unchanged. Larger overhang and visibility require visual acceptance; no new material or geometry topology.
 
 - CITY-BASELINE-01 APPROVED / VERIFY: user approves Super Low Poly City V2 as sole Wangan visual baseline and authorizes removal of original city GLB and legacy display mode. Export exact eight-template manifest from CI, commit it, then remove source GLB and build/runtime dependencies in a subsequent atomic change. Keep CC BY attribution. Compact lights remain optional pending visual acceptance. Control benchmark: 140 s, 13/14 intervals pass, 17 frames >33.3 ms, 2 >50 ms, max 166.1 ms, 151 stable programs, scale 1; QA-07 remains open.
+
+- CITY-BASELINE-01 VERIFY (V16.10.1): exact eight-template manifest exported by successful CI 51406085090 is checked in; original GLB, generator and runtime legacy city mode removed. Visual parity and new CI pending. Compact lights remain optional.
