@@ -1,0 +1,3 @@
+# Wangan V16.4 benchmark
+
+Bundle index-CzK-xJ9h.js. 34 intervals, 340.3361 s, weighted FPS 56.1445, 38 slow frames, 6 fully passing intervals. Final road position 13038.62 m (not cumulative distance). Ready 67094.8 ms, warmup 5494.8 ms, moving pipeline 426.5 ms with zero additional programs. 103 programs ready, 144 final; worst frame 466.1 ms, slow render 461.2 ms with +32 programs. Mean interval CPU 14.207 ms, GPU 14.951 ms, shadows 5.267 ms, submission 8.369 ms. Scale 1, reference graphics enabled except live reflections. Pinned 60; runtimeBuilds 11 at ready, 12 first interval through 8191 m, then 15 at 8816 m, 40 final. Road max 109.6 ms after preload boundary. No full acceptance. Hardware and route conditions not controlled; no causal A/B conclusion. Favicon 404.
