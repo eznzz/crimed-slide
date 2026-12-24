@@ -10,11 +10,11 @@ const unit=(v:number)=>Math.max(0,Math.min(1,v));
 export class DrivingAudio {
  constructor(private profile:CarProfile=selectCar(null)){}
  muted=false;onBackfire?:()=>void;
- private grains?:RecordedGrains;private ctx?:AudioContext;private master?:GainNode;private bus?:GainNode;private limiter?:DynamicsCompressorNode;private meter?:AnalyserNode;private samples?:Float32Array<ArrayBuffer>;private voices:Voice[]=[];private sends:GainNode[]=[];private dumpBuffers:AudioBuffer[]=[];private previousLoad=0;private previousTime=0;private boost=0;private lastDump=-10;private channels=new Map<string,{gain:GainNode;filter:BiquadFilterNode}>();private cameraPosition=new Vector3();private carPosition=new Vector3();private rear=new Vector3();
+ private grains?:RecordedGrains;private ctx?:AudioContext;private master?:GainNode;private bus?:GainNode;private dry?:GainNode;private limiter?:DynamicsCompressorNode;private meter?:AnalyserNode;private samples?:Float32Array<ArrayBuffer>;private voices:Voice[]=[];private sends:GainNode[]=[];private dumpBuffers:AudioBuffer[]=[];private previousLoad=0;private previousTime=0;private boost=0;private lastDump=-10;private channels=new Map<string,{gain:GainNode;filter:BiquadFilterNode}>();private cameraPosition=new Vector3();private carPosition=new Vector3();private rear=new Vector3();
  unlock(){
  if(this.ctx){void this.ctx.resume().catch(console.warn);return;}
  const c=this.ctx=new AudioContext(),master=this.master=c.createGain(),bus=this.bus=c.createGain();
- master.gain.value=this.muted?0:.85;bus.gain.value=0;const limiter=this.limiter=c.createDynamicsCompressor();limiter.threshold.value=-5;limiter.knee.value=3;limiter.ratio.value=12;limiter.attack.value=.003;limiter.release.value=.12;bus.connect(master);master.connect(limiter).connect(c.destination);
+ master.gain.value=this.muted?0:.85;bus.gain.value=0;const limiter=this.limiter=c.createDynamicsCompressor();limiter.threshold.value=-5;limiter.knee.value=3;limiter.ratio.value=12;limiter.attack.value=.003;limiter.release.value=.12;const dry=this.dry=c.createGain();bus.connect(dry).connect(master);master.connect(limiter).connect(c.destination);
  for(const name of ['engine','exhaust']){const gain=c.createGain(),filter=c.createBiquadFilter();filter.type='lowpass';filter.frequency.value=12000;gain.connect(filter).connect(bus);this.channels.set(name,{gain,filter});}
  const meter=this.meter=c.createAnalyser();meter.fftSize=4096;this.samples=new Float32Array(meter.fftSize);limiter.connect(meter);
  for(const zone of ['tunnel','wall','overpass'] as const){const send=c.createGain(),conv=c.createConvolver(),lp=c.createBiquadFilter(),ir=environmentImpulse(c.sampleRate,zone),b=c.createBuffer(2,ir[0].length,c.sampleRate);b.getChannelData(0).set(ir[0]);b.getChannelData(1).set(ir[1]);conv.buffer=b;conv.normalize=false;lp.type='lowpass';lp.frequency.value=acousticZones[zone].hz;send.gain.value=0;bus.connect(send).connect(conv).connect(lp).connect(master);this.sends.push(send);}
@@ -55,6 +55,6 @@ export class DrivingAudio {
  let hi=group.findIndex(v=>v.spec.rpm>=rpm);if(hi<0)hi=group.length-1;const lo=rpm>=group[hi].spec.rpm?hi:Math.max(0,hi-1);const x=lo===hi?0:unit(Math.log(rpm/group[lo].spec.rpm)/Math.log(group[hi].spec.rpm/group[lo].spec.rpm));
  group.forEach((v,i)=>{const w=lo===hi?(i===lo?1:0):i===lo?Math.cos(x*Math.PI/2):i===hi?Math.sin(x*Math.PI/2):0;v.source.playbackRate.setTargetAtTime(Math.max(.4,Math.min(2.5,rpm/v.spec.rpm)),t,.025);v.gain.gain.setTargetAtTime(w*level*channelGain,t,.035);});
  }
- const z=unit(Number(tunnel));[z*acousticZones.tunnel.wet,unit(wall)*(1-z)*acousticZones.wall.wet,unit(overpass)*(1-z)*acousticZones.overpass.wet].forEach((v,i)=>this.sends[i]?.gain.setTargetAtTime(active?v:0,t,.12));
+ const z=unit(Number(tunnel));this.dry?.gain.setTargetAtTime(1-.48*z,t,.12);[z*acousticZones.tunnel.wet,unit(wall)*(1-z)*acousticZones.wall.wet,unit(overpass)*(1-z)*acousticZones.overpass.wet].forEach((v,i)=>this.sends[i]?.gain.setTargetAtTime(active?v:0,t,.12));
  }
 }
