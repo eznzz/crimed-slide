@@ -37,29 +37,7 @@ export class DrivingAudio {
  const source=c.createBufferSource(),gain=c.createGain();source.buffer=loop;source.loop=true;gain.gain.value=0;source.connect(gain).connect(master);source.start();gain.gain.setTargetAtTime(.22,c.currentTime,.8);
  }
  private stockLoop(c:AudioContext,buffer:AudioBuffer,spec:Layer){
- const start=Math.max(0,Math.round((spec.start??0)*buffer.sampleRate)),end=Math.min(buffer.length,Math.round((spec.end??buffer.duration)*buffer.sampleRate));
- const span=end-start,period=buffer.sampleRate*120/spec.rpm;
- const overlap=Math.max(2,Math.min(Math.floor(span/4),Math.round(period)));
- const input=buffer.getChannelData(0);let length=span-overlap,best=-Infinity;
- // Find the most phase-compatible seam within one combustion cycle.
- for(let lag=Math.max(overlap+2,length-Math.round(period));lag<=span-overlap;lag++){
- let xy=0,xx=0,yy=0;for(let i=0;i<overlap;i+=2){const x=input[start+i],y=input[start+lag+i];xy+=x*y;xx+=x*x;yy+=y*y;}
- const score=xy/Math.sqrt(Math.max(1e-20,xx*yy))-.08*Math.abs(Math.log((xx+1e-20)/(yy+1e-20)));
- if(score>best){best=score;length=lag;}
- }
- const loop=c.createBuffer(buffer.numberOfChannels,length,buffer.sampleRate);
- for(let ch=0;ch<buffer.numberOfChannels;ch++){const input=buffer.getChannelData(ch),out=loop.getChannelData(ch);out.set(input.subarray(start+overlap,start+length));for(let i=0;i<overlap;i++){const w=.5-.5*Math.cos(Math.PI*i/(overlap-1));out[length-overlap+i]=input[start+length+i]*(1-w)+input[start+i]*w;}}
- // Assemble a longer non-repeating sequence of phase-aligned cycles from the same approved excerpt.
- if(spec.load==='idle'||spec.rpm<2500||spec.rpm>4300)return loop;
- const cycle=Math.max(2,Math.round(period)),hop=Math.max(2,Math.round(length/Math.max(1,Math.round(length/cycle))));
- if(length<hop*3)return loop;
- const count=Math.ceil(buffer.sampleRate*3/hop),long=c.createBuffer(buffer.numberOfChannels,count*hop,buffer.sampleRate);
- const candidates:number[]=[];const reference=loop.getChannelData(0);const fade=Math.max(2,Math.floor(hop*.2));
- for(let k=0;k+hop+fade<=length;k+=hop){let xy=0,xx=0,yy=0;for(let i=0;i<fade;i++){const x=reference[i],y=reference[k+i];xy+=x*y;xx+=x*x;yy+=y*y;}if(xy/Math.sqrt(Math.max(1e-20,xx*yy))>.8)candidates.push(k);}
- if(candidates.length<3)return loop;
- const order:number[]=[];for(let i=0;i<count;i++){const choices=candidates.filter(k=>k!==order[i-1]&&k!==order[i-2]);order.push(choices[Math.floor(Math.random()*choices.length)]);}
- for(let ch=0;ch<buffer.numberOfChannels;ch++){const src=loop.getChannelData(ch),dst=long.getChannelData(ch);for(let n=0;n<count;n++){const k=order[n],prev=order[(n+count-1)%count];for(let i=0;i<hop;i++){const w=i<fade?.5-.5*Math.cos(Math.PI*i/fade):1;dst[n*hop+i]=i<fade?src[k+i]*w+src[prev+hop+i]*(1-w):src[k+i];}}}
- return long;
+ const start=Math.round((spec.start??0)*buffer.sampleRate),end=Math.min(buffer.length,Math.round((spec.end??buffer.duration)*buffer.sampleRate));const span=end-start,overlap=Math.max(2,Math.min(Math.floor(span/4),Math.round(buffer.sampleRate*.035)));const length=span-overlap;const loop=c.createBuffer(buffer.numberOfChannels,length,buffer.sampleRate);for(let ch=0;ch<buffer.numberOfChannels;ch++){const input=buffer.getChannelData(ch),out=loop.getChannelData(ch);out.set(input.subarray(start+overlap,start+length));for(let i=0;i<overlap;i++){const w=.5-.5*Math.cos(Math.PI*i/(overlap-1));out[length-overlap+i]=input[start+length+i]*(1-w)+input[start+i]*w;}}return loop;
  }
  private async load(){
  const c=this.ctx!,bus=this.bus!;
@@ -94,7 +72,7 @@ export class DrivingAudio {
  const level=kind==='idle'?Math.sqrt(1-running):Math.sqrt(running)*(kind==='shared'?(.45+.55*load):hasBoth?(kind==='on'?Math.sin(load*Math.PI/2):Math.cos(load*Math.PI/2)):1);
  const channelGain=channel==='engine'?.42:channel==='exhaust'?.55:.65;
  let hi=group.findIndex(v=>v.spec.rpm>=rpm);if(hi<0)hi=group.length-1;const lo=rpm>=group[hi].spec.rpm?hi:Math.max(0,hi-1);const x=lo===hi?0:unit(Math.log(rpm/group[lo].spec.rpm)/Math.log(group[hi].spec.rpm/group[lo].spec.rpm));
- group.forEach((v,i)=>{const w=lo===hi?(i===lo?1:0):i===lo?Math.cos(x*Math.PI/2):i===hi?Math.sin(x*Math.PI/2):0;const variation=1;v.source.playbackRate.setTargetAtTime(Math.max(.4,Math.min(2.5,rpm/v.spec.rpm*variation)),t,this.stockSr20?.08:.025);v.gain.gain.setTargetAtTime(w*level*channelGain,t,this.stockSr20?.12:.035);});
+ group.forEach((v,i)=>{const w=lo===hi?(i===lo?1:0):i===lo?Math.cos(x*Math.PI/2):i===hi?Math.sin(x*Math.PI/2):0;v.source.playbackRate.setTargetAtTime(Math.max(.4,Math.min(2.5,rpm/v.spec.rpm)),t,this.stockSr20?.08:.025);v.gain.gain.setTargetAtTime(w*level*channelGain,t,this.stockSr20?.12:.035);});
  }
  const z=unit(Number(tunnel));this.dry?.gain.setTargetAtTime(1-.48*z,t,.12);[z*acousticZones.tunnel.wet*(this.stockSr20?.22:1),unit(wall)*(1-z)*acousticZones.wall.wet,unit(overpass)*(1-z)*acousticZones.overpass.wet].forEach((v,i)=>this.sends[i]?.gain.setTargetAtTime(active?v:0,t,.12));
  }
