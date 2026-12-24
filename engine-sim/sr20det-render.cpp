@@ -44,6 +44,8 @@ struct Renderer {
     double stems[3]={};
     uint32_t rng=0x5a17c9e3u;
     double turboPhase=0,shaft=0,noiseSlow=0,noiseFast=0,relief=0,lastBoost=0,lastLoad=.2;
+    double reliefFlow=0,throttleMemory=.2,inductionBody=0,inductionDC=0;
+    Resonator inductionShell;
     double delay[1024]={};
     double tail[2048]={},tailLP=0,tailDC=0;
     double chamber[2048]={},chamberLP=0,chamberDelay=1;
@@ -85,6 +87,7 @@ struct Renderer {
         coverMode.configure(3200,2.6,rate);
         collectorShell.configure(1750,2.1,rate);
         afterfireShell.configure(1420,2.5,rate);
+        inductionShell.configure(310,1.25,rate);
         signature[0].configure(440.0/(4*.78)*3,1.6,rate);
         signature[1].configure(440.0/(4*.62)*3,2.0,rate);
         signature[2].configure(440.0/(4*.38)*3,2.3,rate);
@@ -258,15 +261,21 @@ struct Renderer {
         noiseFast+=(noise-noiseFast)*dt/(.000035+dt);
         const double air=noiseFast-noiseSlow;
         const double targetShaft=std::clamp(engine.boost/.65,0.0,1.0);
-        shaft+=(targetShaft-shaft)*dt/(.18+dt);
+        shaft+=(targetShaft-shaft)*dt/((targetShaft>shaft?.24:.42)+dt);
         turboPhase=std::fmod(turboPhase+2*pi*(900+4400*shaft)*dt,2*pi);
-        if(lastLoad>.45 && targetLoad<.2 && lastBoost>.12)
+        throttleMemory+=(targetLoad-throttleMemory)*dt/(.10+dt);
+        if(lastLoad>=.2 && targetLoad<.2 && throttleMemory>.35 && lastBoost>.12)
             relief=std::max(relief,lastBoost);
         relief*=std::exp(-dt/.12);
         lastLoad=targetLoad;lastBoost=engine.boost;
-        const double turbo=.0025*shaft*shaft*(std::sin(turboPhase)+.10*std::sin(2*turboPhase))+.001*shaft*air;
-        const double intake=.045*load*exhaustBody+.0005*load*air;
-        const double blowoff=.018*relief*air;
+        const double boostWeight=std::clamp(engine.boost/.65,0.0,1.0);
+        const double turbo=.0016*shaft*shaft*boostWeight*(std::sin(turboPhase)+.06*std::sin(2*turboPhase))+.00045*shaft*boostWeight*air;
+        inductionBody+=(runnerMix-inductionBody)*dt/(.00065+dt);
+        inductionDC+=(inductionBody-inductionDC)*dt/(.025+dt);
+        const double inductionPulse=inductionBody-inductionDC;
+        const double intake=.035*load*exhaustBody+.025*load*inductionShell.step(inductionPulse)+.00025*load*air;
+        reliefFlow+=(relief-reliefFlow)*dt/(.012+dt);
+        const double blowoff=.009*reliefFlow*air;
         // Engine block radiation derived from pressure excitation rather than free-running tones.
         blockDC+=(runnerMix-blockDC)*dt/(.012+dt);
         blockLP+=(runnerMix-blockDC-blockLP)*dt/(.00032+dt);
