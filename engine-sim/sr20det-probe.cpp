@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdint>
 
 constexpr double ambient = 101325.0;
 constexpr double swept = 0.001998 / 4.0;
@@ -17,7 +18,9 @@ struct Engine {
     double intakeTemperature=300, exhaustTemperature=500;
     double previous[4] = {};
     double exhaustPulse[4] = {};
-    double burnEnergy[4] = {}, burnFraction[4] = {};
+    double burnEnergy[4] = {}, burnFraction[4] = {}, burnDuration[4]={48,48,48,48};
+    uint32_t combustionRng=0x9e3779b9u;
+    double cycleVariation(){combustionRng^=combustionRng<<13;combustionRng^=combustionRng>>17;combustionRng^=combustionRng<<5;return double(combustionRng)/2147483648.0-1.0;}
     static double burn(double angle){const double t=std::clamp(angle/48.0,0.0,1.0);return t*t*(3-2*t);}
     const int order[4] = {0, 2, 3, 1};
     Engine() {
@@ -56,8 +59,15 @@ struct Engine {
             auto &g=cylinder[c];
             exhaustPulse[c]=0;
             g.setVolume(volume(a));
-            if(a<previous[c]) {burnEnergy[c]=g.n()*constants::R*(250.0+1800.0*load)*ignition;burnFraction[c]=0;}
-            const double fraction=burn(a);
+            if(a<previous[c]) {
+                const double variation=cycleVariation();
+                const double spread=.025+.045*(1-load);
+                const double balance[4]={1.0,.985,1.015,.995};
+                burnEnergy[c]=g.n()*constants::R*(250.0+1800.0*load)*ignition*balance[c]*(1+spread*variation);
+                burnDuration[c]=std::clamp(48.0+4.0*variation+3.0*(1-load),40.0,56.0);
+                burnFraction[c]=0;
+            }
+            const double fraction=burn(a*48.0/burnDuration[c]);
             if(fraction>burnFraction[c]){g.changeEnergy(burnEnergy[c]*(fraction-burnFraction[c]));burnFraction[c]=fraction;}
             if(a>=140 && a<380) {
                 GasSystem::FlowParameters p{};
