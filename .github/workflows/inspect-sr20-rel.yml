@@ -33,6 +33,14 @@ jobs:
               File.WriteAllText(Path.Combine(args[1], Path.GetFileName(path) + ".xml"), xml);
               Console.WriteLine(xml);
           }
+          foreach (var path in Directory.GetFiles(args[0], "*.awc", SearchOption.AllDirectories)) {
+              var awc = new AwcFile();
+              awc.Load(File.ReadAllBytes(path), new RpfBinaryFileEntry { Name = Path.GetFileName(path) });
+              if (awc.Streams == null || awc.Streams.Length == 0) throw new Exception("Empty AWC: " + path);
+              var xml = AwcXml.GetXml(awc);
+              File.WriteAllText(Path.Combine(args[1], Path.GetFileName(path) + ".xml"), xml);
+              foreach (var stream in awc.Streams) Console.WriteLine($"{Path.GetFileName(path)} ID={stream.StreamInfo.Id:X8} grains={stream.GranularGrainsChunk?.GranularGrains?.Length ?? 0} loops={stream.GranularLoopsChunk?.GranularLoops?.Length ?? 0}");
+          }
           CS
           dotnet run --project rel-tool -- /tmp/sr20 rel-export
           test "$(find rel-export -name '*.xml' | wc -l)" -ge 2
