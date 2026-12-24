@@ -10,7 +10,7 @@ const unit=(v:number)=>Math.max(0,Math.min(1,v));
 export class DrivingAudio {
  constructor(private profile:CarProfile=selectCar(null)){}
  muted=false;onBackfire?:()=>void;
- private grains?:RecordedGrains;private ctx?:AudioContext;private master?:GainNode;private bus?:GainNode;private meter?:AnalyserNode;private samples?:Float32Array<ArrayBuffer>;private voices:Voice[]=[];private sends:GainNode[]=[];private dumpBuffers:AudioBuffer[]=[];private previousLoad=0;private boost=0;private lastDump=-10;private channels=new Map<string,{gain:GainNode;filter:BiquadFilterNode}>();private cameraPosition=new Vector3();private carPosition=new Vector3();private rear=new Vector3();
+ private grains?:RecordedGrains;private ctx?:AudioContext;private master?:GainNode;private bus?:GainNode;private meter?:AnalyserNode;private samples?:Float32Array<ArrayBuffer>;private voices:Voice[]=[];private sends:GainNode[]=[];private dumpBuffers:AudioBuffer[]=[];private previousLoad=0;private previousTime=0;private boost=0;private lastDump=-10;private channels=new Map<string,{gain:GainNode;filter:BiquadFilterNode}>();private cameraPosition=new Vector3();private carPosition=new Vector3();private rear=new Vector3();
  unlock(){
  if(this.ctx){void this.ctx.resume().catch(console.warn);return;}
  const c=this.ctx=new AudioContext(),master=this.master=c.createGain(),bus=this.bus=c.createGain();
@@ -42,8 +42,9 @@ export class DrivingAudio {
  readOutputLevel(){if(!this.meter||!this.samples)return null;this.meter.getFloatTimeDomainData(this.samples);let e=0,p=0;for(const x of this.samples){e+=x*x;p=Math.max(p,Math.abs(x));}const db=(x:number)=>20*Math.log10(Math.max(1e-8,x));return {rmsDbFS:db(Math.sqrt(e/this.samples.length)),peakDbFS:db(p),compressionDb:0,windowMs:1000*this.samples.length/this.ctx!.sampleRate};}
  update(p:VehiclePhysics,throttle:number,_surface:SurfaceSample,active:boolean,_mode=1,tunnel:boolean|number=false,wall=0,overpass=0){
  const c=this.ctx;if(!c)return;const t=c.currentTime,rpm=Math.max(1,p.drivetrain.rpm),load=unit(throttle);
- this.bus?.gain.setTargetAtTime(active?1:0,t,.05);this.grains?.update(rpm,load,active);
- this.boost+=(active?load*unit((rpm-2200)/3000)-this.boost:-this.boost)*.035;
+ this.bus?.gain.setTargetAtTime(active?1:0,t,.05);this.grains?.update(rpm,load,active,p.drivetrain.rpmFraction);
+ const dt=Math.max(0,Math.min(.1,t-this.previousTime));this.previousTime=t;
+ this.boost+=(active?load*unit((rpm-2200)/3000)-this.boost:-this.boost)*(1-Math.exp(-dt*2.2));
  if(active&&this.previousLoad>.65&&load<.25&&this.boost>.25&&t-this.lastDump>.65&&this.dumpBuffers.length===2){this.lastDump=t;const strength=this.boost;this.dumpBuffers.forEach((buffer,i)=>{const source=c.createBufferSource(),gain=c.createGain(),at=t+i*.1;source.buffer=buffer;source.playbackRate.value=Math.pow(2,(100+(Math.random()-.5)*100)/1200);gain.gain.setValueAtTime((i===0?.12:.19)*strength,at);gain.gain.setTargetAtTime(0,at+Math.min(.8,buffer.duration*.6),.15);source.connect(gain).connect(this.channels.get('engine')?.gain??this.bus!);source.onended=()=>{source.disconnect();gain.disconnect();};source.start(at);});this.boost=0;}
  this.previousLoad=active?load:0;
  const hasIdle=this.voices.some(v=>v.spec.load==='idle');const running=hasIdle?unit((rpm-950)/850):1;
