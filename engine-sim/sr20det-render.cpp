@@ -27,6 +27,7 @@ struct Renderer {
     double outletLow=0,outletHigh=0,mechanicalDC=0;
     double bodyEnvelope=0,presenceEnvelope=0,voicingGain=1;
     double exhaustEnergy=0,mechanicalEnergy=0,mechanicalBalance=1;
+    double mechLow=0,mechHigh=0,mechBodyEnergy=0,mechDetailEnergy=0,mechDetailGain=1;
     double valvePhase[4]={},valveImpact=0,valveRise=0;
     double seatImpact=0,seatRise=0;
     Resonator seatMode;
@@ -356,7 +357,18 @@ struct Renderer {
             +(.045+.035*rpm/8000)*valveShell.step(impact)+.018*impact+(.06+.04*load)*seatRadiation+(.045+.045*load)*pistonRadiation+.035*crankRadiation;
         mechanicalDC+=(mechanical-mechanicalDC)*dt/(.025+dt);
         // Slow source balance, limited to high-load mechanical masking; no broadband AGC.
-        const double mechanicalAC=mechanical-mechanicalDC;
+        const double rawMechanical=mechanical-mechanicalDC;
+        // Parallel presence band; retain the low-frequency body without broadband gain.
+        mechLow+=(rawMechanical-mechLow)*dt/(1/(2*pi*450)+dt);
+        mechHigh+=(rawMechanical-mechHigh)*dt/(1/(2*pi*3400)+dt);
+        const double detail=mechHigh-mechLow;
+        const double env=dt/(.22+dt);
+        mechBodyEnergy+=(mechLow*mechLow-mechBodyEnergy)*env;
+        mechDetailEnergy+=(detail*detail-mechDetailEnergy)*env;
+        const double detailTarget=.24+.10*load;
+        const double desiredDetail=std::clamp(detailTarget*std::sqrt(mechBodyEnergy/(mechDetailEnergy+1e-8)),1.0,2.2);
+        mechDetailGain+=(desiredDetail-mechDetailGain)*dt/(.30+dt);
+        const double mechanicalAC=rawMechanical+(mechDetailGain-1)*detail;
         const double balanceStep=dt/(.35+dt);
         exhaustEnergy+=(exhaust*exhaust-exhaustEnergy)*balanceStep;
         mechanicalEnergy+=(mechanicalAC*mechanicalAC-mechanicalEnergy)*balanceStep;
