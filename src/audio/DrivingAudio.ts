@@ -37,7 +37,7 @@ export class DrivingAudio {
  const source=c.createBufferSource(),gain=c.createGain();source.buffer=loop;source.loop=true;gain.gain.value=0;source.connect(gain).connect(master);source.start();gain.gain.setTargetAtTime(.22,c.currentTime,.8);
  }
  private stockLoop(c:AudioContext,buffer:AudioBuffer,spec:Layer){
- const extend=spec.load!=='idle'&&spec.rpm>=2500&&spec.rpm<=4300?.18:0;const start=Math.max(0,Math.round(((spec.start??0)-extend)*buffer.sampleRate)),end=Math.min(buffer.length,Math.round(((spec.end??buffer.duration)+extend)*buffer.sampleRate));const span=end-start,overlap=Math.max(2,Math.min(Math.floor(span/4),Math.round(buffer.sampleRate*(extend?.065:.035))));const length=span-overlap;const loop=c.createBuffer(buffer.numberOfChannels,length,buffer.sampleRate);for(let ch=0;ch<buffer.numberOfChannels;ch++){const input=buffer.getChannelData(ch),out=loop.getChannelData(ch);out.set(input.subarray(start+overlap,start+length));for(let i=0;i<overlap;i++){const w=.5-.5*Math.cos(Math.PI*i/(overlap-1));out[length-overlap+i]=input[start+length+i]*(1-w)+input[start+i]*w;}}return loop;
+ const extend=0;const start=Math.max(0,Math.round(((spec.start??0)-extend)*buffer.sampleRate)),end=Math.min(buffer.length,Math.round(((spec.end??buffer.duration)+extend)*buffer.sampleRate));const span=end-start,overlap=Math.max(2,Math.min(Math.floor(span/4),Math.round(buffer.sampleRate*(extend?.065:.035))));const length=span-overlap;const loop=c.createBuffer(buffer.numberOfChannels,length,buffer.sampleRate);for(let ch=0;ch<buffer.numberOfChannels;ch++){const input=buffer.getChannelData(ch),out=loop.getChannelData(ch);out.set(input.subarray(start+overlap,start+length));for(let i=0;i<overlap;i++){const w=.5-.5*Math.cos(Math.PI*i/(overlap-1));out[length-overlap+i]=input[start+length+i]*(1-w)+input[start+i]*w;}}return loop;
  }
  private async load(){
  const c=this.ctx!,bus=this.bus!;
@@ -72,7 +72,7 @@ export class DrivingAudio {
  const level=kind==='idle'?Math.sqrt(1-running):Math.sqrt(running)*(kind==='shared'?(.45+.55*load):hasBoth?(kind==='on'?Math.sin(load*Math.PI/2):Math.cos(load*Math.PI/2)):1);
  const channelGain=channel==='engine'?.42:channel==='exhaust'?.55:.65;
  let hi=group.findIndex(v=>v.spec.rpm>=rpm);if(hi<0)hi=group.length-1;const lo=rpm>=group[hi].spec.rpm?hi:Math.max(0,hi-1);const x=lo===hi?0:unit(Math.log(rpm/group[lo].spec.rpm)/Math.log(group[hi].spec.rpm/group[lo].spec.rpm));
- group.forEach((v,i)=>{const w=lo===hi?(i===lo?1:0):i===lo?Math.cos(x*Math.PI/2):i===hi?Math.sin(x*Math.PI/2):0;v.source.playbackRate.setTargetAtTime(Math.max(.4,Math.min(2.5,rpm/v.spec.rpm)),t,this.stockSr20?.08:.025);v.gain.gain.setTargetAtTime(w*level*channelGain,t,this.stockSr20?.12:.035);});
+ group.forEach((v,i)=>{const w=lo===hi?(i===lo?1:0):i===lo?Math.cos(x*Math.PI/2):i===hi?Math.sin(x*Math.PI/2):0;const variation=this.stockSr20&&kind!=='idle'?1+.004*Math.sin(t*2.13+i*1.7+(channel==='engine'?0:2))+.003*Math.sin(t*.73+i*2.4):1;v.source.playbackRate.setTargetAtTime(Math.max(.4,Math.min(2.5,rpm/v.spec.rpm*variation)),t,this.stockSr20?.08:.025);v.gain.gain.setTargetAtTime(w*level*channelGain,t,this.stockSr20?.12:.035);});
  }
  const z=unit(Number(tunnel));this.dry?.gain.setTargetAtTime(1-.48*z,t,.12);[z*acousticZones.tunnel.wet*(this.stockSr20?.22:1),unit(wall)*(1-z)*acousticZones.wall.wet,unit(overpass)*(1-z)*acousticZones.overpass.wet].forEach((v,i)=>this.sends[i]?.gain.setTargetAtTime(active?v:0,t,.12));
  }
