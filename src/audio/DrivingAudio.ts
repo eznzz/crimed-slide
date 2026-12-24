@@ -42,7 +42,7 @@ export class DrivingAudio {
  const banks:Record<string,string>={'stock-s13':'stock-4cyl/player','stock-s15':'stock-4cyl/player','240sx':'str6sr20/player','180sx':'str6sr20/player','s15':'str6sr20/player'};
  const bank=banks[this.profile.id];if(!bank)return;
  const base=import.meta.env.BASE_URL+'audio/engines/source/'+bank+'/';
- if(bank==='stock-4cyl/player'){try{this.stockGrains=await StockGrains.load(c,base,bus);return;}catch(e){console.warn('Stock grains unavailable; using recorded loops',e);}}
+ if(bank==='stock-4cyl/player'){try{this.stockGrains=await StockGrains.load(c,base,bus);return;}catch(e){console.warn('Stock grains unavailable; legacy stock recordings disabled',e);return;}}
  if(bank==='str6sr20/player'){void Promise.all(['7.wav','3.wav'].map(async file=>{const r=await fetch(base+file);if(!r.ok)throw Error(file);return c.decodeAudioData(await r.arrayBuffer());})).then(b=>{this.dumpBuffers=b;}).catch(console.warn);}
  if(bank==='str6sr20/player'&&!this.stockSr20){try{this.grains=await RecordedGrains.load(c,base,name=>this.channels.get(name)?.gain??bus,this.stockSr20);return;}catch(e){console.warn('Granular bank failed; using original recorded loops',e);}}
  const response=await fetch(base+'engine-audio.json',{cache:'no-cache'});if(!response.ok)throw Error('Missing bank manifest');
