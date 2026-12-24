@@ -1,3 +1,4 @@
+import {RecordedGrains} from './RecordedGrains';
 import {Vector3, type Object3D} from 'three';
 import {environmentImpulse,acousticZones,directionalRadiation} from './SpatialAudio';
 import type {VehiclePhysics} from '../physics/VehiclePhysics';
@@ -9,7 +10,7 @@ const unit=(v:number)=>Math.max(0,Math.min(1,v));
 export class DrivingAudio {
  constructor(private profile:CarProfile=selectCar(null)){}
  muted=false;onBackfire?:()=>void;
- private ctx?:AudioContext;private master?:GainNode;private bus?:GainNode;private meter?:AnalyserNode;private samples?:Float32Array<ArrayBuffer>;private voices:Voice[]=[];private sends:GainNode[]=[];private dumpBuffers:AudioBuffer[]=[];private previousLoad=0;private boost=0;private lastDump=-10;private channels=new Map<string,{gain:GainNode;filter:BiquadFilterNode}>();private cameraPosition=new Vector3();private carPosition=new Vector3();private rear=new Vector3();
+ private grains?:RecordedGrains;private ctx?:AudioContext;private master?:GainNode;private bus?:GainNode;private meter?:AnalyserNode;private samples?:Float32Array<ArrayBuffer>;private voices:Voice[]=[];private sends:GainNode[]=[];private dumpBuffers:AudioBuffer[]=[];private previousLoad=0;private boost=0;private lastDump=-10;private channels=new Map<string,{gain:GainNode;filter:BiquadFilterNode}>();private cameraPosition=new Vector3();private carPosition=new Vector3();private rear=new Vector3();
  unlock(){
  if(this.ctx){void this.ctx.resume().catch(console.warn);return;}
  const c=this.ctx=new AudioContext(),master=this.master=c.createGain(),bus=this.bus=c.createGain();
@@ -24,13 +25,15 @@ export class DrivingAudio {
  const banks:Record<string,string>={'240sx':'str6sr20/player','stock-s13':'str6sr20/player','stock-s15':'str6sr20/player','180sx':'k20a/player','s15':'rb26dett/player','r34':'rb26dett/player','stock-r34':'rb26dett/player'};
  const bank=banks[this.profile.id];if(!bank)return;
  const base=import.meta.env.BASE_URL+'audio/engines/source/'+bank+'/';
+ if(bank==='str6sr20/player'){void Promise.all(['7.wav','3.wav'].map(async file=>{const r=await fetch(base+file);if(!r.ok)throw Error(file);return c.decodeAudioData(await r.arrayBuffer());})).then(b=>{this.dumpBuffers=b;}).catch(console.warn);}
+ if(bank==='str6sr20/player'){this.grains=await RecordedGrains.load(c,base,name=>this.channels.get(name)?.gain??bus);return;}
  const response=await fetch(base+'engine-audio.json');if(!response.ok)throw Error('Missing bank manifest');
  const manifest=await response.json() as {layers:Layer[]};
  if(!Array.isArray(manifest.layers)||!manifest.layers.length)throw Error('Empty bank');
  const cache=new Map<string,Promise<AudioBuffer>>();
  const decoded=await Promise.all(manifest.layers.map(async spec=>{if(!/^[-\w]+\.wav$/.test(spec.file)||!Number.isFinite(spec.rpm)||spec.rpm<=0)throw Error('Invalid layer');let pending=cache.get(spec.file);if(!pending){pending=fetch(base+spec.file).then(r=>{if(!r.ok)throw Error(spec.file);return r.arrayBuffer();}).then(b=>c.decodeAudioData(b));cache.set(spec.file,pending);}return {spec,buffer:await pending};}));
  for(const {spec,buffer} of decoded){const start=spec.start??0,end=spec.end??buffer.duration;if(start<0||end>buffer.duration+.001||end-start<.05)throw Error('Invalid loop range');}
- if(bank==='str6sr20/player'){void Promise.all(['7.wav','3.wav'].map(async file=>{const r=await fetch(base+file);if(!r.ok)throw Error(file);return c.decodeAudioData(await r.arrayBuffer());})).then(b=>{this.dumpBuffers=b;}).catch(console.warn);}
+
  this.voices=decoded.map(({spec,buffer})=>{const source=c.createBufferSource(),gain=c.createGain();source.buffer=buffer;source.loop=true;source.loopStart=spec.start??0;source.loopEnd=Math.min(buffer.duration,spec.end??buffer.duration);gain.gain.value=0;source.connect(gain).connect(this.channels.get(spec.channel??'')?.gain??bus);source.start(c.currentTime,source.loopStart);return {spec,source,gain};});
  }
  toggle(){this.muted=!this.muted;if(this.ctx&&this.master)this.master.gain.setTargetAtTime(this.muted?0:.85,this.ctx.currentTime,.035);}
@@ -39,7 +42,7 @@ export class DrivingAudio {
  readOutputLevel(){if(!this.meter||!this.samples)return null;this.meter.getFloatTimeDomainData(this.samples);let e=0,p=0;for(const x of this.samples){e+=x*x;p=Math.max(p,Math.abs(x));}const db=(x:number)=>20*Math.log10(Math.max(1e-8,x));return {rmsDbFS:db(Math.sqrt(e/this.samples.length)),peakDbFS:db(p),compressionDb:0,windowMs:1000*this.samples.length/this.ctx!.sampleRate};}
  update(p:VehiclePhysics,throttle:number,_surface:SurfaceSample,active:boolean,_mode=1,tunnel:boolean|number=false,wall=0,overpass=0){
  const c=this.ctx;if(!c)return;const t=c.currentTime,rpm=Math.max(1,p.drivetrain.rpm),load=unit(throttle);
- this.bus?.gain.setTargetAtTime(active?1:0,t,.05);
+ this.bus?.gain.setTargetAtTime(active?1:0,t,.05);this.grains?.update(rpm,load,active);
  this.boost+=(active?load*unit((rpm-2200)/3000)-this.boost:-this.boost)*.035;
  if(active&&this.previousLoad>.65&&load<.25&&this.boost>.25&&t-this.lastDump>.65&&this.dumpBuffers.length===2){this.lastDump=t;const strength=this.boost;this.dumpBuffers.forEach((buffer,i)=>{const source=c.createBufferSource(),gain=c.createGain(),at=t+i*.1;source.buffer=buffer;source.playbackRate.value=Math.pow(2,(100+(Math.random()-.5)*100)/1200);gain.gain.setValueAtTime((i===0?.12:.19)*strength,at);gain.gain.setTargetAtTime(0,at+Math.min(.8,buffer.duration*.6),.15);source.connect(gain).connect(this.channels.get('engine')?.gain??this.bus!);source.onended=()=>{source.disconnect();gain.disconnect();};source.start(at);});this.boost=0;}
  this.previousLoad=active?load:0;
