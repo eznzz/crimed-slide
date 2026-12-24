@@ -103,7 +103,8 @@ struct Renderer {
         const double radiation=.72*edge+.45*pulseEdge;
         radiationLP+=(radiation-radiationLP)*dt/(.000085+dt);
         const double idleWeight=std::clamp((1800-rpm)/950.0,0.0,1.0);
-        const double exhaust=(.82*exhaustBody+(.65+.45*load)*radiationLP+.18*wave)
+        const double pipeMetal=(.06+.16*load)*upper.step(pulseEdge);
+        const double exhaust=(.82*exhaustBody+(.65+.45*load)*radiationLP+.18*wave+pipeMetal)
             *(1.0+.55*load+1.15*idleWeight);
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
@@ -124,7 +125,10 @@ struct Renderer {
         // Engine block radiation derived from pressure excitation rather than free-running tones.
         blockDC+=(runnerMix-blockDC)*dt/(.012+dt);
         blockLP+=(runnerMix-blockDC-blockLP)*dt/(.00032+dt);
-        const double mechanical=.30*blockLP+.12*radiationLP;
+        // Damped metal structure response excited only by actual pressure transients.
+        const double metalExcitation=runnerMix-blockDC-blockLP;
+        const double metal=.18*mechanicalMode.step(metalExcitation)+.09*rasp.step(metalExcitation);
+        const double mechanical=.30*blockLP+.12*radiationLP+metal*(.35+.65*load);
         stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical;
         const double acoustic=stems[0]+stems[1]+stems[2];
         return static_cast<float>(std::tanh(acoustic)*0.8);
