@@ -49,7 +49,17 @@ export class DrivingAudio {
  }
  const loop=c.createBuffer(buffer.numberOfChannels,length,buffer.sampleRate);
  for(let ch=0;ch<buffer.numberOfChannels;ch++){const input=buffer.getChannelData(ch),out=loop.getChannelData(ch);out.set(input.subarray(start+overlap,start+length));for(let i=0;i<overlap;i++){const w=.5-.5*Math.cos(Math.PI*i/(overlap-1));out[length-overlap+i]=input[start+length+i]*(1-w)+input[start+i]*w;}}
- return loop;
+ // Assemble a longer non-repeating sequence of phase-aligned cycles from the same approved excerpt.
+ if(spec.load==='idle'||spec.rpm<2500||spec.rpm>4300)return loop;
+ const cycle=Math.max(2,Math.round(period)),hop=Math.max(2,Math.round(length/Math.max(1,Math.round(length/cycle))));
+ if(length<hop*3)return loop;
+ const count=Math.ceil(buffer.sampleRate*3/hop),long=c.createBuffer(buffer.numberOfChannels,count*hop,buffer.sampleRate);
+ const candidates:number[]=[];const reference=loop.getChannelData(0);const fade=Math.max(2,Math.floor(hop*.2));
+ for(let k=0;k+hop+fade<=length;k+=hop){let xy=0,xx=0,yy=0;for(let i=0;i<fade;i++){const x=reference[i],y=reference[k+i];xy+=x*y;xx+=x*x;yy+=y*y;}if(xy/Math.sqrt(Math.max(1e-20,xx*yy))>.8)candidates.push(k);}
+ if(candidates.length<3)return loop;
+ const order:number[]=[];for(let i=0;i<count;i++){const choices=candidates.filter(k=>k!==order[i-1]&&k!==order[i-2]);order.push(choices[Math.floor(Math.random()*choices.length)]);}
+ for(let ch=0;ch<buffer.numberOfChannels;ch++){const src=loop.getChannelData(ch),dst=long.getChannelData(ch);for(let n=0;n<count;n++){const k=order[n],prev=order[(n+count-1)%count];for(let i=0;i<hop;i++){const w=i<fade?.5-.5*Math.cos(Math.PI*i/fade):1;dst[n*hop+i]=i<fade?src[k+i]*w+src[prev+hop+i]*(1-w):src[k+i];}}}
+ return long;
  }
  private async load(){
  const c=this.ctx!,bus=this.bus!;
