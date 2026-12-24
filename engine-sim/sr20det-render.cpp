@@ -42,6 +42,8 @@ struct Renderer {
     double tail[2048]={},tailLP=0,tailDC=0;
     double chamber[2048]={},chamberLP=0,chamberDelay=1;
     double mufflerAbsorption=0,mufflerReflection=0,tailWall=0;
+    // Fixed sport exhaust voicing for the experimental 240SX renderer.
+    double sportDrive=0,attackSlow=0,attackFast=0,attackDC=0;
     unsigned chamberCursor=0;
     double chamberRead(double samples) const {const unsigned d=static_cast<unsigned>(samples);const double f=samples-d;return chamber[(chamberCursor+2048-d)%2048]*(1-f)+chamber[(chamberCursor+2047-d)%2048]*f;}
     unsigned tailCursor=0;double tailDelay=1,tailRound=1;
@@ -82,6 +84,8 @@ struct Renderer {
         const double smooth=dt/(0.025+dt);
         rpm+=(targetRpm-rpm)*smooth;
         load+=(targetLoad-load)*smooth;
+        const double sportTarget=std::clamp(load*(.55+.45*std::clamp((rpm-1500)/4500,0.0,1.0)),0.0,1.0);
+        sportDrive+=(sportTarget-sportDrive)*dt/(.09+dt);
         // Cycle ignition at the acoustic redline instead of a continuous mute.
         if(targetLoad>.65&&targetRpm>=7450)limiter=true;
         else if(targetRpm<7350||targetLoad<.45){limiter=false;limiterClock=0;}
@@ -140,7 +144,8 @@ struct Renderer {
         tailLP+=(returning-tailLP)*dt/(.00024+dt);
         // Frequency-dependent transmission through the muffler and tailpipe.
         mufflerAbsorption+=(chamberOut-mufflerAbsorption)*dt/(1/(2*pi*1800)+dt);
-        const double transmitted=.78*(.72*chamberOut+.28*mufflerAbsorption)+.22*inlet;
+        // Fixed less restrictive sport muffler; retain the chamber path and its reflections.
+        const double transmitted=.78*(.86*chamberOut+.14*mufflerAbsorption)+.22*inlet;
         tailWall+=(returning-tailWall)*dt/(1/(2*pi*900)+dt);
         tail[tailCursor]=transmitted-.12*tailLP-.08*tailWall;
         const double outlet=tailRead(tailDelay);
@@ -151,6 +156,13 @@ struct Renderer {
         outletLow+=(wave-outletLow)*dt/(1/(2*pi*320)+dt);
         outletHigh+=(wave-outletHigh)*dt/(1/(2*pi*2600)+dt);
         const double outletPresence=outletHigh-outletLow;
+        // Bounded asymmetric pressure radiation, restricted to the transient band.
+        attackSlow+=(wave-attackSlow)*dt/(.00075+dt);
+        attackFast+=(wave-attackFast)*dt/(.00009+dt);
+        const double transient=attackFast-attackSlow;
+        const double shaped=std::tanh(2.5*transient)/2.5+.18*transient*std::abs(transient)/(1+std::abs(transient));
+        attackDC+=(shaped-attackDC)*dt/(.018+dt);
+        const double sportAttack=(.20+.50*sportDrive)*(shaped-attackDC);
         // Broadband pressure radiation: parallel body and transient paths, no tuned oscillator bank.
         exhaustBody+=(wave-exhaustBody)*dt/(.00085+dt);
         pulseBody+=(runnerMix-pulseBody)*dt/(.00055+dt);
@@ -178,7 +190,7 @@ struct Renderer {
         exhaustValveRise+=(exhaustValveImpact-exhaustValveRise)*dt/(.00009+dt);
         const double pipeMetal=(.06+.16*load)*upper.step(pulseEdge)+(.045+.10*load)*headerShell.step(exhaustValveRise)
             +(.035+.09*load)*collectorShell.step(.65*jetEdge+.35*exhaustValveRise);
-        const double exhaust=((.82-.16*load)*exhaustBody+(.65+.45*load)*radiationLP+.18*wave+pipeMetal+(.65+.55*load)*outletPresence+.20*jetEdge)
+        const double exhaust=((.82-.16*load)*exhaustBody+(.65+.45*load)*radiationLP+.18*wave+pipeMetal+(.65+.55*load)*outletPresence+.20*jetEdge+sportAttack)
             *(1.0+.40*load+1.15*idleWeight);
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
