@@ -3,22 +3,27 @@ type Track={name:string;file:string;grains:Grain[]};
 type Ready=Track&{buffer:AudioBuffer;output:GainNode};
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 export class RecordedGrains{
- private next=0;private tick=0;private limiting=false;private cursor=new Map<string,number>();private tracks:Ready[]=[];private rpm=900;private load=0;private active=false;private timer:number;
+ private next=0;private nextIdle=0;private tick=0;private limiting=false;private cursor=new Map<string,number>();private tracks:Ready[]=[];private rpm=900;private load=0;private active=false;private timer:number;
  private constructor(private ctx:AudioContext){this.timer=window.setInterval(()=>this.schedule(),15);}
  static async load(ctx:AudioContext,base:string,output:(name:string)=>AudioNode){
  const r=await fetch(base+'grains.json');if(!r.ok)throw Error('Missing grain metadata');
  const data=await r.json() as {tracks:Track[]};
+ const names=['engine_accel','engine_decel','engine_idle','exhaust_accel','exhaust_decel','exhaust_idle'];
+ if(!Array.isArray(data.tracks)||data.tracks.length!==names.length||!names.every(name=>data.tracks.some(t=>t.name===name)))throw Error('Incomplete granular bank');
  const tracks=await Promise.all(data.tracks.map(async t=>{const r=await fetch(base+t.file);if(!r.ok)throw Error(t.file);const buffer=await ctx.decodeAudioData(await r.arrayBuffer());if(!t.grains.length||t.grains.some(g=>!g.every(Number.isFinite)||g[0]<0||g[1]<=0||g[2]<=0||g[0]+g[2]>buffer.duration+.001))throw Error('Invalid grains '+t.name);const gain=ctx.createGain();gain.gain.value=0;gain.connect(output(t.name.split('_')[0]));return {...t,buffer,output:gain};}));
  const player=new RecordedGrains(ctx);player.tracks=tracks;return player;
  }
  update(rpm:number,load:number,active:boolean,rpmFraction:number){this.rpm=rpm;this.load=load;this.active=active;this.limiting=load>.8&&rpmFraction>=.985;}
  dispose(){window.clearInterval(this.timer);for(const t of this.tracks)t.output.disconnect();}
  private schedule(){
- const c=this.ctx,now=c.currentTime;if(c.state!=='running'||!this.active){this.next=0;this.tick=0;this.cursor.clear();for(const t of this.tracks)t.output.gain.setTargetAtTime(0,now,.025);return;}
- const hz=Math.max(6,Math.min(75,this.rpm/120)),period=1/hz,run=clamp((this.rpm-950)/850);
+ const c=this.ctx,now=c.currentTime;if(c.state!=='running'||!this.active){this.next=0;this.nextIdle=0;this.tick=0;this.cursor.clear();for(const t of this.tracks)t.output.gain.setTargetAtTime(0,now,.025);return;}
+ const run=clamp((this.rpm-950)/850);
  for(const t of this.tracks){const idle=t.name.endsWith('idle'),accel=t.name.endsWith('accel');const level=idle?Math.sqrt(1-run):Math.sqrt(run)*(accel?Math.sin(this.load*Math.PI/2):Math.cos(this.load*Math.PI/2));t.output.gain.setTargetAtTime(level*(t.name.startsWith('engine')?.42:.55),now,.035);}
- if(this.next<now)this.next=now+.015;
- while(this.next<now+.075){const cut=this.limiting&&this.tick%7>=4;for(const t of this.tracks){const idle=t.name.endsWith('idle');if(idle&&run>.999||!idle&&run<.001)continue;
+ for(const idleClock of [false,true]){
+ const hz=idleClock?Math.max(7.38,Math.min(7.41,this.rpm/120)):Math.max(16.92,Math.min(56.44,this.rpm/120)),period=1/hz;
+ let next=idleClock?this.nextIdle:this.next;
+ if(next<now)next=now+.015;
+ while(next<now+.075){const cut=!idleClock&&this.limiting&&this.tick%7>=4;for(const t of this.tracks){const idle=t.name.endsWith('idle');if(idle!==idleClock||idle&&run>.999||!idle&&run<.001)continue;
  if(!idle&&(t.name.endsWith('accel')?this.load<.005:this.load>.995))continue;
  let index=0;for(let i=1;i<t.grains.length;i++)if(Math.abs(t.grains[i][1]-hz)<Math.abs(t.grains[index][1]-hz))index=i;
  const previous=this.cursor.get(t.name);if(previous!==undefined){const tolerance=Math.max(.35,hz*.025);for(let step=1;step<=t.grains.length;step++){const candidate=(previous+step)%t.grains.length;if(Math.abs(t.grains[candidate][1]-hz)<=Math.abs(t.grains[index][1]-hz)+tolerance){index=candidate;break;}}}
@@ -27,7 +32,9 @@ export class RecordedGrains{
  const rate=best[2]/(2*period),duration=2*period;
  if(duration<.008)continue;
  const source=c.createBufferSource(),windowGain=c.createGain();source.buffer=t.buffer;source.playbackRate.value=rate;source.connect(windowGain).connect(t.output);
- const at=this.next;windowGain.gain.setValueAtTime(0,at);windowGain.gain.linearRampToValueAtTime(cut?.4:1,at+duration*.5);windowGain.gain.linearRampToValueAtTime(0,at+duration);source.onended=()=>{source.disconnect();windowGain.disconnect();};source.start(at,best[0],duration*rate);
- }this.tick=this.limiting?this.tick+1:0;this.next+=period;}
+ const at=next;windowGain.gain.setValueAtTime(0,at);windowGain.gain.linearRampToValueAtTime(cut?.4:1,at+duration*.5);windowGain.gain.linearRampToValueAtTime(0,at+duration);source.onended=()=>{source.disconnect();windowGain.disconnect();};source.start(at,best[0],duration*rate);
+ }if(!idleClock)this.tick=this.limiting?this.tick+1:0;next+=period;}
+ if(idleClock)this.nextIdle=next;else this.next=next;
+ }
  }
 }
