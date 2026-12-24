@@ -36,12 +36,9 @@ export class DrivingAudio {
  }
  const source=c.createBufferSource(),gain=c.createGain();source.buffer=loop;source.loop=true;gain.gain.value=0;source.connect(gain).connect(master);source.start();gain.gain.setTargetAtTime(.22,c.currentTime,.8);
  }
- private stockLoop(c:AudioContext,buffer:AudioBuffer,spec:Layer){
- const start=Math.round((spec.start??0)*buffer.sampleRate),end=Math.min(buffer.length,Math.round((spec.end??buffer.duration)*buffer.sampleRate));const span=end-start,overlap=Math.max(2,Math.min(Math.floor(span/4),Math.round(buffer.sampleRate*.035)));const length=span-overlap;const loop=c.createBuffer(buffer.numberOfChannels,length,buffer.sampleRate);for(let ch=0;ch<buffer.numberOfChannels;ch++){const input=buffer.getChannelData(ch),out=loop.getChannelData(ch);out.set(input.subarray(start+overlap,start+length));for(let i=0;i<overlap;i++){const w=.5-.5*Math.cos(Math.PI*i/(overlap-1));out[length-overlap+i]=input[start+length+i]*(1-w)+input[start+i]*w;}}return loop;
- }
  private async load(){
  const c=this.ctx!,bus=this.bus!;
- const banks:Record<string,string>={'240sx':'str6sr20/player','stock-s13':'str6sr20/player','stock-s15':'str6sr20/player','180sx':'str6sr20/player','s15':'str6sr20/player','r34':'rb26dett/player','stock-r34':'rb26dett/player'};
+ const banks:Record<string,string>={'240sx':'str6sr20/player','180sx':'str6sr20/player','s15':'str6sr20/player','r34':'rb26dett/player','stock-r34':'rb26dett/player'};
  const bank=banks[this.profile.id];if(!bank)return;
  const base=import.meta.env.BASE_URL+'audio/engines/source/'+bank+'/';
  if(bank==='str6sr20/player'){void Promise.all(['7.wav','3.wav'].map(async file=>{const r=await fetch(base+file);if(!r.ok)throw Error(file);return c.decodeAudioData(await r.arrayBuffer());})).then(b=>{this.dumpBuffers=b;}).catch(console.warn);}
@@ -53,7 +50,7 @@ export class DrivingAudio {
  const decoded=await Promise.all(manifest.layers.map(async spec=>{if(!/^[-\w]+\.wav$/.test(spec.file)||!Number.isFinite(spec.rpm)||spec.rpm<=0)throw Error('Invalid layer');let pending=cache.get(spec.file);if(!pending){pending=fetch(base+spec.file).then(r=>{if(!r.ok)throw Error(spec.file);return r.arrayBuffer();}).then(b=>c.decodeAudioData(b));cache.set(spec.file,pending);}return {spec,buffer:await pending};}));
  for(const {spec,buffer} of decoded){const start=spec.start??0,end=spec.end??buffer.duration;if(start<0||end>buffer.duration+.001||end-start<.05)throw Error('Invalid loop range');}
 
- this.voices=decoded.map(({spec,buffer})=>{const source=c.createBufferSource(),gain=c.createGain();source.buffer=this.stockSr20?this.stockLoop(c,buffer,spec):buffer;source.loop=true;source.loopStart=this.stockSr20?0:spec.start??0;source.loopEnd=this.stockSr20?source.buffer.duration:Math.min(buffer.duration,spec.end??buffer.duration);gain.gain.value=0;source.connect(gain).connect(this.channels.get(spec.channel??'')?.gain??bus);source.start(c.currentTime,source.loopStart);return {spec,source,gain};});
+ this.voices=decoded.map(({spec,buffer})=>{const source=c.createBufferSource(),gain=c.createGain();source.buffer=buffer;source.loop=true;source.loopStart=spec.start??0;source.loopEnd=Math.min(buffer.duration,spec.end??buffer.duration);gain.gain.value=0;source.connect(gain).connect(this.channels.get(spec.channel??'')?.gain??bus);source.start(c.currentTime,source.loopStart);return {spec,source,gain};});
  }
  toggle(){this.muted=!this.muted;if(this.ctx&&this.master)this.master.gain.setTargetAtTime(this.muted?0:.85,this.ctx.currentTime,.035);}
  impact(_speed:number){}
