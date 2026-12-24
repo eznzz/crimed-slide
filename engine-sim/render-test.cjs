@@ -1,0 +1,27 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const createModule = require(path.resolve(process.argv[2]));
+(async()=>{
+ const m=await createModule();
+ const n=128, ptr=m._malloc(n*4);
+ try {
+  for(const rate of [44100,48000,96000]){
+   const r=m._sr20_create(rate); assert.ok(r);
+   try {
+    for(const [rpm,load] of [[850,.2],[3000,.8],[7500,1],[850,0]]){
+     let sum=0, peak=0, count=0;
+     for(let b=0;b<Math.ceil(rate/n);b++){
+      assert.equal(m._sr20_render(r,ptr,n,rpm,load),n);
+      for(const x of m.HEAPF32.subarray(ptr/4,ptr/4+n)){
+       assert.ok(Number.isFinite(x)&&Math.abs(x)<=.80001);
+       if(b>Math.ceil(rate/n)/2){sum+=x*x;peak=Math.max(peak,Math.abs(x));count++;}
+      }
+     }
+     const rms=Math.sqrt(sum/count); assert.ok(rms>1e-6);
+     console.log({rate,rpm,load,rms,peak});
+    }
+    assert.equal(m._sr20_render(r,ptr,0,850,.2),0);
+   } finally {m._sr20_destroy(r);}
+  }
+ } finally {m._free(ptr);}
+})().catch(e=>{console.error(e);process.exitCode=1;});
