@@ -55,6 +55,20 @@ function spectrum(samples,rate,rpm){
      assert.ok(energy>1e-8&&delayed>1e-8);
      console.log({rate,rpm,firingHz:rpm/30,periodCorrelation:cross/Math.sqrt(energy*delayed),exhaustSpectrum:spectrum(samples,rate,rpm)});
     }
+    // Compare settled exhaust energy at identical RPM and different loads.
+    for(const rpm of [1500,3500,5500]){
+     const levels=[];
+     for(const load of [.15,.5,1]){
+      let sum=0,count=0;
+      for(let b=0;b<Math.ceil(rate*1.5/n);b++){
+       assert.equal(m._sr20_render_stems(r,ptr,n,rpm,load,0),n);
+       if(b*n>rate)for(let i=0;i<n;i++){const x=m.HEAPF32[ptr/4+n+i];assert.ok(Number.isFinite(x));sum+=x*x;count++;}
+      }
+      levels.push(Math.sqrt(sum/count));
+     }
+     assert.ok(levels.every(x=>Number.isFinite(x)&&x>0));
+     console.log({rate,rpm,loads:[.15,.5,1],exhaustRms:levels,fullVsLightDb:20*Math.log10(levels[2]/levels[0])});
+    }
     // Repeated throttle lifts, acceleration and deceleration without resetting state.
     for(let b=0;b<Math.ceil(rate*6/n);b++){
      const t=b*n/rate, cycle=t%2;
