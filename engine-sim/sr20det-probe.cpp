@@ -17,7 +17,7 @@ struct Engine {
     double turbineSpeed=0, exhaustDrive=0, intakePressure=ambient*.35;
     double intakeTemperature=300, exhaustTemperature=500;
     double previous[4] = {};
-    double exhaustPulse[4] = {};
+    double exhaustPulse[4] = {}, exhaustJet[4] = {};
     double burnEnergy[4] = {}, burnFraction[4] = {}, burnDuration[4]={48,48,48,48};
     double mixtureLoad=.2,cycleMemory[4]={};
     uint32_t combustionRng=0x9e3779b9u;
@@ -65,7 +65,7 @@ struct Engine {
             const int c=order[i];
             const double a=std::fmod(phase+720.0-i*180.0,720.0);
             auto &g=cylinder[c];
-            exhaustPulse[c]=0;
+            exhaustPulse[c]=0;exhaustJet[c]=0;
             g.setVolume(volume(a));
             if(a<previous[c]) {
                 const double random=cycleVariation();
@@ -83,7 +83,14 @@ struct Engine {
                 GasSystem::FlowParameters p{};
                 const double lift=std::sin(pi*(a-140)/240);
                 p.k_flow=valveK*lift*lift;
-                exhaustPulse[c]=std::max(0.0,g.pressure()-collector.pressure())*lift*lift;
+                const double upstream=std::max(1.0,g.pressure()),downstream=std::max(1.0,collector.pressure());
+                exhaustPulse[c]=std::max(0.0,upstream-downstream)*lift*lift;
+                // Dimensionless compressible nozzle mass-flow proxy, evaluated before gas transfer.
+                constexpr double gamma=1.34;
+                const double critical=std::pow(2/(gamma+1),gamma/(gamma-1));
+                const double ratio=std::clamp(downstream/upstream,critical,1.0);
+                const double flowFactor=std::sqrt(std::max(0.0,2*gamma/(gamma-1)*(std::pow(ratio,2/gamma)-std::pow(ratio,(gamma+1)/gamma))));
+                exhaustJet[c]=std::clamp(upstream/350000.0*lift*lift*flowFactor,0.0,3.0);
                 p.dt=dt; p.direction_x=1; p.system_0=&g; p.system_1=&collector;
                 GasSystem::flow(p);
             }
