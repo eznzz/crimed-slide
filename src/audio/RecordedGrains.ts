@@ -3,7 +3,7 @@ type Track={name:string;file:string;grains:Grain[]};
 type Ready=Track&{buffer:AudioBuffer;output:GainNode};
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 export class RecordedGrains{
- private next=0;private nextIdle=0;private tick=0;private limiting=false;private cursor=new Map<string,number>();private tracks:Ready[]=[];private rpm=900;private load=0;private active=false;private timer:number;
+ private next=0;private nextIdle=0;private tick=0;private limiting=false;private cursor=new Map<string,number>();private tracks:Ready[]=[];private rpm=900;private load=0;private targetLoad=0;private lastMixTime=0;private active=false;private timer:number;
  private constructor(private ctx:AudioContext){this.timer=window.setInterval(()=>this.schedule(),15);}
  static async load(ctx:AudioContext,base:string,output:(name:string)=>AudioNode){
  const r=await fetch(base+'grains.json');if(!r.ok)throw Error('Missing grain metadata');
@@ -13,12 +13,13 @@ export class RecordedGrains{
  const tracks=await Promise.all(data.tracks.map(async t=>{const r=await fetch(base+t.file);if(!r.ok)throw Error(t.file);const buffer=await ctx.decodeAudioData(await r.arrayBuffer());if(!t.grains.length||t.grains.some(g=>!g.every(Number.isFinite)||g[0]<0||g[1]<=0||g[2]<=0||g[0]+g[2]>buffer.duration+.001))throw Error('Invalid grains '+t.name);const gain=ctx.createGain();gain.gain.value=0;gain.connect(output(t.name.split('_')[0]));return {...t,buffer,output:gain};}));
  const player=new RecordedGrains(ctx);player.tracks=tracks;return player;
  }
- update(rpm:number,load:number,active:boolean,rpmFraction:number){this.rpm=rpm;this.load=load;this.active=active;this.limiting=load>.8&&rpmFraction>=.985;}
+ update(rpm:number,load:number,active:boolean,rpmFraction:number){this.rpm=rpm;this.targetLoad=clamp(load);this.active=active;this.limiting=load>.8&&rpmFraction>=.985;}
  dispose(){window.clearInterval(this.timer);for(const t of this.tracks)t.output.disconnect();}
  private schedule(){
- const c=this.ctx,now=c.currentTime;if(c.state!=='running'||!this.active){this.next=0;this.nextIdle=0;this.tick=0;this.cursor.clear();for(const t of this.tracks)t.output.gain.setTargetAtTime(0,now,.025);return;}
+ const c=this.ctx,now=c.currentTime;if(c.state!=='running'||!this.active){this.next=0;this.nextIdle=0;this.tick=0;this.load=0;this.lastMixTime=now;this.cursor.clear();for(const t of this.tracks)t.output.gain.setTargetAtTime(0,now,.025);return;}
+ const dt=Math.max(0,Math.min(.1,now-this.lastMixTime));this.lastMixTime=now;this.load+=(this.targetLoad-this.load)*(1-Math.exp(-dt/ .045));
  const run=clamp((this.rpm-950)/850);
- for(const t of this.tracks){const idle=t.name.endsWith('idle'),accel=t.name.endsWith('accel');const level=idle?Math.sqrt(1-run):Math.sqrt(run)*(accel?Math.sin(this.load*Math.PI/2):Math.cos(this.load*Math.PI/2));t.output.gain.setTargetAtTime(level*(t.name.startsWith('engine')?.42:.55),now,.035);}
+ for(const t of this.tracks){const idle=t.name.endsWith('idle'),accel=t.name.endsWith('accel');const level=idle?Math.sqrt(1-run):Math.sqrt(run)*(accel?Math.sin(this.load*Math.PI/2):Math.cos(this.load*Math.PI/2));const engine=t.name.startsWith('engine');const trim=idle?(engine?.68:.78):(engine?.55:.72+.12*this.load);t.output.gain.setTargetAtTime(level*trim,now,.035);}
  for(const idleClock of [false,true]){
  const hz=idleClock?Math.max(7.38,Math.min(7.41,this.rpm/120)):Math.max(16.92,Math.min(56.44,this.rpm/120)),period=1/hz;
  let next=idleClock?this.nextIdle:this.next;
