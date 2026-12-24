@@ -14,6 +14,7 @@ struct Engine {
     double phase = 0;
     double boost = 0;
     double previous[4] = {};
+    double exhaustPulse[4] = {};
     const int order[4] = {0, 2, 3, 1};
     Engine() {
         collector.initialize(ambient, 0.002, 500);
@@ -37,15 +38,21 @@ struct Engine {
             const int c=order[i];
             const double a=std::fmod(phase+720.0-i*180.0,720.0);
             auto &g=cylinder[c];
+            exhaustPulse[c]=0;
             g.setVolume(volume(a));
             if(a<previous[c]) g.changeEnergy(g.n()*constants::R*(250.0+1800.0*load));
             if(a>=180 && a<360) {
                 GasSystem::FlowParameters p{};
-                p.k_flow=valveK;
+                const double lift=std::sin(pi*(a-180)/180);
+                p.k_flow=valveK*lift*lift;
+                exhaustPulse[c]=std::max(0.0,g.pressure()-collector.pressure())*lift*lift;
                 p.dt=dt; p.direction_x=1; p.system_0=&g; p.system_1=&collector;
                 GasSystem::flow(p);
             }
-            if(a>=360 && a<540) g.flow(valveK,dt,intake,300);
+            if(a>=360 && a<540) {
+                const double lift=std::sin(pi*(a-360)/180);
+                g.flow(valveK*lift*lift,dt,intake,300);
+            }
             previous[c]=a;
         }
         collector.flow(outletK,dt,ambient,300);
