@@ -4,7 +4,7 @@ import {MAIN_SECTION,MARK_WIDTH} from './RoadCrossSection';
 import * as T from 'three';
 import {TunnelV2} from './TunnelV2';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {CHUNK,HALF_WIDTH,point,tunnel} from './ExpresswayProfile';
+import {CHUNK,HALF_WIDTH,point,tunnel,isUnderpassChunk} from './ExpresswayProfile';
 import {stripData} from './ExpresswayStripData';
 import {ExpresswayDetail,roadDetailTextures} from './ExpresswayDetail';
 import {asphaltMicrostructure} from './AsphaltPBR';
@@ -137,7 +137,7 @@ export class ExpresswayRoad{
   }
  }
  yield g;
- this.generatorStage='streetLights';const count=inside?20:8,lamps=new T.InstancedMesh(this.box,this.lamp,count),posts=new T.InstancedMesh(this.box,this.steel,count),d=new T.Object3D();for(let i=0;i<count;i++){const s=a+(Math.floor(i/2)+.5)*CHUNK/(count/2),side=i%2?1:-1,p=point(s,side*(inside?4.7:6.25));d.position.set(p.x,p.y+(inside?5.5:8),p.z);d.scale.set(.4,.14,1.5);d.updateMatrix();lamps.setMatrixAt(i,d.matrix);d.position.y=p.y+(inside?5.65:4);d.scale.set(.13,inside?.25:8,.13);d.updateMatrix();posts.setMatrixAt(i,d.matrix);}if(inside){if(!this.tunnelV2)g.add(lamps,posts);else{lamps.dispose();posts.dispose();}}else{const legacy=new T.Group();legacy.name='legacy-street-lights';legacy.add(lamps,posts);g.add(legacy);this.replaceStreetLights(id,g);}
+ this.generatorStage='streetLights';const count=inside?20:8,lamps=new T.InstancedMesh(this.box,this.lamp,count),posts=new T.InstancedMesh(this.box,this.steel,count),d=new T.Object3D();for(let i=0;i<count;i++){const s=a+(Math.floor(i/2)+.5)*CHUNK/(count/2),side=i%2?1:-1,p=point(s,side*(inside?4.7:6.25));d.position.set(p.x,p.y+(inside?5.5:8),p.z);d.scale.set(.4,.14,1.5);d.updateMatrix();lamps.setMatrixAt(i,d.matrix);d.position.y=p.y+(inside?5.65:4);d.scale.set(.13,inside?.25:8,.13);d.updateMatrix();posts.setMatrixAt(i,d.matrix);}if(inside){if(!this.tunnelV2)g.add(lamps,posts);else{lamps.dispose();posts.dispose();}}else if(this.detailed&&isUnderpassChunk(id)){lamps.dispose();posts.dispose();}else{const legacy=new T.Group();legacy.name='legacy-street-lights';legacy.add(lamps,posts);g.add(legacy);this.replaceStreetLights(id,g);}
  yield g;
  this.generatorStage='gantry';if(id%3===0){
  const station=a+80,p=point(station),q=point(station+1),yaw=Math.atan2(p.x-q.x,p.z-q.z);

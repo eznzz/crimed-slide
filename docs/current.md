@@ -96,3 +96,6 @@ User reports FPS drops, bright asphalt portal discontinuity and stepped engineer
 
 ## V19.5 / TUNNEL-06 (VERIFY)
 Match V2 tunnel fixtures, lining emission and dynamic light hue to the existing open-road street-light color #ffdfad. Double fixture spacing from 8 to 16 m in both geometry and light candidate layout (60 rather than 120 fixtures per 480 m tunnel). Preserve two rows, existing intensity/range and legacy tunnelV2=0. Spacing is a visual design choice, not a verified Tokyo engineering standard. FPS regression remains open; no performance recovery claim.
+
+## V19.6 / TUNNEL-07 (VERIFY)
+Share fixture spacing, lateral offset and height between tunnel/underpass geometry and dynamic light candidates. Underpass candidates now follow green ceiling fixtures at 8 m, ±3.8 m, 6.14 m; suppress redundant street poles only when roadDetail is enabled. Preserve tunnel 16 m layout, legacy rollback, green hue and existing dynamic light pool size. Active lights remain a subset of visible fixtures. Visual and GPU validation pending.
