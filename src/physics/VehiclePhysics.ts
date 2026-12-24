@@ -5,7 +5,7 @@ import { Suspension } from './Suspension';
 import { Drivetrain } from './Drivetrain';
 import { steeringTarget, relaxSlip } from './Handling';
 import { tireForces } from './TireModel';
-export interface DriverInput {throttle:number;brake:number;steer:number;handbrake:number}
+export interface DriverInput {throttle:number;brake:number;steer:number;handbrake:number;shift?:number}
 
 const initial=()=>({x:0,z:0,yaw:0,vx:0,vz:0,yawRate:0});
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -42,6 +42,7 @@ export class VehiclePhysics {
  interpolate(a:number){const p=this.previous,q=this.state;return {x:p.x+(q.x-p.x)*a,z:p.z+(q.z-p.z)*a,yaw:p.yaw+(q.yaw-p.yaw)*a,vx:q.vx,vz:q.vz};}
  step(dt:number,input:DriverInput,surface:SurfaceSample,gripScale=1,sampleAt?:(x:number,z:number)=>SurfaceSample,heightAt?:(x:number,z:number)=>number){
   if(!(dt>0&&dt<=0.02))return;
+  if(!this.reversing&&input.shift)this.drivetrain.requestShift(input.shift);
   // Stationary handbrake rev test: no wheel torque or vehicle motion.
   if(input.handbrake>.8&&Math.hypot(this.state.vx,this.state.vz)<.25&&!this.reversing){
    this.previous={...this.state};this.state.vx=this.state.vz=this.state.yawRate=0;this.ax=this.lateral=0;
@@ -142,10 +143,10 @@ export class VehiclePhysics {
   const driven=this.mounts.filter(m=>m.driven);
   const radius=driven.reduce((sum,m)=>sum+(this.radii.get(m.id)??s.wheelRadius),0)/Math.max(1,driven.length)||s.wheelRadius;
   const topLoad=.5*1.225*this.cdA*top*top+this.crr*this.mass*9.81;
-  const force=this.drivetrain.stepHighway(dt,throttle,u,radius,topLoad,this.mass,hand);
+  const wheelSpeed=driven.reduce((sum,m)=>sum+Math.max(0,this.wheels[m.id].omega*(this.radii.get(m.id)??s.wheelRadius)),0)/Math.max(1,driven.length);const launchBlend=1-smooth(speed/14);const force=this.drivetrain.stepHighway(dt,throttle,Math.max(u,u+(wheelSpeed-u)*launchBlend),radius,topLoad,this.mass,hand);
   const available=Math.sqrt(Math.max(0,(9.81*grip)**2-(u*q.yawRate)**2));
   const limiter=1-smooth((u-(top-1.5))/1.5);
-  const drive=Math.min(force/this.mass,available,7.8)*limiter*(1-brake)*(1-hand);
+  const launchSlip=clamp((wheelSpeed-u)/Math.max(3,wheelSpeed),0,1)*launchBlend;const drive=Math.min(force/this.mass,available,7.8)*(1-.25*launchSlip)*limiter*(1-brake)*(1-hand);
   const serviceBrake=brake*16*this.setup.brake*grip*(.75+.25*clamp(available/(9.81*grip),0,1));
   const parkingBrake=Math.max(0,-handForce/this.mass)*hand;
   const slideAngle=Math.atan2(Math.abs(v),Math.max(.5,Math.abs(u)));
@@ -163,7 +164,7 @@ export class VehiclePhysics {
   if(heightAt){q.vx-=9.81*(heightAt(q.x+.5,q.z)-heightAt(q.x-.5,q.z))*dt;q.vz-=9.81*(heightAt(q.x,q.z+.5)-heightAt(q.x,q.z-.5))*dt;}
   q.x+=q.vx*dt;q.z+=q.vz*dt;
   this.suspension.step(dt,this.ax,this.lateral);
-  for(const m of this.mounts){const w=this.wheels[m.id],radius=this.radii.get(m.id)??s.wheelRadius;const rollingOmega=(u+q.yawRate*m.x)/radius;if(hand===0||m.steer){w.omega=rollingOmega;w.slip=0;}w.angle-=w.omega*dt;const delta=m.steer?this.steer:0,wu=u+q.yawRate*m.x,wv=v+q.yawRate*m.z;w.slipAngle=Math.atan2(wu*Math.sin(delta)+wv*Math.cos(delta),Math.max(1,Math.abs(wu*Math.cos(delta)-wv*Math.sin(delta))));w.load=this.suspension.loads[m.id];}
+  for(const m of this.mounts){const w=this.wheels[m.id],radius=this.radii.get(m.id)??s.wheelRadius;const rollingOmega=(u+q.yawRate*m.x)/radius;if(hand===0||m.steer){if(m.driven&&hand===0&&launchBlend>.01){const excess=Math.max(0,force/Math.max(1,driven.length)-this.suspension.loads[m.id]*grip);const target=rollingOmega+Math.min(35,excess*.025)*launchBlend*throttle*(1-brake);w.omega+=(target-w.omega)*(1-Math.exp(-dt*12));w.slip=(w.omega*radius-rollingOmega*radius)/Math.max(3,Math.abs(w.omega*radius),Math.abs(rollingOmega*radius));}else{w.omega=rollingOmega;w.slip=0;}}w.angle-=w.omega*dt;const delta=m.steer?this.steer:0,wu=u+q.yawRate*m.x,wv=v+q.yawRate*m.z;w.slipAngle=Math.atan2(wu*Math.sin(delta)+wv*Math.cos(delta),Math.max(1,Math.abs(wu*Math.cos(delta)-wv*Math.sin(delta))));w.load=this.suspension.loads[m.id];}
   this.telemetry.speedKmh=Math.hypot(q.vx,q.vz)*3.6;this.telemetry.acceleration=this.ax;this.telemetry.dragN=drag;this.telemetry.rollingN=rolling;this.telemetry.downforceN=0;
  }
 
