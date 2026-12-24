@@ -40,6 +40,7 @@ struct Renderer {
     double delay[1024]={};
     double tail[2048]={},tailLP=0,tailDC=0;
     double chamber[2048]={},chamberLP=0,chamberDelay=1;
+    double mufflerAbsorption=0,mufflerReflection=0,tailWall=0;
     unsigned chamberCursor=0;
     double chamberRead(double samples) const {const unsigned d=static_cast<unsigned>(samples);const double f=samples-d;return chamber[(chamberCursor+2048-d)%2048]*(1-f)+chamber[(chamberCursor+2047-d)%2048]*f;}
     unsigned tailCursor=0;double tailDelay=1,tailRound=1;
@@ -124,14 +125,20 @@ struct Renderer {
         chamberDelay+=(std::clamp(.62*rate/soundSpeed,1.0,1022.0)-chamberDelay)*dt/(.15+dt);
         const double chamberReturn=chamberRead(2*chamberDelay);
         chamberLP+=(chamberReturn-chamberLP)*dt/(.00032+dt);
-        chamber[chamberCursor]=inlet-.24*chamberLP;
+        // Lossy expansion chamber: low-frequency reflection and weaker high-frequency return.
+        mufflerReflection+=(chamberReturn-mufflerReflection)*dt/(1/(2*pi*650)+dt);
+        chamber[chamberCursor]=inlet-.24*chamberLP-.12*mufflerReflection;
         const double chamberOut=chamberRead(chamberDelay);
         chamberCursor=(chamberCursor+1)%2048;
         tailDelay+=(std::clamp(2.4*rate/soundSpeed,1.0,1022.0)-tailDelay)*dt/(.15+dt);
         tailRound=2*tailDelay;
         const double returning=tailRead(tailRound);
         tailLP+=(returning-tailLP)*dt/(.00024+dt);
-        tail[tailCursor]=.78*chamberOut+.22*inlet-.19*tailLP;
+        // Frequency-dependent transmission through the muffler and tailpipe.
+        mufflerAbsorption+=(chamberOut-mufflerAbsorption)*dt/(1/(2*pi*1800)+dt);
+        const double transmitted=.78*(.72*chamberOut+.28*mufflerAbsorption)+.22*inlet;
+        tailWall+=(returning-tailWall)*dt/(1/(2*pi*900)+dt);
+        tail[tailCursor]=transmitted-.12*tailLP-.08*tailWall;
         const double outlet=tailRead(tailDelay);
         tailCursor=(tailCursor+1)%2048;
         tailDC+=(outlet-tailDC)*dt/(.045+dt);
@@ -164,8 +171,8 @@ struct Renderer {
         valveRise+=(valveImpact-valveRise)*dt/(.00007+dt);
         const double impact=valveRise;
         const double pipeMetal=(.06+.16*load)*upper.step(pulseEdge)+(.025+.085*load)*headerShell.step(impact);
-        const double exhaust=(.82*exhaustBody+(.65+.45*load)*radiationLP+.18*wave+pipeMetal+(.65+.55*load)*outletPresence+.20*jetEdge)
-            *(1.0+.55*load+1.15*idleWeight);
+        const double exhaust=((.82-.16*load)*exhaustBody+(.65+.45*load)*radiationLP+.18*wave+pipeMetal+(.65+.55*load)*outletPresence+.20*jetEdge)
+            *(1.0+.40*load+1.15*idleWeight);
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
         const double noise=double(rng)/2147483648.0-1.0;
