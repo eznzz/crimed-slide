@@ -1,0 +1,27 @@
+name: Inspect new engine audio archive
+on:
+  push:
+    branches: [main]
+    paths: ['audio-import/good Car Sounds.zip', '.github/workflows/inspect-new-audio.yml']
+  workflow_dispatch:
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inventory original archive
+        run: |
+          mkdir -p audio-inventory
+          python - <<'PY'
+          import zipfile, json, pathlib, collections
+          p=pathlib.Path('audio-import/good Car Sounds.zip')
+          with zipfile.ZipFile(p) as z:
+              rows=[{'path':i.filename,'bytes':i.file_size,'extension':pathlib.PurePosixPath(i.filename).suffix.lower()} for i in z.infolist() if not i.is_dir() and '__MACOSX' not in i.filename and not pathlib.PurePosixPath(i.filename).name.startswith('._')]
+              report={'archive':str(p),'files':rows,'formats':dict(collections.Counter(r['extension'] for r in rows))}
+              pathlib.Path('audio-inventory/inventory.json').write_text(json.dumps(report,indent=2,ensure_ascii=False))
+              print(json.dumps(report,indent=2,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: new-engine-audio-inventory
+          path: audio-inventory
