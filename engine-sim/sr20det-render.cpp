@@ -44,6 +44,7 @@ struct Renderer {
     double mufflerAbsorption=0,mufflerReflection=0,tailWall=0;
     // Fixed sport exhaust voicing for the experimental 240SX renderer.
     double sportDrive=0,attackSlow=0,attackFast=0,attackDC=0;
+    int exhaustProfile=1; // 0 stock sport, 1 street sport, 2 racing
     unsigned chamberCursor=0;
     double chamberRead(double samples) const {const unsigned d=static_cast<unsigned>(samples);const double f=samples-d;return chamber[(chamberCursor+2048-d)%2048]*(1-f)+chamber[(chamberCursor+2047-d)%2048]*f;}
     unsigned tailCursor=0;double tailDelay=1,tailRound=1;
@@ -145,7 +146,9 @@ struct Renderer {
         // Frequency-dependent transmission through the muffler and tailpipe.
         mufflerAbsorption+=(chamberOut-mufflerAbsorption)*dt/(1/(2*pi*1800)+dt);
         // Fixed less restrictive sport muffler; retain the chamber path and its reflections.
-        const double transmitted=.78*(.86*chamberOut+.14*mufflerAbsorption)+.22*inlet;
+        const double direct[3]={.72,.86,.95};
+        const double mix=direct[exhaustProfile];
+        const double transmitted=.78*(mix*chamberOut+(1-mix)*mufflerAbsorption)+.22*inlet;
         tailWall+=(returning-tailWall)*dt/(1/(2*pi*900)+dt);
         tail[tailCursor]=transmitted-.12*tailLP-.08*tailWall;
         const double outlet=tailRead(tailDelay);
@@ -162,7 +165,8 @@ struct Renderer {
         const double transient=attackFast-attackSlow;
         const double shaped=std::tanh(2.5*transient)/2.5+.18*transient*std::abs(transient)/(1+std::abs(transient));
         attackDC+=(shaped-attackDC)*dt/(.018+dt);
-        const double sportAttack=(.20+.50*sportDrive)*(shaped-attackDC);
+        const double attackScale[3]={.45,1.0,1.35};
+        const double sportAttack=attackScale[exhaustProfile]*(.20+.50*sportDrive)*(shaped-attackDC);
         // Broadband pressure radiation: parallel body and transient paths, no tuned oscillator bank.
         exhaustBody+=(wave-exhaustBody)*dt/(.00085+dt);
         pulseBody+=(runnerMix-pulseBody)*dt/(.00055+dt);
@@ -235,6 +239,7 @@ Renderer* sr20_create(double rate) {
     return new(std::nothrow) Renderer(rate);
 }
 void sr20_destroy(Renderer* r){delete r;}
+int sr20_set_exhaust_profile(Renderer* r,int profile){if(!r||profile<0||profile>2)return 0;r->exhaustProfile=profile;return 1;}
 int sr20_render_control(Renderer* r,float* out,int frames,double rpm,double load,double cut){
     if(!r||!out||frames<1||frames>4096||!std::isfinite(rpm)||!std::isfinite(load)||!std::isfinite(cut)) return 0;
     rpm=std::clamp(rpm,650.0,8000.0);
