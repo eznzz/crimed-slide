@@ -25,6 +25,8 @@ struct Renderer {
     Resonator pipe,mid,upper,intakeMode,mechanicalMode,metalLow,metalHigh;
     double mechanicalPhase=0,mechanicalNoise=0;
     double radiationFast=0,radiationSlow=0,cycleBody=0;
+    Resonator idleSecond,idleThird,idleFourth;
+    double idleTunedRpm=0;
     double acousticHistory[2048]={};unsigned acousticCursor=0;int reflectionA=1,reflectionB=1,reflectionC=1;
     Resonator body, chest, shell, edge;
     double runnerTone[4]={}, pulseGain[4]={1,1,1,1}, pulseTarget[4]={1,1,1,1}, previousPulse[4]={};
@@ -93,7 +95,17 @@ struct Renderer {
         const double idle=1.0-std::clamp((rpm-1000.0)/1800.0,0.0,1.0);
         const double rich=body.step(wave)*(.18+.12*idle)+chest.step(wave)*.16+shell.step(wave)*(.075+.035*load)+edge.step(wave)*(.025+.025*load);
         const double legacy=.55*wave+.26*pipe.step(wave)+.20*mid.step(wave)+.11*upper.step(wave)+rich;
-        const double reconstructed=.65*radiationFast+.42*radiationSlow-.22*cycleBody+.12*coherent+.24*rich;
+        // I4 reference: dominant second/third firing orders, not independent oscillators.
+        // Track the firing frequency while preserving the resonators' continuous state.
+        if(std::abs(rpm-idleTunedRpm)>2.0){
+            const double firing=rpm/30.0;
+            idleSecond.configure(2*firing,4.0,rate);
+            idleThird.configure(3*firing,4.0,rate);
+            idleFourth.configure(4*firing,3.0,rate);
+            idleTunedRpm=rpm;
+        }
+        const double lowOrders=.95*idleSecond.step(coherent)+.83*idleThird.step(coherent)+.52*idleFourth.step(coherent);
+        const double reconstructed=(1-.65*idle)*(.65*radiationFast+.42*radiationSlow-.22*cycleBody+.12*coherent+.24*rich)+idle*lowOrders;
         const double blend=.25+.60*idle;
         const double exhaust=(1-blend)*legacy+blend*reconstructed;
         // Deterministic turbulence, compressor tonal component and lift-off relief.
@@ -120,7 +132,7 @@ struct Renderer {
             +.009*std::sin(4*mechanicalPhase)
             +(.013+.019*rpm/8000)*(1-.35*idle)*mechanicalMode.step(valveTick-.137)
             +.003*(noise-mechanicalNoise)*rpm/8000+.009*metalLow.step(valveTick-.137)+.006*metalHigh.step(valveTick-.137);
-        stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical*(1-.78*idle);
+        stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical*(1-.94*idle);
         const double acoustic=stems[0]+stems[1]+stems[2];
         return static_cast<float>(std::tanh(acoustic)*0.8);
     }
