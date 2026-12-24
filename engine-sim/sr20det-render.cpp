@@ -24,6 +24,8 @@ struct Renderer {
     double rate, rpm=850, load=0.2, dc=0, lp=0;
     Resonator pipe,mid,upper,intakeMode,mechanicalMode,metalLow,metalHigh;
     double mechanicalPhase=0,mechanicalNoise=0;
+    double radiationFast=0,radiationSlow=0,cycleBody=0;
+    double acousticHistory[2048]={};unsigned acousticCursor=0;int reflectionA=1,reflectionB=1,reflectionC=1;
     Resonator body, chest, shell, edge;
     double runnerTone[4]={}, pulseGain[4]={1,1,1,1}, pulseTarget[4]={1,1,1,1}, previousPulse[4]={};
     uint32_t pulseRng=0x9e3779b9u;
@@ -47,6 +49,7 @@ struct Renderer {
         const double lengths[4]={.36,.41,.39,.45};
         for(int i=0;i<4;i++)runnerDelay[i]=std::clamp(int(lengths[i]/440*rate+.5),1,255);
         echo=std::clamp(int(2*.62/440*rate),1,1023);
+        reflectionA=int(.0027*rate);reflectionB=int(.0063*rate);reflectionC=int(.0111*rate);
     }
     float step(double targetRpm,double targetLoad,double cut) {
         const double dt=1/rate;
@@ -76,11 +79,23 @@ struct Renderer {
             runnerMix+=runners[i][(runnerCursor+256-runnerDelay[i])%256];
         }
         runnerCursor=(runnerCursor+1)%256;
-        const double wave=x-.22*reflected+.12*runnerMix;
+        const double wave=x-.22*reflected+.20*runnerMix;
+        // Coherent multipath radiation: all branches retain the phase of the gas pulse.
+        const double a=acousticHistory[(acousticCursor+2048-reflectionA)%2048];
+        const double b=acousticHistory[(acousticCursor+2048-reflectionB)%2048];
+        const double c=acousticHistory[(acousticCursor+2048-reflectionC)%2048];
+        acousticHistory[acousticCursor]=wave;acousticCursor=(acousticCursor+1)%2048;
+        const double coherent=wave+.32*a-.18*b+.12*c;
+        radiationFast+=(coherent-radiationFast)*dt/(.00065+dt);
+        radiationSlow+=(coherent-radiationSlow)*dt/(.0028+dt);
+        cycleBody+=(coherent-cycleBody)*dt/(.009+dt);
         // Parallel damped acoustic modes share the physical pressure excitation.
         const double idle=1.0-std::clamp((rpm-1000.0)/1800.0,0.0,1.0);
         const double rich=body.step(wave)*(.18+.12*idle)+chest.step(wave)*.16+shell.step(wave)*(.075+.035*load)+edge.step(wave)*(.025+.025*load);
-        const double exhaust=(.55-.13*idle)*wave+.26*pipe.step(wave)+.20*mid.step(wave)+.11*upper.step(wave)+rich;
+        const double legacy=.55*wave+.26*pipe.step(wave)+.20*mid.step(wave)+.11*upper.step(wave)+rich;
+        const double reconstructed=.65*radiationFast+.42*radiationSlow-.22*cycleBody+.12*coherent+.24*rich;
+        const double blend=.25+.60*idle;
+        const double exhaust=(1-blend)*legacy+blend*reconstructed;
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
         const double noise=double(rng)/2147483648.0-1.0;
@@ -105,7 +120,7 @@ struct Renderer {
             +.009*std::sin(4*mechanicalPhase)
             +(.013+.019*rpm/8000)*(1-.35*idle)*mechanicalMode.step(valveTick-.137)
             +.003*(noise-mechanicalNoise)*rpm/8000+.009*metalLow.step(valveTick-.137)+.006*metalHigh.step(valveTick-.137);
-        stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical;
+        stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical*(1-.78*idle);
         const double acoustic=stems[0]+stems[1]+stems[2];
         return static_cast<float>(std::tanh(acoustic)*0.8);
     }
