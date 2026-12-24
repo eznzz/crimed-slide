@@ -21,3 +21,7 @@ The deployment workflow builds the development branch and main. If the github-pa
 Planar vehicle physics, provisional tuning, simplified suspension and audio, no reverse or manual gearbox, no collision system, no real-time planar reflections, no animated steering wheel. CI success does not establish browser playability.
 
 Feature pushes produce crimed-slide-alpha artifact without automatic Pages deployment. Download from Actions, unzip, serve locally using npx serve . (not file://). For Pages enable GitHub Actions in repository settings, allow intended branch in github-pages environment, then manually dispatch Alpha deployment or merge reviewed PR to main. Deployment remains unverified.
+
+
+## V18.6 / QA-SUITE-01 — Test suite cleanup (VERIFY)
+Owner approved removal of 11 test files following the suite audit, except audio: src/world/JunctionAlignment.test.ts, src/world/JunctionDeck.test.ts, src/world/JunctionFurniture.test.ts, src/world/JunctionMeshData.test.ts, src/world/JunctionStripData.test.ts, src/world/RoadGraph.test.ts, tests/VehicleLod.test.ts, tests/VehicleTexturePool.test.ts, tests/OptimizeBody.test.ts, tests/CabinVisibility.test.ts, tests/RealFleetGeometry.test.ts. All audio tests including MotorV8 and FleetLimiter remain mandatory. Expected 41 of 52 test files remain on this base. Runtime code, asset audits, build and CI commands unchanged. Removed tests remain recoverable from Git history. QA-07 remains nonblocking; comparative optimization runs are deferred. CI and timing verification pending.
