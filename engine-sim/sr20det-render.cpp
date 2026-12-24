@@ -26,6 +26,8 @@ struct Renderer {
     double exhaustBody=0, pulseBody=0, radiationLP=0, blockDC=0, blockLP=0;
     double valvePhase[4]={},valveImpact=0,valveRise=0;
     bool valvePhaseReady=false;
+    double blowdown[4]={},blowdownSlow=0,blowdownFast=0;
+    Resonator exhaustBark,exhaustRasp;
     Resonator valveShell,headerShell;
     double limiterClock=0;bool limiter=false;
     double afterfireEnergy=0,afterfireBody=0;
@@ -60,6 +62,8 @@ struct Renderer {
         mechanicalMode.configure(1850,2.2,rate);
         valveShell.configure(2650,3.2,rate);
         headerShell.configure(1150,2.4,rate);
+        exhaustBark.configure(430,1.15,rate);
+        exhaustRasp.configure(1380,1.35,rate);
         for(int i=0;i<4;i++)runnerDelay[i]=std::clamp(runnerLength[i]/440*rate,1.0,254.0);
         chamberDelay=.62*rate/440;
         echo=std::clamp(int(2*.62/440*rate),1,1023);
@@ -85,9 +89,16 @@ struct Renderer {
         const double reflected=delay[(cursor+1024-echo)%1024];
         delay[cursor]=x;cursor=(cursor+1)%1024;
         const double soundSpeed=std::sqrt(1.34*287.0*engine.exhaustTemperature);
-        double runnerMix=0;
+        double runnerMix=0,blowdownMix=0;
         for(int i=0;i<4;i++){
             const double p=engine.exhaustPulse[i];
+            // Approximate early blowdown jet from cylinder-to-collector pressure and valve opening.
+            const double a=engine.previous[i];
+            const double opening=(a>=140&&a<185)?std::sin(pi*(a-140)/45):0;
+            const double deltaP=std::max(0.0,engine.cylinder[i].pressure()-engine.collector.pressure());
+            const double jet=opening*std::clamp(deltaP/350000.0,0.0,2.0);
+            blowdown[i]+=(jet-blowdown[i])*dt/(.00018+dt);
+            blowdownMix+=blowdown[i];
             runnerDC[i]+=(p-runnerDC[i])*dt/(.025+dt);
             runners[i][runnerCursor]=(p-runnerDC[i])/180000.0;
             runnerDelay[i]+=(std::clamp(runnerLength[i]*rate/soundSpeed,1.0,254.0)-runnerDelay[i])*dt/(.15+dt);
@@ -100,7 +111,11 @@ struct Renderer {
         afterfireEnergy*=std::exp(-dt/.0028);
         afterfireBody+=(afterfireEnergy-afterfireBody)*dt/(.009+dt);
         const double afterfirePulse=afterfireEnergy-afterfireBody;
-        const double inlet=.55*x-.09*reflected+.65*runnerMix+afterfirePulse;
+        blowdownSlow+=(blowdownMix-blowdownSlow)*dt/(.0012+dt);
+        blowdownFast+=(blowdownMix-blowdownFast)*dt/(.00010+dt);
+        const double jetEdge=blowdownFast-blowdownSlow;
+        const double bark=(.10+.16*load)*jetEdge+.12*exhaustBark.step(jetEdge)+.08*exhaustRasp.step(jetEdge);
+        const double inlet=.55*x-.09*reflected+.65*runnerMix+afterfirePulse+bark;
         // Temperature-dependent propagation with fractional delay to avoid zipper noise.
         chamberDelay+=(std::clamp(.62*rate/soundSpeed,1.0,1022.0)-chamberDelay)*dt/(.15+dt);
         const double chamberReturn=chamberRead(2*chamberDelay);
