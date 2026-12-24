@@ -27,7 +27,7 @@ export class ExpresswayLighting{
  if(key!==this.candidateKey){this.candidateKey=key;candidates.length=0;
  for(let id=first;id<=last;id++){
  const inside=zone(id*CHUNK+1)===2,underpass=this.detailed&&isUnderpassChunk(id),count=inside?(this.tunnelV2?CHUNK/TUNNEL_FIXTURE_SPACING:10):underpass?CHUNK/UNDERPASS_FIXTURE_SPACING:4;
- const offset=inside?(this.tunnelV2?TUNNEL_FIXTURE_OFFSET:4.7):underpass?UNDERPASS_FIXTURE_OFFSET:6.25,height=inside?(this.tunnelV2?TUNNEL_FIXTURE_HEIGHT:5.5):underpass?UNDERPASS_FIXTURE_HEIGHT:8;
+ const offset=inside?(this.tunnelV2?TUNNEL_FIXTURE_OFFSET:4.7):underpass?UNDERPASS_FIXTURE_OFFSET:6.25,height=inside?(this.tunnelV2?TUNNEL_FIXTURE_HEIGHT-.045:5.5):underpass?UNDERPASS_FIXTURE_HEIGHT-.07:8;
  for(let j=0;j<count;j++){const at=id*CHUNK+(j+.5)*CHUNK/count;for(const side of [-1,1])candidates.push({s:at,side,inside,offset,height,distance:0});}
  }}
  for(const c of candidates)c.distance=Math.hypot(c.s-s,c.offset);
