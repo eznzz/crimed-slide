@@ -15,6 +15,8 @@ struct Engine {
     double boost = 0;
     double previous[4] = {};
     double exhaustPulse[4] = {};
+    double burnEnergy[4] = {}, burnFraction[4] = {};
+    static double burn(double angle){const double t=std::clamp(angle/48.0,0.0,1.0);return t*t*(3-2*t);}
     const int order[4] = {0, 2, 3, 1};
     Engine() {
         collector.initialize(ambient, 0.002, 500);
@@ -24,7 +26,10 @@ struct Engine {
         }
     }
     static double volume(double angle) {
-        return clearance + swept * 0.5 * (1.0-std::cos(angle*pi/180.0));
+        const double theta=angle*pi/180.0, crank=.043, rod=.136;
+        const double lateral=crank*std::sin(theta);
+        const double travel=crank*(1-std::cos(theta))+rod-std::sqrt(rod*rod-lateral*lateral);
+        return clearance+swept*travel/(2*crank);
     }
     double step(double rpm, double load, double dt, double ignition=1.0) {
         phase = std::fmod(phase + rpm*6.0*dt,720.0);
@@ -40,17 +45,19 @@ struct Engine {
             auto &g=cylinder[c];
             exhaustPulse[c]=0;
             g.setVolume(volume(a));
-            if(a<previous[c]) g.changeEnergy(g.n()*constants::R*(250.0+1800.0*load)*ignition);
-            if(a>=180 && a<360) {
+            if(a<previous[c]) {burnEnergy[c]=g.n()*constants::R*(250.0+1800.0*load)*ignition;burnFraction[c]=0;}
+            const double fraction=burn(a);
+            if(fraction>burnFraction[c]){g.changeEnergy(burnEnergy[c]*(fraction-burnFraction[c]));burnFraction[c]=fraction;}
+            if(a>=140 && a<380) {
                 GasSystem::FlowParameters p{};
-                const double lift=std::sin(pi*(a-180)/180);
+                const double lift=std::sin(pi*(a-140)/240);
                 p.k_flow=valveK*lift*lift;
                 exhaustPulse[c]=std::max(0.0,g.pressure()-collector.pressure())*lift*lift;
                 p.dt=dt; p.direction_x=1; p.system_0=&g; p.system_1=&collector;
                 GasSystem::flow(p);
             }
-            if(a>=360 && a<540) {
-                const double lift=std::sin(pi*(a-360)/180);
+            if(a>=350 && a<580) {
+                const double lift=std::sin(pi*(a-350)/230);
                 g.flow(valveK*lift*lift,dt,intake,300);
             }
             previous[c]=a;
