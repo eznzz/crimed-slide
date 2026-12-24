@@ -12,7 +12,7 @@ struct Resonator {
     void configure(double hz,double q,double rate){
         const double radius=std::exp(-pi*hz/(q*rate));
         a=2*radius*std::cos(2*pi*hz/rate); b=-radius*radius;
-        g=1-radius;
+        g=(1-radius)*std::sqrt(std::max(0.0,1+b*b-2*(-b)*std::cos(4*pi*hz/rate)));
     }
     double step(double x){
         const double y=g*x+a*y1+b*y2;
@@ -22,7 +22,9 @@ struct Resonator {
 struct Renderer {
     Engine engine;
     double rate, rpm=850, load=0.2, dc=0, lp=0;
-    Resonator pipe,mid,upper;
+    Resonator pipe,mid,upper,intakeMode;
+    uint32_t rng=0x5a17c9e3u;
+    double turboPhase=0,shaft=0,noiseSlow=0,noiseFast=0,relief=0,lastBoost=0,lastLoad=.2;
     double delay[1024]={};
     unsigned cursor=0;
     int echo=1;
@@ -31,6 +33,7 @@ struct Renderer {
         pipe.configure(440.0/(4*1.65),2.0,rate);
         mid.configure(440.0/(4*.62),2.8,rate);
         upper.configure(440.0/(4*.25),3.0,rate);
+        intakeMode.configure(310,1.8,rate);
         echo=std::clamp(int(2*.62/440*rate),1,1023);
     }
     float step(double targetRpm,double targetLoad) {
@@ -46,7 +49,24 @@ struct Renderer {
         const double reflected=delay[(cursor+1024-echo)%1024];
         delay[cursor]=x;cursor=(cursor+1)%1024;
         const double wave=x-.22*reflected;
-        const double acoustic=.58*wave+.15*pipe.step(wave)+.12*mid.step(wave)+.08*upper.step(wave);
+        const double exhaust=.58*wave+.15*pipe.step(wave)+.12*mid.step(wave)+.08*upper.step(wave);
+        // Deterministic turbulence, compressor tonal component and lift-off relief.
+        rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
+        const double noise=double(rng)/2147483648.0-1.0;
+        noiseSlow+=(noise-noiseSlow)*dt/(.00045+dt);
+        noiseFast+=(noise-noiseFast)*dt/(.000035+dt);
+        const double air=noiseFast-noiseSlow;
+        const double targetShaft=std::clamp(engine.boost/.65,0.0,1.0);
+        shaft+=(targetShaft-shaft)*dt/(.18+dt);
+        turboPhase=std::fmod(turboPhase+2*pi*(900+4400*shaft)*dt,2*pi);
+        if(lastLoad>.45 && targetLoad<.2 && lastBoost>.12)
+            relief=std::max(relief,lastBoost);
+        relief*=std::exp(-dt/.12);
+        lastLoad=targetLoad;lastBoost=engine.boost;
+        const double turbo=.045*shaft*shaft*(std::sin(turboPhase)+.18*std::sin(2*turboPhase))+.055*shaft*air;
+        const double intake=.035*load*intakeMode.step(wave)+.025*load*air;
+        const double blowoff=.23*relief*air;
+        const double acoustic=exhaust+turbo+intake+blowoff;
         return static_cast<float>(std::tanh(acoustic)*0.8);
     }
 };
