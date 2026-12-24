@@ -27,6 +27,9 @@ struct Renderer {
     uint32_t rng=0x5a17c9e3u;
     double turboPhase=0,shaft=0,noiseSlow=0,noiseFast=0,relief=0,lastBoost=0,lastLoad=.2;
     double delay[1024]={};
+    double runners[4][256]={},runnerDC[4]={};
+    int runnerDelay[4]={};
+    unsigned runnerCursor=0;
     unsigned cursor=0;
     int echo=1;
     explicit Renderer(double sampleRate):rate(sampleRate){
@@ -36,6 +39,8 @@ struct Renderer {
         upper.configure(440.0/(4*.25),3.0,rate);
         intakeMode.configure(310,1.8,rate);
         mechanicalMode.configure(1850,2.2,rate);
+        const double lengths[4]={.36,.41,.39,.45};
+        for(int i=0;i<4;i++)runnerDelay[i]=std::clamp(int(lengths[i]/440*rate+.5),1,255);
         echo=std::clamp(int(2*.62/440*rate),1,1023);
     }
     float step(double targetRpm,double targetLoad) {
@@ -50,7 +55,15 @@ struct Renderer {
         const double x=lp/18000.0;
         const double reflected=delay[(cursor+1024-echo)%1024];
         delay[cursor]=x;cursor=(cursor+1)%1024;
-        const double wave=x-.22*reflected;
+        double runnerMix=0;
+        for(int i=0;i<4;i++){
+            const double p=engine.exhaustPulse[i];
+            runnerDC[i]+=(p-runnerDC[i])*dt/(.025+dt);
+            runners[i][runnerCursor]=(p-runnerDC[i])/180000.0;
+            runnerMix+=runners[i][(runnerCursor+256-runnerDelay[i])%256];
+        }
+        runnerCursor=(runnerCursor+1)%256;
+        const double wave=x-.22*reflected+.12*runnerMix;
         const double exhaust=.58*wave+.15*pipe.step(wave)+.12*mid.step(wave)+.08*upper.step(wave);
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
