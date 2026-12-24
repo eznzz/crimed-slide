@@ -2,6 +2,9 @@ type Grain=[number,number,number];
 type Track={name:string;file:string;grains:Grain[]};
 type Ready=Track&{buffer:AudioBuffer;output:GainNode};
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
+// Complementary raised-cosine windows: adjacent half-overlaps sum to unity.
+const grainWindow=Float32Array.from({length:65},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/64));
+const cutWindow=Float32Array.from(grainWindow,x=>x*.4);
 export class RecordedGrains{
  private next=0;private nextIdle=0;private tick=0;private limiting=false;private cursor=new Map<string,number>();private recent=new Map<string,number[]>();private tracks:Ready[]=[];private rpm=900;private load=0;private targetLoad=0;private lastMixTime=0;private active=false;private timer:number;
  private constructor(private ctx:AudioContext){this.timer=window.setInterval(()=>this.schedule(),15);}
@@ -34,7 +37,7 @@ export class RecordedGrains{
  const rate=best[2]/(2*period),duration=2*period;
  if(duration<.008)continue;
  const source=c.createBufferSource(),windowGain=c.createGain();source.buffer=t.buffer;source.playbackRate.value=rate;source.connect(windowGain).connect(t.output);
- const at=next;windowGain.gain.setValueAtTime(0,at);windowGain.gain.linearRampToValueAtTime(cut?.4:1,at+duration*.5);windowGain.gain.linearRampToValueAtTime(0,at+duration);source.onended=()=>{source.disconnect();windowGain.disconnect();};source.start(at,best[0],duration*rate);
+ const at=next;if(idle){windowGain.gain.setValueAtTime(0,at);windowGain.gain.linearRampToValueAtTime(1,at+duration*.5);windowGain.gain.linearRampToValueAtTime(0,at+duration);}else{windowGain.gain.setValueCurveAtTime(cut?cutWindow:grainWindow,at,duration);}source.onended=()=>{source.disconnect();windowGain.disconnect();};source.start(at,best[0],duration*rate);
  }if(!idleClock)this.tick=this.limiting?this.tick+1:0;next+=period;}
  if(idleClock)this.nextIdle=next;else this.next=next;
  }
