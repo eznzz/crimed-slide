@@ -32,7 +32,8 @@ struct Renderer {
     double blowdown[4]={},blowdownSlow=0,blowdownFast=0;
     double blockPressure[4]={},blockForceDC=0,blockForceLP=0;
     Resonator exhaustBark,exhaustRasp;
-    Resonator valveShell,headerShell,blockRib,coverMode,collectorShell;
+    Resonator valveShell,headerShell,blockRib,coverMode,collectorShell,headMode;
+    double headForce=0,headForceSlow=0;
     double exhaustValveImpact=0,exhaustValveRise=0;
     double limiterClock=0;bool limiter=false;
     double afterfireEnergy=0,afterfireBody=0,afterfireRise=0,afterfireShellDrive=0;
@@ -88,6 +89,7 @@ struct Renderer {
         headerShell.configure(1150,2.4,rate);
         blockRib.configure(720,2.0,rate);
         coverMode.configure(3200,2.6,rate);
+        headMode.configure(1180,1.8,rate);
         collectorShell.configure(1750,2.1,rate);
         afterfireShell.configure(1420,2.5,rate);
         inductionShell.configure(310,1.25,rate);
@@ -297,9 +299,9 @@ struct Renderer {
         const double inductionPulse=inductionBody-inductionDC;
         throttleAcoustic+=(load-throttleAcoustic)*dt/(.045+dt);
         const double aperture=.12+.88*throttleAcoustic;
-        const double cutoff=450+3150*aperture*aperture;
+        const double throttleCutoff=450+3150*aperture*aperture;
         const double plenum=.018*inductionPulse+.035*inductionShell.step(inductionPulse)+.022*plenumMode.step(inductionPulse);
-        throttleLP+=(plenum-throttleLP)*dt/(1/(2*pi*cutoff)+dt);
+        throttleLP+=(plenum-throttleLP)*dt/(1/(2*pi*throttleCutoff)+dt);
         const double intake=aperture*throttleLP+.00025*load*air;
         reliefFlow+=(relief-reliefFlow)*dt/(.012+dt);
         const double blowoff=.009*reliefFlow*air;
@@ -312,9 +314,12 @@ struct Renderer {
         blockForceDC+=(blockForce-blockForceDC)*dt/(.018+dt);
         blockForceLP+=(blockForce-blockForceDC-blockForceLP)*dt/(.00065+dt);
         const double forceEdge=blockForce-blockForceDC-blockForceLP;
+        headForce+=(forceEdge-headForce)*dt/(.00012+dt);
+        headForceSlow+=(headForce-headForceSlow)*dt/(.0008+dt);
+        const double headRadiation=headMode.step(headForce-headForceSlow+.12*impact);
         const double metalExcitation=runnerMix-blockDC-blockLP+.35*forceEdge;
         const double metal=.18*mechanicalMode.step(metalExcitation)+.09*rasp.step(metalExcitation)
-            +.14*blockRib.step(forceEdge)+.055*coverMode.step(impact);
+            +.14*blockRib.step(forceEdge)+.055*coverMode.step(impact)+(.07+.07*load)*headRadiation;
         const double mechanical=.22*blockLP+.08*radiationLP+.045*blockForceLP+.055*forceEdge+metal*(.65+.65*load+.25*highLoad)
             +(.045+.035*rpm/8000)*valveShell.step(impact)+.018*impact;
         mechanicalDC+=(mechanical-mechanicalDC)*dt/(.025+dt);
