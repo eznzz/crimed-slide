@@ -10,7 +10,7 @@ export const acousticZones={
  wall:{rt60:.45,wet:.12,hz:6500},
  overpass:{rt60:.7,wet:.19,hz:5500},
  urban:{rt60:1.1,wet:.25,hz:4800},
- tunnel:{rt60:2.2,wet:.42,hz:3800}
+ tunnel:{rt60:2.8,wet:.75,hz:5200}
 } as const;
 export function environmentImpulse(rate:number,zone:AcousticZone){
  const {rt60}=acousticZones[zone],n=Math.ceil(rate*rt60);
@@ -21,7 +21,8 @@ export function environmentImpulse(rate:number,zone:AcousticZone){
   seed=(Math.imul(seed,1664525)+1013904223)|0;l[i]=seed/2147483648*env*.018;
   seed=(Math.imul(seed,1664525)+1013904223)|0;r[i]=seed/2147483648*env*.018;
  }
- for(const [ms,g] of [[17,.42],[31,.31],[53,.23],[85,.18],[127,.12]]){
+ const taps=zone==='tunnel'?[[12,.48],[26,.36],[47,.31],[76,.26],[112,.22],[165,.19],[235,.15],[330,.11],[470,.07]]:[[17,.42],[31,.31],[53,.23],[85,.18],[127,.12]];
+ for(const [ms,g] of taps){
   const a=Math.round(rate*ms/1000),b=Math.round(rate*(ms+5)/1000);
   if(a<n)l[a]+=g;if(b<n)r[b]+=g*.85;
  }
