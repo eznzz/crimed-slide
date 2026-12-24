@@ -304,3 +304,12 @@ Baseline main CI: 52 files / 141 tests, Vitest 14.27s, MotorV8 13.386s, ShadowTi
 
 ## V18.6.2 / QA-SUITE-03 (VERIFY)
 Owner supersedes earlier audio-test retention decision: remove audio test files introduced before 2026-12-23 UTC. Git history identifies all five audio-specific files as introduced 2026-12-21: tests/MotorV8.test.ts, tests/Synthesis.test.ts, tests/EngineBank.test.ts, tests/SpatialAudio.test.ts, tests/FleetLimiter.test.ts. EngineProfile and PowerLimit retained because they validate mechanical engine output, not audio. 36 test files expected; audio runtime unchanged. Removed tests recoverable in Git history. V18.6.1 ShadowTile and PowerLimit optimizations retained; removed audio harness optimizations superseded. CI pending.
+
+## V19.0 / TUNNEL-01 (VERIFY)
+Owner-approved tunnel redesign candidate: default TunnelV2, rollback tunnelV2=0. Existing 160 m chunks, road width, 480 m tunnel cadence, traffic and physics unchanged. New 7.15 m crown, curved shoulders, panel/concrete textures, portal rings, instanced static fans, cabinets, cable runs and neutral LED fixtures. No additional dynamic lights or external assets. Visual acceptance, portal clearance and performance verification pending; frozen V18.6.2 legacy tunnel remains reversible. References: https://www.e-nexco.co.jp/en/activity/word_data/wording/tunnel/ and https://www.shutoko.jp/ss/shutoeco/en/kankyo/teitanso.html . Not a replica of a real tunnel.
+
+### V19.0.1 / TUNNEL-01
+Fix CI TS2345 by explicitly accepting BufferGeometry for instanced engineering elements. Texture budget target: 1024² shared concrete and lining, 512² engineering materials; Tokyo urban expressway aesthetic, no additional dynamic lights. Generated texture assets and visual acceptance pending.
+
+## V19.1 / TUNNEL-02 (VERIFY)
+Shared deterministic Tokyo-inspired lining and concrete albedo 1024², relief 512², exit sign 512×256. Bump maps instead of separate normal/roughness maps; scalar roughness retained. Approx. 14 MiB RGBA texture storage including mipmaps, no external texture downloads. Correct side-facing exit sign plane and dispose shared resources. Procedural materials are not image-generated photographic assets; visual and GPU validation pending.

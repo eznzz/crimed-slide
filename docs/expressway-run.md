@@ -6,3 +6,12 @@ Select Expressway Run or ?map=expressway. Endless Shuto/Wangan-inspired three-la
 
 ## Approved Traffic Fleet v2.0
 March 19%, Leaf 18%, Alphard 17%, Elf 10%, AE86 4%, empty 32%. 26 approved colors, exact paint material allowlists, shared geometry and cached material variants. Re-roll on slot recycling. No procedural boxes; missing assets leave empty slots. Visual paint acceptance and performance pending.
+
+## V19.0 / TUNNEL-01 (VERIFY)
+Owner-approved tunnel redesign candidate: default TunnelV2, rollback tunnelV2=0. Existing 160 m chunks, road width, 480 m tunnel cadence, traffic and physics unchanged. New 7.15 m crown, curved shoulders, panel/concrete textures, portal rings, instanced static fans, cabinets, cable runs and neutral LED fixtures. No additional dynamic lights or external assets. Visual acceptance, portal clearance and performance verification pending; frozen V18.6.2 legacy tunnel remains reversible. References: https://www.e-nexco.co.jp/en/activity/word_data/wording/tunnel/ and https://www.shutoko.jp/ss/shutoeco/en/kankyo/teitanso.html . Not a replica of a real tunnel.
+
+### V19.0.1 / TUNNEL-01
+Fix CI TS2345 by explicitly accepting BufferGeometry for instanced engineering elements. Texture budget target: 1024² shared concrete and lining, 512² engineering materials; Tokyo urban expressway aesthetic, no additional dynamic lights. Generated texture assets and visual acceptance pending.
+
+## V19.1 / TUNNEL-02 (VERIFY)
+Shared deterministic Tokyo-inspired lining and concrete albedo 1024², relief 512², exit sign 512×256. Bump maps instead of separate normal/roughness maps; scalar roughness retained. Approx. 14 MiB RGBA texture storage including mipmaps, no external texture downloads. Correct side-facing exit sign plane and dispose shared resources. Procedural materials are not image-generated photographic assets; visual and GPU validation pending.
