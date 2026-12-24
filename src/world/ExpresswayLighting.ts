@@ -12,7 +12,8 @@ export const LIGHT_ACTIVATION_SCALE=5;
 export class ExpresswayLighting{
  private readonly tunnelV2=typeof location!=='undefined'&&new URLSearchParams(location.search).get('tunnelV2')!=='0';
  private readonly detailed=typeof location==='undefined'||new URLSearchParams(location.search).get('roadDetail')!=='0';
- private candidateKey='';private candidates:{s:number;side:number;inside:boolean;offset:number;height:number;distance:number}[]=[];
+ private readonly fixturePools=typeof location==='undefined'||new URLSearchParams(location.search).get('fixturePools')!=='0';
+ private candidateKey='';private candidates:{s:number;side:number;inside:boolean;covered:boolean;offset:number;height:number;distance:number}[]=[];
  private color=new T.Color();private streetColor=new T.Color(STREET_LIGHT_COLOR);private ambient=new T.Color();
  update(s:number,lights:T.PointLight[],hemisphere:T.HemisphereLight,cinematic=false,v14=false,forward=0,continuous=true){
  const boundary=Math.round(s/CHUNK)*CHUNK,a=profiles[zone(boundary-1)],b=profiles[zone(boundary+1)],t=T.MathUtils.smoothstep(s,boundary-60,boundary+60);
@@ -28,10 +29,10 @@ export class ExpresswayLighting{
  for(let id=first;id<=last;id++){
  const inside=zone(id*CHUNK+1)===2,underpass=this.detailed&&isUnderpassChunk(id),count=inside?(this.tunnelV2?CHUNK/TUNNEL_FIXTURE_SPACING:10):underpass?CHUNK/UNDERPASS_FIXTURE_SPACING:4;
  const offset=inside?(this.tunnelV2?TUNNEL_FIXTURE_OFFSET:4.7):underpass?UNDERPASS_FIXTURE_OFFSET:6.25,height=inside?(this.tunnelV2?TUNNEL_FIXTURE_HEIGHT-.045:5.5):underpass?UNDERPASS_FIXTURE_HEIGHT-.07:8;
- for(let j=0;j<count;j++){const at=id*CHUNK+(j+.5)*CHUNK/count;for(const side of [-1,1])candidates.push({s:at,side,inside,offset,height,distance:0});}
+ for(let j=0;j<count;j++){const at=id*CHUNK+(j+.5)*CHUNK/count;for(const side of [-1,1])candidates.push({s:at,side,inside,covered:underpass||(inside&&this.tunnelV2),offset,height,distance:0});}
  }}
  for(const c of candidates)c.distance=Math.hypot(c.s-s,c.offset);
  candidates.sort((a,b)=>(a.distance-(continuous?(forward< -1?-1:1)*(a.s-s)*.48:0))-(b.distance-(continuous?(forward< -1?-1:1)*(b.s-s)*.48:0)));
- lights.forEach((l,i)=>{const c=candidates[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*c.offset);l.position.set(p.x,p.y+c.height,p.z);const profile=profiles[zone(c.s)];l.color.copy(continuous?(this.tunnelV2&&c.inside?this.streetColor:profile.lightColor):this.color);l.distance=continuous?(c.inside?(this.tunnelV2?64:100):64):48;l.intensity=(continuous?profile.intensity:mix(a.intensity,b.intensity))*(this.tunnelV2&&c.inside?T.MathUtils.lerp(.75,.42,tunnelBlend(c.s)):1)*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,(continuous?(c.inside?65:42):32)*LIGHT_ACTIVATION_SCALE,(continuous?(c.inside?110:80):64)*LIGHT_ACTIVATION_SCALE));});
+ lights.forEach((l,i)=>{const c=candidates[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*c.offset);l.position.set(p.x,p.y+c.height,p.z);const profile=profiles[zone(c.s)];l.color.copy(continuous?(this.tunnelV2&&c.inside?this.streetColor:profile.lightColor):this.color);l.distance=continuous?(c.inside?(this.tunnelV2?64:100):64):48;l.intensity=(continuous?profile.intensity:mix(a.intensity,b.intensity))*(this.tunnelV2&&c.inside?T.MathUtils.lerp(.75,.42,tunnelBlend(c.s)):1)*(this.fixturePools&&c.covered?.65:1)*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,(continuous?(c.inside?65:42):32)*LIGHT_ACTIVATION_SCALE,(continuous?(c.inside?110:80):64)*LIGHT_ACTIVATION_SCALE));});
  }
 }

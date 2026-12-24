@@ -2,6 +2,7 @@ import {roadPaint,hqSurface,hqTexture} from './RoadPaint';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MAIN_SECTION,MARK_WIDTH} from './RoadCrossSection';
 import * as T from 'three';
+import {FixturePools} from './FixturePools';
 import {TunnelV2} from './TunnelV2';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CHUNK,HALF_WIDTH,point,tunnel,isUnderpassChunk} from './ExpresswayProfile';
@@ -10,6 +11,7 @@ import {ExpresswayDetail,roadDetailTextures} from './ExpresswayDetail';
 import {asphaltMicrostructure} from './AsphaltPBR';
 export class ExpresswayRoad{
  private detail=new ExpresswayDetail();
+ private fixturePools=new URLSearchParams(location.search).get('fixturePools')!=='0'?new FixturePools():undefined;
  private streetAsset?:T.Group;
  private streetParts:T.Mesh[]=[];
  private streetScale=1;
@@ -45,7 +47,7 @@ export class ExpresswayRoad{
   for(const m of materials){for(const v of Object.values(m))if(v instanceof T.Texture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();for(const g of geometries)g.dispose();this.streetParts=[];this.streetAsset=undefined;
  }
  readonly root=new T.Group();private chunks=new Map<number,T.Group>();private center=NaN;private warmChunks=new Map<number,T.Group>();private readonly warmLimit=3;private preloaded=new Map<number,T.Group>();private pinnedIds=new Set<number>();private preloadHits=0;private runtimeBuilds=0;get preloadStats(){return {pinned:this.pinnedIds.size,resident:this.preloaded.size,active:this.chunks.size,warm:this.warmChunks.size,hits:this.preloadHits,runtimeBuilds:this.runtimeBuilds,rollingBuilds:this.rollingBuilds,maxGeneratorStepMs:this.maxGeneratorStepMs,maxDisposalStepMs:this.maxDisposalStepMs,pendingDisposals:this.disposalQueue.length,startupGeneratorMaxMs:this.startupGeneratorMaxMs,startupDisposalMaxMs:this.startupDisposalMaxMs,stageMaxMs:{...this.stageMaxMs}};}private disposed=false;private building?:{id:number;job:Generator<T.Group,T.Group,unknown>;group?:T.Group};
- dispose(){if(this.disposed)return;this.disposed=true;this.cancelBuild();this.drainDisposal(Infinity);for(const g of this.chunks.values()){this.root.remove(g);g.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();else if(o instanceof T.Mesh&&o.geometry!==this.box)o.geometry.dispose();});}this.chunks.clear();for(const g of this.warmChunks.values())this.releaseChunk(g);this.warmChunks.clear();for(const g of this.preloaded.values())this.releaseChunk(g);this.preloaded.clear();this.disposeStreetLights();this.detail.dispose();this.tunnelV2?.dispose();this.box.dispose();const materials=[this.asphalt,this.bakedAsphalt,this.concrete,this.tunnelWall,this.tunnelRoof,this.roof,this.paint,this.panelMaterial,this.jointMaterial,this.drainMaterial,this.drainChannel,this.lamp,this.steel,this.windows,this.signMaterial,this.gantrySteel];this.signGreen.dispose();const textures=new Set<T.Texture>();for(const m of materials){if(!m)continue;for(const value of Object.values(m))if(value instanceof T.Texture)textures.add(value);m.dispose();}for(const t of textures)t.dispose();}
+ dispose(){if(this.disposed)return;this.disposed=true;this.cancelBuild();this.drainDisposal(Infinity);for(const g of this.chunks.values()){this.root.remove(g);g.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();else if(o instanceof T.Mesh&&o.geometry!==this.box)o.geometry.dispose();});}this.chunks.clear();for(const g of this.warmChunks.values())this.releaseChunk(g);this.warmChunks.clear();for(const g of this.preloaded.values())this.releaseChunk(g);this.preloaded.clear();this.disposeStreetLights();this.detail.dispose();this.fixturePools?.dispose();this.tunnelV2?.dispose();this.box.dispose();const materials=[this.asphalt,this.bakedAsphalt,this.concrete,this.tunnelWall,this.tunnelRoof,this.roof,this.paint,this.panelMaterial,this.jointMaterial,this.drainMaterial,this.drainChannel,this.lamp,this.steel,this.windows,this.signMaterial,this.gantrySteel];this.signGreen.dispose();const textures=new Set<T.Texture>();for(const m of materials){if(!m)continue;for(const value of Object.values(m))if(value instanceof T.Texture)textures.add(value);m.dispose();}for(const t of textures)t.dispose();}
 
  private tunnelV2=new URLSearchParams(location.search).get('tunnelV2')!=='0'?new TunnelV2():undefined;
  private wearEnabled=new URLSearchParams(location.search).get('asphaltWear')!=='0';
@@ -170,6 +172,7 @@ export class ExpresswayRoad{
  if(inside){for(const side of [-1,1]){const o=side*w,edge=side*(w+.7),base=side*(w+.12);g.add(this.strip(a,b,o,base,0,.12,this.concrete),this.strip(a,b,base,base,.12,.48,this.concrete),this.strip(a,b,base,edge,.48,.48,this.concrete),this.strip(a,b,side*(w+.18),side*(w+.18),.48,.57,this.steel));}}
  yield g;
  this.generatorStage='detail';if(this.detailed)this.detail.add(g,id,inside,this.pavementFx,!!this.tunnelV2);
+ if((inside&&this.tunnelV2)||(!inside&&this.detailed&&isUnderpassChunk(id)))this.fixturePools?.add(g,id,inside);
  yield g;
  this.generatorStage='merge';const batches=new Map<T.Material,T.Mesh[]>();for(const obj of g.children){if(!(obj instanceof T.Mesh)||obj instanceof T.InstancedMesh||obj.geometry===this.box||Array.isArray(obj.material)||obj.material===this.signMaterial)continue;const list=batches.get(obj.material)??[];list.push(obj);batches.set(obj.material,list);}for(const [mat,list] of batches){if(list.length<2)continue;const merged=mergeGeometries(list.map(m=>m.geometry));if(!merged)continue;for(const m of list){g.remove(m);m.geometry.dispose();}merged.computeBoundingSphere();g.add(new T.Mesh(merged,mat));yield g;}
  return g;}
