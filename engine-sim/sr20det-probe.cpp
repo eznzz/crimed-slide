@@ -14,7 +14,7 @@ struct Engine {
     double phase = 0;
     double boost = 0;
     double turbineSpeed=0, exhaustDrive=0, intakePressure=ambient*.35;
-    double intakeTemperature=300;
+    double intakeTemperature=300, exhaustTemperature=500;
     double previous[4] = {};
     double exhaustPulse[4] = {};
     double burnEnergy[4] = {}, burnFraction[4] = {};
@@ -71,10 +71,15 @@ struct Engine {
                 const double lift=std::sin(pi*(a-350)/230);
                 g.flow(valveK*lift*lift,dt,intake,intakeTemperature);
             }
+            // Lumped cylinder wall heat transfer, with bounded positive temperature.
+            const double wall=430.0;
+            g.changeTemperature((wall-g.temperature())*dt/(.22+dt));
             previous[c]=a;
         }
         exhaustDrive+=(std::max(0.0,collector.pressure()-ambient)-exhaustDrive)*dt/(.06+dt);
         collector.flow(outletK,dt,ambient,300);
+        collector.changeTemperature((450.0-collector.temperature())*dt/(.18+dt));
+        exhaustTemperature+=(std::clamp(collector.temperature(),300.0,1200.0)-exhaustTemperature)*dt/(.25+dt);
         return collector.pressure()-ambient;
     }
 };
@@ -87,6 +92,7 @@ int main(){
             for(int i=0;i<96000;++i) {
                 double p=e.step(rpm,load,1.0/48000);
                 if(!std::isfinite(p)||std::abs(p)>5e6) return 1;
+                if(!std::isfinite(e.exhaustTemperature)||e.exhaustTemperature<300||e.exhaustTemperature>1200)return 5;
                 if(i>=48000){lo=std::min(lo,p);hi=std::max(hi,p);}
             }
             std::printf("RPM %.0f load %.1f pressure span %.2f Pa\n",rpm,load,hi-lo);
