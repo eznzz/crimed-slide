@@ -118,11 +118,10 @@ struct Renderer {
         double runnerMix=0,blowdownMix=0;
         for(int i=0;i<4;i++){
             const double p=engine.exhaustPulse[i];
-            // Approximate early blowdown jet from cylinder-to-collector pressure and valve opening.
+            // Pre-transfer compressible nozzle proxy with early blowdown emphasis.
             const double a=engine.previous[i];
-            const double opening=(a>=140&&a<185)?std::sin(pi*(a-140)/45):0;
-            const double deltaP=std::max(0.0,engine.cylinder[i].pressure()-engine.collector.pressure());
-            const double jet=opening*std::clamp(deltaP/350000.0,0.0,2.0);
+            const double early=std::clamp((220-a)/80.0,0.0,1.0);
+            const double jet=engine.exhaustJet[i]*(.65+1.35*early);
             blowdown[i]+=(jet-blowdown[i])*dt/(.00018+dt);
             blowdownMix+=blowdown[i];
             blockPressure[i]+=(engine.cylinder[i].pressure()/1000000.0-blockPressure[i])*dt/(.00018+dt);
