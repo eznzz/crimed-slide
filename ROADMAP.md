@@ -310,3 +310,6 @@ Owner-approved tunnel redesign candidate: default TunnelV2, rollback tunnelV2=0.
 
 ### V19.0.1 / TUNNEL-01
 Fix CI TS2345 by explicitly accepting BufferGeometry for instanced engineering elements. Texture budget target: 1024² shared concrete and lining, 512² engineering materials; Tokyo urban expressway aesthetic, no additional dynamic lights. Generated texture assets and visual acceptance pending.
+
+## V19.1 / TUNNEL-02 (VERIFY)
+Shared deterministic Tokyo-inspired lining and concrete albedo 1024², relief 512², exit sign 512×256. Bump maps instead of separate normal/roughness maps; scalar roughness retained. Approx. 14 MiB RGBA texture storage including mipmaps, no external texture downloads. Correct side-facing exit sign plane and dispose shared resources. Procedural materials are not image-generated photographic assets; visual and GPU validation pending.
