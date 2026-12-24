@@ -11,6 +11,7 @@ class MotorV9 extends AudioWorkletProcessor {
   this.w=instance.exports;
   this.w._initialize();
   this.handle=this.w.sr20_create(sampleRate);
+  if(this.w.sr20_set_exhaust_profile&&this.handle)this.w.sr20_set_exhaust_profile(this.handle,options.processorOptions.exhaustProfile??1);
   this.ptr=this.w.malloc(4096*4*4);
   if(!this.handle||!this.ptr)throw new Error('SR20DET allocation failed');
   this.samples=new Float32Array(this.w.memory.buffer,this.ptr,4096*4);
