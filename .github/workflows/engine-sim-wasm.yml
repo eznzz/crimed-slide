@@ -1,6 +1,11 @@
 name: Engine Sim WASM probe
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/engine-sim-wasm.yml'
+      - 'engine-sim/**'
 permissions:
   contents: read
 jobs:
