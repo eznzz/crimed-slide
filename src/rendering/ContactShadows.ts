@@ -23,7 +23,7 @@ export class ContactShadows{
  if(heightAt){const c=Math.cos(yaw),n=Math.sin(yaw);o.rotation.x=Math.atan2(heightAt(x+n,z+c)-heightAt(x-n,z-c),2);o.rotation.z=Math.atan2(heightAt(x+c,z-n)-heightAt(x-c,z+n),2);}
  o.scale.set(width*2.2,1,length*1.45);o.updateMatrix();this.mesh.setMatrixAt(i,o.matrix);this.mesh.setColorAt(i,this.debug?this.color.set(0xff00ff):this.color.setRGB(strength,strength,strength));this.mesh.count=Math.max(this.mesh.count,i+1);this.mesh.instanceMatrix.needsUpdate=true;if(this.mesh.instanceColor)this.mesh.instanceColor.needsUpdate=true;
  }
- cast(i:number,x:number,z:number,yaw:number,width:number,length:number,lights:T.PointLight[],heightAt?:(x:number,z:number)=>number){
+ cast(i:number,x:number,z:number,yaw:number,width:number,length:number,lights:(T.PointLight|T.SpotLight)[],heightAt?:(x:number,z:number)=>number){
  const y=heightAt?.(x,z)??0;
  const nearest=lights.filter(l=>l.intensity>0&&l.position.y-y>2&&Math.hypot(l.position.x-x,l.position.z-z)<l.distance).sort((a,b)=>a.position.distanceToSquared(new T.Vector3(x,y,z))-b.position.distanceToSquared(new T.Vector3(x,y,z))).slice(0,2);
  for(const l of nearest){const h=l.position.y-y,k=1.4/Math.max(1,h-1.4),dx=(x-l.position.x)*k,dz=(z-l.position.z)*k;const d=Math.hypot(dx,dz);const strength=T.MathUtils.clamp(l.intensity/350*(1-Math.hypot(x-l.position.x,z-l.position.z)/l.distance),0,.7);if(strength>.03)this.set(i++,x+dx*.5,z+dz*.5,Math.atan2(dx,dz),width*.65,(Math.max(width,length*.7)+d)/1.45,heightAt,strength);}
