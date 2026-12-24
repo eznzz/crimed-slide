@@ -1,0 +1,49 @@
+{
+  "id": "rb26dett",
+  "cylinders": 6,
+  "provisional": true,
+  "layers": [
+    {
+      "file": "15.wav",
+      "rpm": 900,
+      "start": 0.15,
+      "end": 1.1
+    },
+    {
+      "file": "03.wav",
+      "rpm": 1600,
+      "start": 0.2,
+      "end": 0.7
+    },
+    {
+      "file": "03.wav",
+      "rpm": 2800,
+      "start": 2,
+      "end": 2.6
+    },
+    {
+      "file": "03.wav",
+      "rpm": 4200,
+      "start": 4,
+      "end": 4.6
+    },
+    {
+      "file": "10.wav",
+      "rpm": 5500,
+      "start": 4.5,
+      "end": 5.1
+    },
+    {
+      "file": "10.wav",
+      "rpm": 6800,
+      "start": 6,
+      "end": 6.6
+    },
+    {
+      "file": "10.wav",
+      "rpm": 7500,
+      "start": 7,
+      "end": 7.6
+    }
+  ]
+}
