@@ -30,7 +30,8 @@ struct Renderer {
     double blowdown[4]={},blowdownSlow=0,blowdownFast=0;
     double blockPressure[4]={},blockForceDC=0,blockForceLP=0;
     Resonator exhaustBark,exhaustRasp;
-    Resonator valveShell,headerShell;
+    Resonator valveShell,headerShell,blockRib,coverMode,collectorShell;
+    double exhaustValveImpact=0,exhaustValveRise=0;
     double limiterClock=0;bool limiter=false;
     double afterfireEnergy=0,afterfireBody=0;
     void afterfire(double strength){afterfireEnergy=std::min(1.5,afterfireEnergy+.23*std::clamp(strength,0.0,1.0));}
@@ -65,6 +66,9 @@ struct Renderer {
         mechanicalMode.configure(1850,2.2,rate);
         valveShell.configure(2650,3.2,rate);
         headerShell.configure(1150,2.4,rate);
+        blockRib.configure(720,2.0,rate);
+        coverMode.configure(3200,2.6,rate);
+        collectorShell.configure(1750,2.1,rate);
         exhaustBark.configure(430,1.15,rate);
         exhaustRasp.configure(1380,1.35,rate);
         for(int i=0;i<4;i++)runnerDelay[i]=std::clamp(runnerLength[i]/440*rate,1.0,254.0);
@@ -160,8 +164,8 @@ struct Renderer {
             const double a=engine.previous[i],old=valvePhase[i];
             if(valvePhaseReady){
                 const auto crossed=[&](double angle){return a>=old?(old<angle&&a>=angle):(old<angle||a>=angle);};
-                if(crossed(140))valveImpact+=.45+.35*load;
-                if(crossed(380))valveImpact+=.65;
+                if(crossed(140)){valveImpact+=.45+.35*load;exhaustValveImpact+=.35+.45*load;}
+                if(crossed(380)){valveImpact+=.65;exhaustValveImpact+=.55;}
                 if(crossed(580))valveImpact+=.42;
             }
             valvePhase[i]=a;
@@ -170,7 +174,10 @@ struct Renderer {
         valveImpact*=std::exp(-dt/.00045);
         valveRise+=(valveImpact-valveRise)*dt/(.00007+dt);
         const double impact=valveRise;
-        const double pipeMetal=(.06+.16*load)*upper.step(pulseEdge)+(.025+.085*load)*headerShell.step(impact);
+        exhaustValveImpact*=std::exp(-dt/.00038);
+        exhaustValveRise+=(exhaustValveImpact-exhaustValveRise)*dt/(.00009+dt);
+        const double pipeMetal=(.06+.16*load)*upper.step(pulseEdge)+(.045+.10*load)*headerShell.step(exhaustValveRise)
+            +(.035+.09*load)*collectorShell.step(.65*jetEdge+.35*exhaustValveRise);
         const double exhaust=((.82-.16*load)*exhaustBody+(.65+.45*load)*radiationLP+.18*wave+pipeMetal+(.65+.55*load)*outletPresence+.20*jetEdge)
             *(1.0+.40*load+1.15*idleWeight);
         // Deterministic turbulence, compressor tonal component and lift-off relief.
@@ -199,8 +206,9 @@ struct Renderer {
         blockForceLP+=(blockForce-blockForceDC-blockForceLP)*dt/(.00065+dt);
         const double forceEdge=blockForce-blockForceDC-blockForceLP;
         const double metalExcitation=runnerMix-blockDC-blockLP+.35*forceEdge;
-        const double metal=.18*mechanicalMode.step(metalExcitation)+.09*rasp.step(metalExcitation);
-        const double mechanical=.22*blockLP+.08*radiationLP+.045*blockForceLP+.055*forceEdge+metal*(.35+.65*load)
+        const double metal=.18*mechanicalMode.step(metalExcitation)+.09*rasp.step(metalExcitation)
+            +.14*blockRib.step(forceEdge)+.055*coverMode.step(impact);
+        const double mechanical=.22*blockLP+.08*radiationLP+.045*blockForceLP+.055*forceEdge+metal*(.65+.65*load)
             +(.045+.035*rpm/8000)*valveShell.step(impact)+.018*impact;
         mechanicalDC+=(mechanical-mechanicalDC)*dt/(.025+dt);
         stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical-mechanicalDC;
