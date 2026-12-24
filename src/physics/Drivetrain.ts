@@ -23,6 +23,12 @@ export class Drivetrain {
  get rpmFraction(){return clamp(this.rpm/this.profile.redline,0,1);}
  rpm=900;gear=1;clutch=0;private shiftTime=0;private cooldown=0;
  reset(){this.telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:0,clutchLossKw:0};this.rpm=this.electric?0:900;this.gear=1;this.clutch=0;this.shiftTime=0;this.cooldown=0;}
+ freeRev(dt:number,throttle:number){
+  this.clutch=0;this.shiftTime=0;this.cooldown=0;
+  const target=this.electric?0:900+clamp(throttle,0,1)*(this.profile.redline-900);
+  this.rpm=clamp(this.rpm+clamp(target-this.rpm,-4200*dt,6500*dt),this.electric?0:850,this.profile.redline);
+  this.telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:this.rpm,clutchLossKw:0};
+ }
  step(dt:number,throttle:number,leftOmega:number,rightOmega:number,handbrake=0){
   throttle=clamp(throttle,0,1);
   const shaft=Math.max(0,(leftOmega+rightOmega)/2);if(this.electric){const ratio=this.profile.ratios[0]*this.setup.finalDrive;this.rpm=shaft*ratio*60/(2*Math.PI);this.gear=1;this.clutch=1;return splitLsd(throttle*engineTorque(this.rpm,this.profile.curve)*limitedPowerScale(this.profile,this.setup.power)*ratio*.94,leftOmega,rightOmega,this.setup.lsd);}
