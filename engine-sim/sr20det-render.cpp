@@ -43,12 +43,13 @@ struct Renderer {
         for(int i=0;i<4;i++)runnerDelay[i]=std::clamp(int(lengths[i]/440*rate+.5),1,255);
         echo=std::clamp(int(2*.62/440*rate),1,1023);
     }
-    float step(double targetRpm,double targetLoad) {
+    float step(double targetRpm,double targetLoad,double cut) {
         const double dt=1/rate;
         const double smooth=dt/(0.025+dt);
         rpm+=(targetRpm-rpm)*smooth;
         load+=(targetLoad-load)*smooth;
-        const double pressure=engine.step(rpm,load,dt);
+        const double ignition=(cut>.5 || (targetLoad<.015 && rpm>1800))?0.0:1.0;
+        const double pressure=engine.step(rpm,load,dt,ignition);
         // Remove static pressure, then apply provisional radiation bandwidth.
         dc+=(pressure-dc)*(dt/(0.035+dt));
         lp+=(pressure-dc-lp)*(dt/(0.00006+dt));
@@ -100,17 +101,20 @@ Renderer* sr20_create(double rate) {
     return new(std::nothrow) Renderer(rate);
 }
 void sr20_destroy(Renderer* r){delete r;}
-int sr20_render(Renderer* r,float* out,int frames,double rpm,double load){
-    if(!r||!out||frames<1||frames>4096||!std::isfinite(rpm)||!std::isfinite(load)) return 0;
+int sr20_render_control(Renderer* r,float* out,int frames,double rpm,double load,double cut){
+    if(!r||!out||frames<1||frames>4096||!std::isfinite(rpm)||!std::isfinite(load)||!std::isfinite(cut)) return 0;
     rpm=std::clamp(rpm,650.0,8000.0);
     load=std::clamp(load,0.0,1.0);
     for(int i=0;i<frames;++i){
-        out[i]=r->step(rpm,load);
+        out[i]=r->step(rpm,load,cut);
         if(!std::isfinite(out[i])) {
             std::fill(out,out+frames,0.0f);
             return 0;
         }
     }
     return frames;
+}
+int sr20_render(Renderer* r,float* out,int frames,double rpm,double load){
+    return sr20_render_control(r,out,frames,rpm,load,0);
 }
 }
