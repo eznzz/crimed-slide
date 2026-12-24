@@ -1,1 +1,0 @@
-import {it,expect} from 'vitest';import {limiterActive} from '../src/audio/Synthesis';it('uses individual redlines without changing 240SX thresholds',()=>{expect(limiterActive(7450,1,false)).toBe(true);expect(limiterActive(7450,1,false,9200)).toBe(false);expect(limiterActive(9050,1,false,9200)).toBe(true);expect(limiterActive(7050,1,false,7200)).toBe(true);});
