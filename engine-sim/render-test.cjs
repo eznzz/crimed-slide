@@ -3,7 +3,7 @@ const path = require('node:path');
 const createModule = require(path.resolve(process.argv[2]));
 (async()=>{
  const m=await createModule();
- const n=128, ptr=m._malloc(n*4);
+ const n=128, ptr=m._malloc(n*4*4);
  try {
   for(const rate of [44100,48000,96000]){
    const r=m._sr20_create(rate); assert.ok(r);
@@ -36,6 +36,16 @@ const createModule = require(path.resolve(process.argv[2]));
      for(const x of m.HEAPF32.subarray(ptr/4,ptr/4+n))
       assert.ok(Number.isFinite(x)&&Math.abs(x)<=.80001);
     }
+    const energy=[0,0,0,0];
+    for(let b=0;b<Math.ceil(rate/n);b++){
+     assert.equal(m._sr20_render_stems(r,ptr,n,3500,.8,0),n);
+     for(let j=0;j<4;j++)for(let i=0;i<n;i++){
+      const x=m.HEAPF32[ptr/4+j*n+i];
+      assert.ok(Number.isFinite(x)&&Math.abs(x)<=.80001);
+      energy[j]+=x*x;
+     }
+    }
+    for(const e of energy)assert.ok(e>1e-8);
     assert.equal(m._sr20_render_control(r,ptr,n,7400,1,NaN),0);
     assert.equal(m._sr20_render(r,ptr,128,NaN,.2),0);
     assert.equal(m._sr20_render(r,ptr,0,850,.2),0);
