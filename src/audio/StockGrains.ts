@@ -32,15 +32,15 @@ export class StockGrains {
  const c=this.ctx;if(!this.active||c.state!=='running'){this.next=0;return;}
  if(this.next<c.currentTime)this.next=c.currentTime+.015;
  while(this.next<c.currentTime+.065){
- const target=Math.max(850,this.rpm);
- const ranked=this.grains.map((g,i)=>({g,i,score:Math.abs(Math.log(g.rpm/target))+ (this.history.includes(i)?.35:0)+Math.random()*.025})).sort((a,b)=>a.score-b.score);
+ const target=Math.max(850,this.rpm);const clock=30/target;
+ const ranked=this.grains.map((g,i)=>({g,i,score:Math.abs(Math.log(g.rpm/target))+ (this.history.some(k=>Math.abs(this.grains[k].offset-g.offset)<.045)?.55:0)+Math.random()*.035})).sort((a,b)=>a.score-b.score);
  const {g,i}=ranked[0];this.history.push(i);if(this.history.length>24)this.history.shift();
- const rate=Math.max(.2,Math.min(2.2,target/g.rpm)),duration=g.span/rate;
+ const rate=target/g.rpm,duration=g.span/rate;const hop=clock;
  const source=c.createBufferSource(),gain=c.createGain();source.buffer=this.buffer;source.playbackRate.value=rate;
- const amp=.22*(.65+.35*this.load)*Math.min(2,.18/Math.max(.03,g.rms));
+ const amp=.22*(.65+.35*this.load)*Math.min(2,.18/Math.max(.03,g.rms))*Math.min(1,2*hop/duration);
  const curve=new Float32Array(33);for(let j=0;j<curve.length;j++)curve[j]=amp*.5*(1-Math.cos(2*Math.PI*j/32));
  gain.gain.setValueCurveAtTime(curve,this.next,duration);source.connect(gain).connect(this.output);
- source.onended=()=>{source.disconnect();gain.disconnect();};source.start(this.next,g.offset,g.span);this.next+=duration*.5;
+ source.onended=()=>{source.disconnect();gain.disconnect();};source.start(this.next,g.offset,g.span);this.next+=hop;
  }
  }
 }
