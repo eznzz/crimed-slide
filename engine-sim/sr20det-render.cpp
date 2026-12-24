@@ -23,7 +23,7 @@ struct Renderer {
     Engine engine;
     double rate, rpm=850, load=0.2, dc=0, lp=0;
     Resonator pipe,mid,upper,rasp,intakeMode,mechanicalMode;
-    double exhaustBody=0;
+    double exhaustBody=0, pulseBody=0;
     double mechanicalPhase=0,mechanicalNoise=0;
     double limiterClock=0;bool limiter=false;
     double stems[3]={};
@@ -100,7 +100,11 @@ struct Renderer {
         const double edge=wave-exhaustBody;
         const double drive=.85+.65*load;
         const double shaped=std::tanh(drive*wave)/drive;
-        const double exhaust=.72*shaped+.32*pipe.step(wave)+.22*mid.step(wave)+(.06+.08*load)*upper.step(wave)+load*(.08*edge+.06*rasp.step(edge));
+        // Radiation from the faster runner pressure edges restores broadband firing detail.
+        pulseBody+=(runnerMix-pulseBody)*dt/(.00065+dt);
+        const double pulseEdge=runnerMix-pulseBody;
+        const double radiation=std::tanh(pulseEdge*2.0)*(.12+.28*load);
+        const double exhaust=(.48*shaped+.22*pipe.step(wave)+.24*mid.step(wave)+(.10+.14*load)*upper.step(wave)+load*(.16*edge+.10*rasp.step(edge))+radiation)*(.55+.75*load);
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
         const double noise=double(rng)/2147483648.0-1.0;
