@@ -45,7 +45,7 @@ export class DrivingAudio {
  this.bus?.gain.setTargetAtTime(active?1:0,t,.05);this.grains?.update(rpm,load,active,p.drivetrain.rpmFraction);
  const dt=Math.max(0,Math.min(.1,t-this.previousTime));this.previousTime=t;
  this.boost+=(active?load*unit((rpm-2200)/3000)-this.boost:-this.boost)*(1-Math.exp(-dt*2.2));
- if(active&&this.previousLoad>.65&&load<.25&&this.boost>.25&&t-this.lastDump>.65&&this.dumpBuffers.length===2){this.lastDump=t;const strength=this.boost;this.dumpBuffers.forEach((buffer,i)=>{const source=c.createBufferSource(),gain=c.createGain(),at=t+i*.1;source.buffer=buffer;source.playbackRate.value=Math.pow(2,(100+(Math.random()-.5)*100)/1200);gain.gain.setValueAtTime((i===0?.12:.19)*strength,at);gain.gain.setTargetAtTime(0,at+Math.min(.8,buffer.duration*.6),.15);source.connect(gain).connect(this.channels.get('engine')?.gain??this.bus!);source.onended=()=>{source.disconnect();gain.disconnect();};source.start(at);});this.boost=0;}
+ if(active&&this.previousLoad>.65&&load<.25&&this.boost>.25&&t-this.lastDump>.65&&this.dumpBuffers.length===2){this.lastDump=t;const strength=this.boost;this.dumpBuffers.forEach((buffer,i)=>{const source=c.createBufferSource(),gain=c.createGain(),at=t+i*.1;source.buffer=buffer;source.playbackRate.value=Math.pow(2,(100+(Math.random()-.5)*100)/1200);gain.gain.setValueAtTime((i===0?.09:.14)*strength,at);gain.gain.setTargetAtTime(0,at+Math.min(.8,buffer.duration*.6),.15);source.connect(gain).connect(this.channels.get('engine')?.gain??this.bus!);source.onended=()=>{source.disconnect();gain.disconnect();};source.start(at);});this.boost=0;}
  this.previousLoad=active?load:0;
  const hasIdle=this.voices.some(v=>v.spec.load==='idle');const running=hasIdle?unit((rpm-950)/850):1;
  for(const channel of ['engine','exhaust','shared'] as const)for(const kind of ['on','off','idle','shared'] as const){const group=this.voices.filter(v=>(v.spec.channel??'shared')===channel&&(v.spec.load??'shared')===kind).sort((a,b)=>a.spec.rpm-b.spec.rpm);if(!group.length)continue;
@@ -55,6 +55,6 @@ export class DrivingAudio {
  let hi=group.findIndex(v=>v.spec.rpm>=rpm);if(hi<0)hi=group.length-1;const lo=rpm>=group[hi].spec.rpm?hi:Math.max(0,hi-1);const x=lo===hi?0:unit(Math.log(rpm/group[lo].spec.rpm)/Math.log(group[hi].spec.rpm/group[lo].spec.rpm));
  group.forEach((v,i)=>{const w=lo===hi?(i===lo?1:0):i===lo?Math.cos(x*Math.PI/2):i===hi?Math.sin(x*Math.PI/2):0;v.source.playbackRate.setTargetAtTime(Math.max(.4,Math.min(2.5,rpm/v.spec.rpm)),t,.025);v.gain.gain.setTargetAtTime(w*level*channelGain,t,.035);});
  }
- const z=unit(Number(tunnel));[z,unit(wall)*(1-z)*acousticZones.wall.wet,unit(overpass)*(1-z)*acousticZones.overpass.wet].forEach((v,i)=>this.sends[i]?.gain.setTargetAtTime(active?v:0,t,.12));
+ const z=unit(Number(tunnel));[z*1.05,unit(wall)*(1-z)*acousticZones.wall.wet,unit(overpass)*(1-z)*acousticZones.overpass.wet].forEach((v,i)=>this.sends[i]?.gain.setTargetAtTime(active?v:0,t,.12));
  }
 }
