@@ -22,7 +22,7 @@ export class DrivingAudio {
  }
  private async load(){
  const c=this.ctx!,bus=this.bus!;
- const banks:Record<string,string>={'240sx':'str6sr20/player','stock-s13':'str6sr20/player','stock-s15':'str6sr20/player','180sx':'k20a/player','s15':'rb26dett/player','r34':'rb26dett/player','stock-r34':'rb26dett/player'};
+ const banks:Record<string,string>={'240sx':'str6sr20/player','stock-s13':'str6sr20/player','stock-s15':'str6sr20/player','180sx':'str6sr20/player','s15':'str6sr20/player','r34':'rb26dett/player','stock-r34':'rb26dett/player'};
  const bank=banks[this.profile.id];if(!bank)return;
  const base=import.meta.env.BASE_URL+'audio/engines/source/'+bank+'/';
  if(bank==='str6sr20/player'){void Promise.all(['7.wav','3.wav'].map(async file=>{const r=await fetch(base+file);if(!r.ok)throw Error(file);return c.decodeAudioData(await r.arrayBuffer());})).then(b=>{this.dumpBuffers=b;}).catch(console.warn);}
