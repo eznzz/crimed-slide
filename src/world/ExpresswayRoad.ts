@@ -161,7 +161,7 @@ export class ExpresswayRoad{
  }
 
  yield g;
- this.generatorStage='tunnelShell';if(inside&&this.tunnelV2){yield* this.tunnelV2.add(g,a,b);}else if(inside){
+ this.generatorStage='tunnelShell';if(inside&&this.tunnelV2){yield* this.tunnelV2.add(g,a,b);}else if(!inside&&this.tunnelV2){yield* this.tunnelV2.approach(g,a,b);}else if(inside){
  // Closed exterior shell.
  const shell=(o:number,y:number,width:number,h:number,start:number,end:number)=>{const count=Math.ceil((end-start)/4),mesh=new T.InstancedMesh(this.box,this.concrete,count);for(let i=0;i<count;i++){const len=(end-start)/count,s=start+(i+.5)*len,p=point(s,o),q=point(s+1,o);d.position.set(p.x,p.y+y,p.z);d.rotation.set(0,Math.atan2(q.x-p.x,q.z-p.z),0);d.scale.set(width,h,len+.15);d.updateMatrix();mesh.setMatrixAt(i,d.matrix);}g.add(mesh);};
  if(this.stableShell){for(const side of [-1,1]){const inner=side*(w+.7),outer=side*(w+2);g.add(this.strip(a,b,outer,outer,0,6.7,this.concrete),this.strip(a,b,inner,outer,0,0,this.concrete));}g.add(this.strip(a,b,-w-2,w+2,6.7,6.7,this.concrete));}else{for(const side of [-1,1])shell(side*(w+1.35),2.9,1.3,5.8,a,b);shell(0,6.25,2*w+4,.9,a,b);}

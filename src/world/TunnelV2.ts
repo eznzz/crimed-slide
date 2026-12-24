@@ -59,6 +59,28 @@ export class TunnelV2{
  for(let i=0;i<=rows;i++){const s=a+(b-a)*i/rows;section.forEach(([o,y],j)=>{const v=point(s,o);p.push(v.x,v.y+y,v.z);uv.push(u[j],s/4);if(i&&j){const k=i*n+j;idx.push(k-n-1,k-n,k-1,k-1,k-n,k);}});}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return new T.Mesh(g,mat);}
  private portal(s:number,extra=.8){const inner=tunnelSection(),outer=tunnelSection(extra),p:number[]=[],uv:number[]=[],idx:number[]=[];inner.forEach(([x,y],i)=>{for(const [o,h] of [[x,y],outer[i]]){const v=point(s,o);p.push(v.x,v.y+h,v.z);uv.push(o/2,h/2);}if(i){const k=i*2;idx.push(k-2,k-1,k,k,k-1,k+1);}});const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return new T.Mesh(g,this.outer);}
+ // Approach walls stay outside the existing barrier and road envelope.
+ *approach(g:T.Group,a:number,b:number):Generator<T.Group,void,unknown>{
+  const w=HALF_WIDTH+2.05;
+  for(const boundary of [a,b]){
+   const direction=boundary===a?1:-1;
+   if(!tunnel(boundary-direction))continue;
+   const length=24,rows=12;
+   for(const side of [-1,1]){
+    const p:number[]=[],uv:number[]=[],idx:number[]=[];
+    for(let i=0;i<=rows;i++){
+     const t=i/rows,s=boundary+direction*t*length,h=1.1+3.1*(1-t)*(1-t);
+     for(const [o,y] of [[side*w,0],[side*w,h],[side*(w+.45),h],[side*(w+.45),0]]){
+      const v=point(s,o);p.push(v.x,v.y+y,v.z);uv.push(y/2,s/4);
+     }
+     if(i)for(let j=0;j<3;j++){const k=i*4+j;idx.push(k-4,k-3,k,k,k-3,k+1);}
+    }
+    for(const i of [0,rows]){const k=i*4;idx.push(k,k+1,k+2,k,k+2,k+3);}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+    g.add(new T.Mesh(geo,this.outer));yield g;
+   }
+  }
+ }
  *add(g:T.Group,a:number,b:number):Generator<T.Group,void,unknown>{
  const profile=tunnelSection(),w=HALF_WIDTH+.7;
  g.add(this.surface(a,b,profile.slice(0,2),this.panel),this.surface(a,b,profile.slice(-2),this.panel));yield g;

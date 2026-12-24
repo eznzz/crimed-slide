@@ -87,3 +87,6 @@ Shared deterministic Tokyo-inspired lining and concrete albedo 1024², relief 51
 
 ## V19.2 / TUNNEL-03 (VERIFY)
 Add shared 512² procedural metal albedo, deepened portal collars with inner and outer returns, closed lower shell edges, fan mounting plates and static camera-like housings. Extend tunnel gantry suspension to new crown height; legacy height preserved with tunnelV2=0. No new dynamic lights or external assets. Portal approaches/retaining walls and visual lighting calibration remain pending. Main V19.1 CI/deployment still running at branch creation; visual acceptance not established.
+
+## V19.3 / TUNNEL-04 (VERIFY)
+Add tapered 24 m approach retaining walls in adjacent open chunks, outside the existing barrier envelope, only at tunnel boundaries. Geometry follows road point() and is streamed/disposed with chunks. No new materials, lights, textures or road/physics changes. V19.2 CI passed before this update; V19.3 CI and visual acceptance pending. Inspect approach overlap with existing underpass/urban assets before accepting.
