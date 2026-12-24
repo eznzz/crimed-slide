@@ -27,6 +27,35 @@ function spectrum(samples,rate,rpm){
  const m=await createModule();
  const n=128, ptr=m._malloc(n*4*4);
  try {
+  // Independent, deterministic profile comparison at identical operating points.
+  assert.equal(typeof m._sr20_set_exhaust_profile,'function');
+  for(const [rpm,load] of [[850,0],[1500,.2],[3500,.65],[6500,1]]){
+   const rate=48000, outputs=[];
+   for(let profile=0;profile<3;profile++){
+    const r=m._sr20_create(rate);assert.ok(r);
+    try{
+     assert.equal(m._sr20_set_exhaust_profile(r,-1),0);
+     assert.equal(m._sr20_set_exhaust_profile(r,3),0);
+     assert.equal(m._sr20_set_exhaust_profile(r,profile),1);
+     const channels=[[],[],[],[]];
+     for(let b=0;b<Math.ceil(rate*2/n);b++){
+      assert.equal(m._sr20_render_stems(r,ptr,n,rpm,load,0),n);
+      if(b*n>=rate)for(let j=0;j<4;j++)for(let i=0;i<n;i++){
+       const x=m.HEAPF32[ptr/4+j*n+i];assert.ok(Number.isFinite(x)&&Math.abs(x)<=.80001);channels[j].push(x);
+      }
+     }
+     const metrics=channels.map(x=>spectrum(x,rate,rpm));
+     outputs.push(channels[1]);
+     console.log(JSON.stringify({kind:'profile-calibration',profile,rate,rpm,load,metrics,mechanicalVsExhaustDb:20*Math.log10(metrics[3].rms/metrics[1].rms),presenceFraction:metrics[1].bandFractions.slice(2,4).reduce((a,b)=>a+b,0)}));
+    }finally{m._sr20_destroy(r);}
+   }
+   for(let a=0;a<3;a++)for(let b=a+1;b<3;b++){
+    let diff=0,energy=0;
+    for(let i=0;i<outputs[a].length;i++){diff+=(outputs[a][i]-outputs[b][i])**2;energy+=outputs[a][i]**2;}
+    assert.ok(energy>0&&diff/energy>1e-6,'exhaust profiles must produce distinct signals');
+    console.log(JSON.stringify({kind:'profile-difference',rpm,load,a,b,relativeDifferenceDb:10*Math.log10(diff/energy)}));
+   }
+  }
   for(const rate of [44100,48000,96000]){
    const r=m._sr20_create(rate); assert.ok(r);
    try {
