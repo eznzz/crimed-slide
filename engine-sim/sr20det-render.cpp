@@ -25,6 +25,7 @@ struct Renderer {
     Resonator pipe,mid,upper,rasp,intakeMode,mechanicalMode;
     double exhaustBody=0;
     double mechanicalPhase=0,mechanicalNoise=0;
+    double limiterClock=0;bool limiter=false;
     double stems[3]={};
     uint32_t rng=0x5a17c9e3u;
     double turboPhase=0,shaft=0,noiseSlow=0,noiseFast=0,relief=0,lastBoost=0,lastLoad=.2;
@@ -55,7 +56,12 @@ struct Renderer {
         const double smooth=dt/(0.025+dt);
         rpm+=(targetRpm-rpm)*smooth;
         load+=(targetLoad-load)*smooth;
-        const double ignition=(cut>.5 || (targetLoad<.015 && rpm>1800))?0.0:1.0;
+        // Cycle ignition at the acoustic redline instead of a continuous mute.
+        if(targetLoad>.65&&targetRpm>=7450)limiter=true;
+        else if(targetRpm<7350||targetLoad<.45){limiter=false;limiterClock=0;}
+        if(limiter)limiterClock=std::fmod(limiterClock+dt,.085);
+        const bool limiterCut=limiter&&limiterClock<.032;
+        const double ignition=(limiterCut || (cut>.5&&!limiter) || (targetLoad<.015 && rpm>1800))?0.0:1.0;
         const double pressure=engine.step(rpm,load,dt,ignition);
         // Remove static pressure, then apply provisional radiation bandwidth.
         dc+=(pressure-dc)*(dt/(0.035+dt));
