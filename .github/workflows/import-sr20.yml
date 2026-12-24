@@ -21,7 +21,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/sr20 decoded
-          unzip -q audio-import/str6sr20/sound_str6sr20.zip -d /tmp/sr20
+          unzip -q audio-import/str6sr20/sound_str6sr20.zip 'sound_str6sr20/*' -d /tmp/sr20
           cli=$(find /tmp/vgm-build -type f -name vgmstream-cli -executable | head -1)
           test -n "$cli"
           while IFS= read -r -d '' bank; do
@@ -30,8 +30,8 @@ jobs:
             "$cli" -m "$bank" | tee "decoded/$name/metadata.txt"
             "$cli" -S 0 -o "decoded/$name/?s.wav" "$bank"
             test -n "$(find "decoded/$name" -name '*.wav' -print -quit)"
-          done < <(find /tmp/sr20 -iname '*.awc' -print0)
-          find /tmp/sr20 -iname '*.rel' -exec cp {} decoded/ \;
+          done < <(find /tmp/sr20/sound_str6sr20 -iname '*.awc' -print0)
+          find /tmp/sr20/sound_str6sr20 -iname '*.rel' -exec cp {} decoded/ \;
           find decoded -type f
       - uses: actions/upload-artifact@v4
         with:
