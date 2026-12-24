@@ -38,3 +38,10 @@ export function environmentImpulse(rate:number,zone:AcousticZone){
  for(const channel of [l,r]){let energy=0;for(const x of channel)energy+=x*x;const scale=.8/Math.sqrt(Math.max(energy,1e-12));for(let i=0;i<n;i++)channel[i]*=scale;}
  return [l,r] as const;
 }
+
+// rearCos: +1 behind the car, -1 ahead. Elevation reduces body shielding.
+export function directionalRadiation(rearCos:number,elevation:number){
+ const rear=unit((rearCos+1)/2),above=unit(elevation),front=1-rear;
+ const exhaustShadow=front*(1-.65*above),engineShadow=rear*(1-.75*above);
+ return {gain:[1-.32*exhaustShadow,1-.48*engineShadow,1-.22*engineShadow],hz:[11000-7200*exhaustShadow,12000-8000*engineShadow,11000-5300*engineShadow]};
+}
