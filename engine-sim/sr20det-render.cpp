@@ -118,9 +118,9 @@ struct Renderer {
             relief=std::max(relief,lastBoost);
         relief*=std::exp(-dt/.12);
         lastLoad=targetLoad;lastBoost=engine.boost;
-        const double turbo=.012*shaft*shaft*(std::sin(turboPhase)+.10*std::sin(2*turboPhase))+.022*shaft*air;
+        const double turbo=.012*shaft*shaft*(std::sin(turboPhase)+.10*std::sin(2*turboPhase))+.004*shaft*air;
         const double intake=.035*load*intakeMode.step(wave)+.025*load*air;
-        const double blowoff=.23*relief*air;
+        const double blowoff=.055*relief*air;
         // Camshaft/crankshaft orders and valve-train radiation, provisional levels.
         mechanicalPhase=std::fmod(mechanicalPhase+2*pi*rpm/120*dt,2*pi);
         const double valveTick=std::pow(std::max(0.0,std::cos(8*mechanicalPhase)),12);
@@ -128,7 +128,7 @@ struct Renderer {
         const double mechanical=.004*std::sin(2*mechanicalPhase)
             +.003*std::sin(4*mechanicalPhase)
             +(.008+.012*rpm/8000)*mechanicalMode.step(valveTick-.112)
-            +.012*(noise-mechanicalNoise)*rpm/8000;
+            +.0025*(noise-mechanicalNoise)*rpm/8000;
         stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical;
         const double acoustic=stems[0]+stems[1]+stems[2];
         return static_cast<float>(std::tanh(acoustic)*0.8);
