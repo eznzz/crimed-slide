@@ -1,12 +1,18 @@
 name: Engine Sim WASM probe
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/engine-sim-wasm.yml'
+      - 'engine-sim/**'
 permissions:
   contents: read
 jobs:
   acoustic-probe:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Fetch pinned upstream
         run: |
           git clone https://github.com/ange-yaghi/engine-sim.git upstream
@@ -21,6 +27,8 @@ jobs:
         shell: bash
         run: |
           source emsdk/emsdk_env.sh
+          # C++17 inline variables prevent duplicate external definitions across TUs.
+          sed -i 's/extern constexpr double/inline constexpr double/g' upstream/include/constants.h upstream/include/units.h
           mkdir -p out
           cat > probe.cpp <<'CPP'
           #include "low_pass_filter.h"
@@ -40,9 +48,38 @@ jobs:
             return std::abs(last - 1.0f) < 0.001f ? 0 : 3;
           }
           CPP
-          em++ -std=c++17 -O2 -D__forceinline=inline -Iupstream/include probe.cpp upstream/src/filter.cpp upstream/src/low_pass_filter.cpp -o out/probe.js
-          node out/probe.js
+          em++ -std=c++17 -O2 -D__forceinline=inline -Iupstream/include probe.cpp upstream/src/filter.cpp upstream/src/low_pass_filter.cpp -o out/probe.cjs
+          node out/probe.cjs
           cp upstream/LICENSE out/LICENSE
+      - name: Compile and test upstream GasSystem
+        shell: bash
+        run: |
+          source emsdk/emsdk_env.sh
+          # Clang requires an explicit constructor for nested Mix default arguments.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("upstream/include/gas_system.h")
+          s = p.read_text()
+          old = "double p_fuel = 0.0;\n            double p_inert = 1.0;\n            double p_o2 = 0.0;"
+          new = "double p_fuel, p_inert, p_o2;\n            constexpr Mix(double fuel = 0.0, double inert = 1.0, double o2 = 0.0) : p_fuel(fuel), p_inert(inert), p_o2(o2) {}"
+          assert old in s
+          p.write_text(s.replace(old, new, 1))
+          PY
+          em++ -std=c++17 -O2 -Iupstream/include engine-sim/gas-probe.cpp upstream/src/gas_system.cpp -o out/gas-probe.cjs
+          node out/gas-probe.cjs
+      - name: Test SR20DET pressure pulse prototype
+        shell: bash
+        run: |
+          source emsdk/emsdk_env.sh
+          em++ -std=c++17 -O2 -Iupstream/include engine-sim/sr20det-probe.cpp upstream/src/gas_system.cpp -o out/sr20det-probe.cjs
+          node out/sr20det-probe.cjs
+      - name: Build and test streaming SR20DET PCM module
+        shell: bash
+        run: |
+          source emsdk/emsdk_env.sh
+          em++ -std=c++17 -O3 -Iupstream/include engine-sim/sr20det-render.cpp upstream/src/gas_system.cpp --no-entry -sMODULARIZE=1 -sEXPORT_NAME=createSR20 -sENVIRONMENT=node,web,worker -sEXPORTED_FUNCTIONS='["_sr20_create","_sr20_destroy","_sr20_render","_sr20_render_control","_sr20_render_stems","_malloc","_free"]' -o out/sr20det-render.cjs
+          node engine-sim/render-test.cjs out/sr20det-render.cjs
+          em++ -std=c++17 -O3 -Iupstream/include engine-sim/sr20det-render.cpp upstream/src/gas_system.cpp --no-entry -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,worker -sEXPORTED_FUNCTIONS='["_sr20_create","_sr20_destroy","_sr20_render","_sr20_render_control","_sr20_render_stems","_malloc","_free"]' -o out/sr20det-browser.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: engine-sim-acoustic-probe

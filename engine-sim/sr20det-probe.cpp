@@ -1,0 +1,76 @@
+// Experimental reduced-order SR20DET model using upstream Engine Sim GasSystem.
+// Prescribed crank speed and heat release; not a full combustion simulation.
+#include "gas_system.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+constexpr double ambient = 101325.0;
+constexpr double swept = 0.001998 / 4.0;
+constexpr double clearance = swept / (8.5 - 1.0);
+constexpr double pi = 3.141592653589793;
+struct Engine {
+    GasSystem cylinder[4], collector;
+    double phase = 0;
+    double boost = 0;
+    double previous[4] = {};
+    double exhaustPulse[4] = {};
+    const int order[4] = {0, 2, 3, 1};
+    Engine() {
+        collector.initialize(ambient, 0.002, 500);
+        for (int i=0;i<4;++i) {
+            previous[order[i]] = std::fmod(720.0-i*180.0,720.0);
+            cylinder[order[i]].initialize(ambient, volume(previous[order[i]]), 300);
+        }
+    }
+    static double volume(double angle) {
+        return clearance + swept * 0.5 * (1.0-std::cos(angle*pi/180.0));
+    }
+    double step(double rpm, double load, double dt, double ignition=1.0) {
+        phase = std::fmod(phase + rpm*6.0*dt,720.0);
+        static const double valveK = GasSystem::k_28inH2O(100.0);
+        static const double outletK = GasSystem::k_28inH2O(180.0);
+        // Provisional turbo spool model; boost is gauge pressure in atmospheres.
+        const double targetBoost = 0.65 * std::clamp((rpm-1800.0)/2200.0,0.0,1.0) * load*load;
+        boost += (targetBoost-boost)*dt/((targetBoost>boost?0.35:0.18)+dt);
+        const double intake = ambient*(0.35+0.65*load+boost);
+        for(int i=0;i<4;++i) {
+            const int c=order[i];
+            const double a=std::fmod(phase+720.0-i*180.0,720.0);
+            auto &g=cylinder[c];
+            exhaustPulse[c]=0;
+            g.setVolume(volume(a));
+            if(a<previous[c]) g.changeEnergy(g.n()*constants::R*(250.0+1800.0*load)*ignition);
+            if(a>=180 && a<360) {
+                GasSystem::FlowParameters p{};
+                const double lift=std::sin(pi*(a-180)/180);
+                p.k_flow=valveK*lift*lift;
+                exhaustPulse[c]=std::max(0.0,g.pressure()-collector.pressure())*lift*lift;
+                p.dt=dt; p.direction_x=1; p.system_0=&g; p.system_1=&collector;
+                GasSystem::flow(p);
+            }
+            if(a>=360 && a<540) {
+                const double lift=std::sin(pi*(a-360)/180);
+                g.flow(valveK*lift*lift,dt,intake,300);
+            }
+            previous[c]=a;
+        }
+        collector.flow(outletK,dt,ambient,300);
+        return collector.pressure()-ambient;
+    }
+};
+int main(){
+    for(double rpm : {850.0,3000.0,7500.0}) {
+        for(double load : {0.2,0.8}) {
+            Engine e; double lo=1e20,hi=-1e20;
+            for(int i=0;i<96000;++i) {
+                double p=e.step(rpm,load,1.0/48000);
+                if(!std::isfinite(p)||std::abs(p)>5e6) return 1;
+                if(i>=48000){lo=std::min(lo,p);hi=std::max(hi,p);}
+            }
+            std::printf("RPM %.0f load %.1f pressure span %.2f Pa\n",rpm,load,hi-lo);
+            if(hi-lo<1.0) return 2;
+        }
+    }
+    return 0;
+}
