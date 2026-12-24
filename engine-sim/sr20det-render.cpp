@@ -25,6 +25,7 @@ struct Renderer {
     Resonator pipe,mid,upper,rasp,intakeMode,mechanicalMode;
     double exhaustBody=0, pulseBody=0, radiationLP=0, blockDC=0, blockLP=0;
     double outletLow=0,outletHigh=0,mechanicalDC=0;
+    double bodyEnvelope=0,presenceEnvelope=0,voicingGain=1;
     double valvePhase[4]={},valveImpact=0,valveRise=0;
     bool valvePhaseReady=false;
     double blowdown[4]={},blowdownSlow=0,blowdownFast=0;
@@ -175,6 +176,13 @@ struct Renderer {
         outletLow+=(wave-outletLow)*dt/(1/(2*pi*320)+dt);
         outletHigh+=(wave-outletHigh)*dt/(1/(2*pi*2600)+dt);
         const double outletPresence=outletHigh-outletLow;
+        // Slow energy tracking avoids firing-cycle gain modulation.
+        const double envStep=dt/(.18+dt);
+        bodyEnvelope+=(exhaustBody*exhaustBody-bodyEnvelope)*envStep;
+        presenceEnvelope+=(outletPresence*outletPresence-presenceEnvelope)*envStep;
+        const double targetRatio[3]={.10,.15,.19};
+        const double desired=std::clamp(targetRatio[exhaustProfile]*std::sqrt(bodyEnvelope/(presenceEnvelope+1e-8)),1.0,2.4);
+        voicingGain+=(desired-voicingGain)*dt/(.25+dt);
         const double signatureGain[3]={.08,.14,.19};
         double signatureTone=0;
         for(int i=0;i<3;i++){const double response=signature[i].step(outletPresence);if(i==exhaustProfile)signatureTone=signatureGain[i]*response;}
@@ -213,7 +221,8 @@ struct Renderer {
         exhaustValveRise+=(exhaustValveImpact-exhaustValveRise)*dt/(.00009+dt);
         const double pipeMetal=(.06+.16*load)*upper.step(pulseEdge)+(.045+.10*load)*headerShell.step(exhaustValveRise)
             +(.035+.09*load)*collectorShell.step(.65*jetEdge+.35*exhaustValveRise);
-        const double exhaust=((.82-.16*load)*exhaustBody+(.65+.45*load)*radiationLP+.18*wave+pipeMetal+(.65+.55*load)*outletPresence+.20*jetEdge+sportAttack+signatureTone)
+        const double highLoad=load*std::clamp((rpm-4500)/2500,0.0,1.0);
+        const double exhaust=((.82-.16*load-.12*highLoad)*exhaustBody+(.65+.45*load)*radiationLP+.18*wave+pipeMetal+(.65+.55*load)*voicingGain*outletPresence+.20*jetEdge+sportAttack+signatureTone)
             *(1.0+.40*load+1.15*idleWeight);
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
@@ -243,7 +252,7 @@ struct Renderer {
         const double metalExcitation=runnerMix-blockDC-blockLP+.35*forceEdge;
         const double metal=.18*mechanicalMode.step(metalExcitation)+.09*rasp.step(metalExcitation)
             +.14*blockRib.step(forceEdge)+.055*coverMode.step(impact);
-        const double mechanical=.22*blockLP+.08*radiationLP+.045*blockForceLP+.055*forceEdge+metal*(.65+.65*load)
+        const double mechanical=.22*blockLP+.08*radiationLP+.045*blockForceLP+.055*forceEdge+metal*(.65+.65*load+.25*highLoad)
             +(.045+.035*rpm/8000)*valveShell.step(impact)+.018*impact;
         mechanicalDC+=(mechanical-mechanicalDC)*dt/(.025+dt);
         stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical-mechanicalDC;
