@@ -50,6 +50,7 @@ struct Renderer {
     double mufflerAbsorption=0,mufflerReflection=0,tailWall=0;
     // Fixed sport exhaust voicing for the experimental 240SX renderer.
     double sportDrive=0,attackSlow=0,attackFast=0,attackDC=0;
+    double previousTransient=0,nonlinearLP=0;
     int exhaustProfile=1; // 0 stock sport, 1 street sport, 2 racing
     // Effective acoustic lengths and reflection strengths, not measured hardware dimensions.
     const double chamberLength[3]={.78,.62,.38},tailLength[3]={2.65,2.4,1.95};
@@ -202,7 +203,21 @@ struct Renderer {
         attackSlow+=(wave-attackSlow)*dt/(.00075+dt);
         attackFast+=(wave-attackFast)*dt/(.00009+dt);
         const double transient=attackFast-attackSlow;
-        const double shaped=std::tanh(2.5*transient)/2.5+.18*transient*std::abs(transient)/(1+std::abs(transient));
+        // Four interpolated substeps approximate band-limited asymmetric radiation.
+        // Bounded pressure shaping, not a full nonlinear gas-wave solver.
+        const double asymmetry[3]={.10,.18,.24};
+        const double subDt=dt*.25;
+        const double cutoff=std::min(5500.0,rate*.16);
+        const double alpha=subDt/(1/(2*pi*cutoff)+subDt);
+        double shaped=0;
+        for(int k=1;k<=4;k++){
+            const double u=previousTransient+(transient-previousTransient)*(.25*k);
+            const double bounded=std::tanh(2.5*u)/2.5;
+            const double pressure=bounded+asymmetry[exhaustProfile]*bounded*bounded*(.5+.5*sportDrive);
+            nonlinearLP+=(pressure-nonlinearLP)*alpha;
+            shaped+=nonlinearLP*.25;
+        }
+        previousTransient=transient;
         attackDC+=(shaped-attackDC)*dt/(.018+dt);
         const double attackScale[3]={.45,1.0,1.35};
         const double sportAttack=attackScale[exhaustProfile]*(.20+.50*sportDrive)*(shaped-attackDC);
