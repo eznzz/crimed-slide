@@ -33,7 +33,7 @@ export class DrivingAudio {
  out.set(input.subarray(overlap,length),0);
  for(let i=0;i<overlap;i++){const w=.5-.5*Math.cos(Math.PI*i/(overlap-1));out[length-overlap+i]=input[length+i]*(1-w)+input[i]*w;}
  }
- const source=c.createBufferSource(),gain=c.createGain();source.buffer=loop;source.loop=true;gain.gain.value=0;source.connect(gain).connect(master);source.start();gain.gain.setTargetAtTime(.055,c.currentTime,.8);
+ const source=c.createBufferSource(),gain=c.createGain();source.buffer=loop;source.loop=true;gain.gain.value=0;source.connect(gain).connect(master);source.start();gain.gain.setTargetAtTime(.22,c.currentTime,.8);
  }
  private async load(){
  const c=this.ctx!,bus=this.bus!;
