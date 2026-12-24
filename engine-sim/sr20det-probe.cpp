@@ -67,6 +67,8 @@ struct Engine {
     }
 };
 int main(){
+    if(std::abs(Engine::volume(0)-clearance)>1e-12 || std::abs(Engine::volume(180)-clearance-swept)>1e-12 || std::abs(Engine::volume(720)-clearance)>1e-12)return 3;
+    if(Engine::burn(0)!=0 || Engine::burn(48)!=1 || std::abs(Engine::burn(24)-.5)>1e-12)return 4;
     for(double rpm : {850.0,3000.0,7500.0}) {
         for(double load : {0.2,0.8}) {
             Engine e; double lo=1e20,hi=-1e20;
