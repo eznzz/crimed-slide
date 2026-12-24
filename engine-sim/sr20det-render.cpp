@@ -26,6 +26,7 @@ struct Renderer {
     double exhaustBody=0, pulseBody=0, radiationLP=0, blockDC=0, blockLP=0;
     double outletLow=0,outletHigh=0,mechanicalDC=0;
     double bodyEnvelope=0,presenceEnvelope=0,voicingGain=1;
+    double exhaustEnergy=0,mechanicalEnergy=0,mechanicalBalance=1;
     double valvePhase[4]={},valveImpact=0,valveRise=0;
     bool valvePhaseReady=false;
     double blowdown[4]={},blowdownSlow=0,blowdownFast=0;
@@ -255,7 +256,16 @@ struct Renderer {
         const double mechanical=.22*blockLP+.08*radiationLP+.045*blockForceLP+.055*forceEdge+metal*(.65+.65*load+.25*highLoad)
             +(.045+.035*rpm/8000)*valveShell.step(impact)+.018*impact;
         mechanicalDC+=(mechanical-mechanicalDC)*dt/(.025+dt);
-        stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical-mechanicalDC;
+        // Slow source balance, limited to high-load mechanical masking; no broadband AGC.
+        const double mechanicalAC=mechanical-mechanicalDC;
+        const double balanceStep=dt/(.35+dt);
+        exhaustEnergy+=(exhaust*exhaust-exhaustEnergy)*balanceStep;
+        mechanicalEnergy+=(mechanicalAC*mechanicalAC-mechanicalEnergy)*balanceStep;
+        const double ratio[3]={.30,.32,.34};
+        const double correction=std::clamp(ratio[exhaustProfile]*std::sqrt(exhaustEnergy/(mechanicalEnergy+1e-8)),1.0,1.65);
+        const double balanceTarget=1+highLoad*(correction-1);
+        mechanicalBalance+=(balanceTarget-mechanicalBalance)*dt/(.30+dt);
+        stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanicalAC*mechanicalBalance;
         const double acoustic=stems[0]+stems[1]+stems[2];
         return static_cast<float>(std::tanh(acoustic)*0.8);
     }
