@@ -6,6 +6,8 @@ const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 const grainWindow=Float32Array.from({length:65},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/64));
 const cutWindow=Float32Array.from(grainWindow,x=>x*.4);
 const stockCutWindow=Float32Array.from(grainWindow,x=>x*.75);
+const microWindow=Float32Array.from(grainWindow,x=>x*.5);
+const microCutWindow=Float32Array.from(microWindow,x=>x*.75);
 export class RecordedGrains{
  private next=0;private nextIdle=0;private tick=0;private limiting=false;private cursor=new Map<string,number>();private recent=new Map<string,number[]>();private tracks:Ready[]=[];private rpm=900;private load=0;private targetLoad=0;private lastMixTime=0;private active=false;private timer:number;
  private constructor(private ctx:AudioContext,private stock=false){this.timer=window.setInterval(()=>this.schedule(),15);}
@@ -36,11 +38,11 @@ export class RecordedGrains{
  if(this.stock&&!idle){const history=this.recent.get(t.name)??[];const nearest=Math.abs(t.grains[index][1]-hz);const pool=t.grains.map((g,i)=>({i,error:Math.abs(g[1]-hz)})).filter(g=>g.error<=nearest+Math.max(.5,hz*.075));let bestScore=Infinity;for(const g of pool){let score=g.error/Math.max(.5,hz*.075)*.35+Math.random()*.22;for(let j=0;j<history.length;j++){const distance=Math.abs(t.grains[g.i][0]-t.grains[history[history.length-1-j]][0]);score+=Math.max(0,1-distance/.12)*Math.exp(-j/16);}if(score<bestScore){bestScore=score;index=g.i;}}history.push(index);if(history.length>64)history.shift();this.recent.set(t.name,history);}
  this.cursor.set(t.name,index);const best=t.grains[index];
  // Match the actual two-grain sample span to two clock periods.
- const micro=this.stock&&!idle;const rate=best[2]/(2*period),duration=micro?period:2*period;
+ const micro=this.stock&&!idle;const rate=best[2]/(2*period),duration=micro?period*.75:2*period;
  if(duration<.008)continue;
  const source=c.createBufferSource(),windowGain=c.createGain();source.buffer=t.buffer;source.playbackRate.value=rate;source.connect(windowGain).connect(t.output);
- const at=next;if(idle){windowGain.gain.setValueAtTime(0,at);windowGain.gain.linearRampToValueAtTime(1,at+duration*.5);windowGain.gain.linearRampToValueAtTime(0,at+duration);}else{windowGain.gain.setValueCurveAtTime(cut?(this.stock?stockCutWindow:cutWindow):grainWindow,at,duration);}source.onended=()=>{source.disconnect();windowGain.disconnect();};source.start(at,best[0],duration*rate);
- }if(!idleClock)this.tick=this.limiting?this.tick+1:0;next+=this.stock&&!idleClock?period*.5:period;}
+ const at=next;if(idle){windowGain.gain.setValueAtTime(0,at);windowGain.gain.linearRampToValueAtTime(1,at+duration*.5);windowGain.gain.linearRampToValueAtTime(0,at+duration);}else{windowGain.gain.setValueCurveAtTime(micro?(cut?microCutWindow:microWindow):(cut?(this.stock?stockCutWindow:cutWindow):grainWindow),at,duration);}source.onended=()=>{source.disconnect();windowGain.disconnect();};const offset=micro?best[0]+Math.random()*Math.max(0,best[2]-duration*rate):best[0];source.start(at,offset,duration*rate);
+ }if(!idleClock)this.tick=this.limiting?this.tick+(this.stock?.1875:1):0;next+=this.stock&&!idleClock?period*.1875:period;}
  if(idleClock)this.nextIdle=next;else this.next=next;
  }
  }
