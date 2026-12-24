@@ -1,3 +1,4 @@
+import {StockGrains} from './StockGrains';
 import {RecordedGrains} from './RecordedGrains';
 import {Vector3, type Object3D} from 'three';
 import {environmentImpulse,acousticZones,directionalRadiation} from './SpatialAudio';
@@ -11,7 +12,7 @@ export class DrivingAudio {
  constructor(private profile:CarProfile=selectCar(null)){}
  private get stockSr20(){return this.profile.id==='stock-s13'||this.profile.id==='stock-s15';}
  muted=false;onBackfire?:()=>void;
- private grains?:RecordedGrains;private ctx?:AudioContext;private master?:GainNode;private bus?:GainNode;private dry?:GainNode;private limiter?:DynamicsCompressorNode;private meter?:AnalyserNode;private samples?:Float32Array<ArrayBuffer>;private voices:Voice[]=[];private sends:GainNode[]=[];private dumpBuffers:AudioBuffer[]=[];private previousLoad=0;private previousTime=0;private boost=0;private lastDump=-10;private channels=new Map<string,{gain:GainNode;filter:BiquadFilterNode;pan:StereoPannerNode}>();private sourcePosition=new Vector3();private cameraRight=new Vector3();private cameraForward=new Vector3();private cameraPosition=new Vector3();private carPosition=new Vector3();private rear=new Vector3();
+ private stockGrains?:StockGrains;private grains?:RecordedGrains;private ctx?:AudioContext;private master?:GainNode;private bus?:GainNode;private dry?:GainNode;private limiter?:DynamicsCompressorNode;private meter?:AnalyserNode;private samples?:Float32Array<ArrayBuffer>;private voices:Voice[]=[];private sends:GainNode[]=[];private dumpBuffers:AudioBuffer[]=[];private previousLoad=0;private previousTime=0;private boost=0;private lastDump=-10;private channels=new Map<string,{gain:GainNode;filter:BiquadFilterNode;pan:StereoPannerNode}>();private sourcePosition=new Vector3();private cameraRight=new Vector3();private cameraForward=new Vector3();private cameraPosition=new Vector3();private carPosition=new Vector3();private rear=new Vector3();
  unlock(){
  if(this.ctx){void this.ctx.resume().catch(console.warn);return;}
  const c=this.ctx=new AudioContext(),master=this.master=c.createGain(),bus=this.bus=c.createGain();
@@ -41,6 +42,7 @@ export class DrivingAudio {
  const banks:Record<string,string>={'stock-s13':'stock-4cyl/player','stock-s15':'stock-4cyl/player','240sx':'str6sr20/player','180sx':'str6sr20/player','s15':'str6sr20/player'};
  const bank=banks[this.profile.id];if(!bank)return;
  const base=import.meta.env.BASE_URL+'audio/engines/source/'+bank+'/';
+ if(bank==='stock-4cyl/player'){try{this.stockGrains=await StockGrains.load(c,base,bus);return;}catch(e){console.warn('Stock grains unavailable; using recorded loops',e);}}
  if(bank==='str6sr20/player'){void Promise.all(['7.wav','3.wav'].map(async file=>{const r=await fetch(base+file);if(!r.ok)throw Error(file);return c.decodeAudioData(await r.arrayBuffer());})).then(b=>{this.dumpBuffers=b;}).catch(console.warn);}
  if(bank==='str6sr20/player'&&!this.stockSr20){try{this.grains=await RecordedGrains.load(c,base,name=>this.channels.get(name)?.gain??bus,this.stockSr20);return;}catch(e){console.warn('Granular bank failed; using original recorded loops',e);}}
  const response=await fetch(base+'engine-audio.json',{cache:'no-cache'});if(!response.ok)throw Error('Missing bank manifest');
@@ -58,7 +60,7 @@ export class DrivingAudio {
  readOutputLevel(){if(!this.meter||!this.samples)return null;this.meter.getFloatTimeDomainData(this.samples);let e=0,p=0;for(const x of this.samples){e+=x*x;p=Math.max(p,Math.abs(x));}const db=(x:number)=>20*Math.log10(Math.max(1e-8,x));return {rmsDbFS:db(Math.sqrt(e/this.samples.length)),peakDbFS:db(p),compressionDb:-(this.limiter?.reduction??0),windowMs:1000*this.samples.length/this.ctx!.sampleRate};}
  update(p:VehiclePhysics,throttle:number,_surface:SurfaceSample,active:boolean,_mode=1,tunnel:boolean|number=false,wall=0,overpass=0){
  const c=this.ctx;if(!c)return;const t=c.currentTime,rpm=Math.max(1,p.drivetrain.rpm),load=unit(throttle);
- this.bus?.gain.setTargetAtTime(active?1:0,t,.05);this.grains?.update(rpm,load,active,p.drivetrain.rpmFraction);
+ this.bus?.gain.setTargetAtTime(active?1:0,t,.05);this.grains?.update(rpm,load,active,p.drivetrain.rpmFraction);this.stockGrains?.update(rpm,load,active);
  const dt=Math.max(0,Math.min(.1,t-this.previousTime));this.previousTime=t;
  this.boost+=(active?load*unit((rpm-2200)/3000)-this.boost:-this.boost)*(1-Math.exp(-dt*2.2));
  if(active&&this.previousLoad>.65&&load<.25&&this.boost>.25&&t-this.lastDump>.65&&this.dumpBuffers.length===2){this.lastDump=t;const strength=this.boost;this.dumpBuffers.forEach((buffer,i)=>{const source=c.createBufferSource(),gain=c.createGain(),at=t+i*.1;source.buffer=buffer;source.playbackRate.value=Math.pow(2,(100+(Math.random()-.5)*100)/1200);gain.gain.setValueAtTime((i===0?.09:.14)*strength*(this.stockSr20?.12:1),at);gain.gain.setTargetAtTime(0,at+Math.min(.8,buffer.duration*.6),.15);source.connect(gain).connect(this.channels.get('engine')?.gain??this.bus!);source.onended=()=>{source.disconnect();gain.disconnect();};source.start(at);});this.boost=0;}
