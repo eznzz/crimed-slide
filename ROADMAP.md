@@ -328,3 +328,6 @@ Match V2 tunnel fixtures, lining emission and dynamic light hue to the existing 
 
 ## V19.6 / TUNNEL-07 (VERIFY)
 Share fixture spacing, lateral offset and height between tunnel/underpass geometry and dynamic light candidates. Underpass candidates now follow green ceiling fixtures at 8 m, ±3.8 m, 6.14 m; suppress redundant street poles only when roadDetail is enabled. Preserve tunnel 16 m layout, legacy rollback, green hue and existing dynamic light pool size. Active lights remain a subset of visible fixtures. Visual and GPU validation pending.
+
+## V19.7 / TUNNEL-08 (VERIFY)
+First fixture integration pass: neutral procedural 128² diffuser texture, expanded tunnel housing and underpass housing/mount, PointLight anchors immediately below diffuser bottom. Retain pool and spacing. Generated concept is visual reference only; production atlas, directional road masks and actual directional lighting remain pending. PointLights are omnidirectional. No FPS claim.
