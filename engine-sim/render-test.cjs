@@ -29,6 +29,14 @@ const createModule = require(path.resolve(process.argv[2]));
      for(const x of m.HEAPF32.subarray(ptr/4,ptr/4+n))
       assert.ok(Number.isFinite(x)&&Math.abs(x)<=.80001);
     }
+    // Independent ignition cut while throttle remains open.
+    for(let b=0;b<Math.ceil(rate*2/n);b++){
+     const cut=(b%12)<5?1:0;
+     assert.equal(m._sr20_render_control(r,ptr,n,7400,1,cut),n);
+     for(const x of m.HEAPF32.subarray(ptr/4,ptr/4+n))
+      assert.ok(Number.isFinite(x)&&Math.abs(x)<=.80001);
+    }
+    assert.equal(m._sr20_render_control(r,ptr,n,7400,1,NaN),0);
     assert.equal(m._sr20_render(r,ptr,128,NaN,.2),0);
     assert.equal(m._sr20_render(r,ptr,0,850,.2),0);
    } finally {m._sr20_destroy(r);}
