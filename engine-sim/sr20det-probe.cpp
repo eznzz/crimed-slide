@@ -26,7 +26,7 @@ struct Engine {
     static double volume(double angle) {
         return clearance + swept * 0.5 * (1.0-std::cos(angle*pi/180.0));
     }
-    double step(double rpm, double load, double dt) {
+    double step(double rpm, double load, double dt, double ignition=1.0) {
         phase = std::fmod(phase + rpm*6.0*dt,720.0);
         static const double valveK = GasSystem::k_28inH2O(100.0);
         static const double outletK = GasSystem::k_28inH2O(180.0);
@@ -40,7 +40,7 @@ struct Engine {
             auto &g=cylinder[c];
             exhaustPulse[c]=0;
             g.setVolume(volume(a));
-            if(a<previous[c]) g.changeEnergy(g.n()*constants::R*(250.0+1800.0*load));
+            if(a<previous[c]) g.changeEnergy(g.n()*constants::R*(250.0+1800.0*load)*ignition);
             if(a>=180 && a<360) {
                 GasSystem::FlowParameters p{};
                 const double lift=std::sin(pi*(a-180)/180);
