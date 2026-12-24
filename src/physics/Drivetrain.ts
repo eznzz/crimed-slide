@@ -26,7 +26,7 @@ export class Drivetrain {
  private updateManual(dt:number,throttle:number){if(!this.manual)return;this.limiterHold=throttle>.8&&this.rpmFraction>=.985?this.limiterHold+dt:0;if(this.limiterHold>=4){this.manual=false;this.limiterHold=0;}}
  rpm=900;gear=1;clutch=0;private shiftTime=0;private cooldown=0;
  reset(){this.telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:0,clutchLossKw:0};this.manual=false;this.limiterHold=0;this.rpm=this.electric?0:900;this.gear=1;this.clutch=0;this.shiftTime=0;this.cooldown=0;}
- prepareLaunch(){this.clutch=1;this.shiftTime=0;this.cooldown=.65;if(!this.manual)this.gear=1;}
+ prepareLaunch(stationary=true){if(this.electric)return;this.clutch=1;this.shiftTime=0;this.cooldown=.65;if(stationary&&!this.manual)this.gear=1;}
  freeRev(dt:number,throttle:number){
   this.clutch=0;this.shiftTime=0;this.cooldown=0;
   const target=this.electric?0:900+clamp(throttle,0,1)*(this.profile.redline-900);
@@ -34,7 +34,7 @@ export class Drivetrain {
   this.updateManual(dt,throttle);this.telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:this.rpm,clutchLossKw:0};
  }
  step(dt:number,throttle:number,leftOmega:number,rightOmega:number,handbrake=0){
-  throttle=clamp(throttle,0,1);this.updateManual(dt,throttle);
+  throttle=clamp(throttle,0,1);if(handbrake>.5&&throttle>.8&&!this.electric){this.freeRev(dt,throttle);return {left:0,right:0};}this.updateManual(dt,throttle);
   const shaft=Math.max(0,(leftOmega+rightOmega)/2);if(this.electric){const ratio=this.profile.ratios[0]*this.setup.finalDrive;this.rpm=shaft*ratio*60/(2*Math.PI);this.gear=1;this.clutch=1;return splitLsd(throttle*engineTorque(this.rpm,this.profile.curve)*limitedPowerScale(this.profile,this.setup.power)*ratio*.94,leftOmega,rightOmega,this.setup.lsd);}
   let ratio=this.profile.ratios[this.gear-1]*this.setup.finalDrive;
   const shaftRpm=shaft*ratio*60/(2*Math.PI);
@@ -74,6 +74,7 @@ export class Drivetrain {
  }
  // Highway-only virtual final drive, matched to the 310 km/h envelope.
  stepHighway(dt:number,throttle:number,speed:number,radius:number,roadLoad:number,mass:number,handbrake:number){
+  if(handbrake>.5&&throttle>.8&&!this.electric){this.freeRev(dt,throttle);return 0;}
   const p=this.profile,top=310/3.6,shaft=Math.max(0,speed)/Math.max(.15,radius);
   const last=p.ratios[p.ratios.length-1],up=clamp(this.setup.upshift,p.redline*.72,p.redline*.94);
   const final=(p.redline*.94)*2*Math.PI/60/(top/Math.max(.15,radius)*last);
