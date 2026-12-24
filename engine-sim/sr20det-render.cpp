@@ -83,7 +83,14 @@ struct Renderer {
     unsigned runnerCursor=0;
     unsigned cursor=0;
     int echo=1;
+    double afterfireDecay[3]={},valveDecay=0,seatDecay=0,exhaustValveDecay=0,reliefDecay=0;
     explicit Renderer(double sampleRate):rate(sampleRate){
+        const double decaySeconds[3]={.0042,.0028,.0021};
+        for(int i=0;i<3;i++)afterfireDecay[i]=std::exp(-1/(rate*decaySeconds[i]));
+        valveDecay=std::exp(-1/(rate*.00045));
+        seatDecay=std::exp(-1/(rate*.00028));
+        exhaustValveDecay=std::exp(-1/(rate*.00038));
+        reliefDecay=std::exp(-1/(rate*.12));
         // Effective pipe lengths 1.65 m, 0.62 m, 0.25 m; hot gas c=440 m/s.
         pipe.configure(440.0/(4*1.65),2.0,rate);
         mid.configure(440.0/(4*.62),2.8,rate);
@@ -166,9 +173,9 @@ struct Renderer {
         runnerCursor=(runnerCursor+1)%256;
         // Feed a lossy exhaust transmission line from collector and individual runners.
         // Short pressure release into the same exhaust waveguide as combustion.
-        const double decay[3]={.0042,.0028,.0021},rise[3]={.00035,.00020,.00012};
+        const double rise[3]={.00035,.00020,.00012};
         const double shellGain[3]={.06,.12,.17};
-        afterfireEnergy*=std::exp(-dt/decay[exhaustProfile]);
+        afterfireEnergy*=afterfireDecay[exhaustProfile];
         afterfireRise+=(afterfireEnergy-afterfireRise)*dt/(rise[exhaustProfile]+dt);
         afterfireBody+=(afterfireRise-afterfireBody)*dt/(.009+dt);
         afterfireShellDrive+=(afterfireRise-afterfireShellDrive)*dt/(.001+dt);
@@ -262,13 +269,13 @@ struct Renderer {
             valvePhase[i]=a;
         }
         valvePhaseReady=true;
-        valveImpact*=std::exp(-dt/.00045);
+        valveImpact*=valveDecay;
         valveRise+=(valveImpact-valveRise)*dt/(.00007+dt);
-        seatImpact*=std::exp(-dt/.00028);
+        seatImpact*=seatDecay;
         seatRise+=(seatImpact-seatRise)*dt/(.00010+dt);
         const double impact=valveRise;
         const double seatRadiation=seatMode.step(seatRise);
-        exhaustValveImpact*=std::exp(-dt/.00038);
+        exhaustValveImpact*=exhaustValveDecay;
         exhaustValveRise+=(exhaustValveImpact-exhaustValveRise)*dt/(.00009+dt);
         const double pipeMetal=(.06+.16*load)*upper.step(pulseEdge)+(.045+.10*load)*headerShell.step(exhaustValveRise)
             +(.035+.09*load)*collectorShell.step(.65*jetEdge+.35*exhaustValveRise);
@@ -287,7 +294,7 @@ struct Renderer {
         throttleMemory+=(targetLoad-throttleMemory)*dt/(.10+dt);
         if(lastLoad>=.2 && targetLoad<.2 && throttleMemory>.35 && lastBoost>.12)
             relief=std::max(relief,lastBoost);
-        relief*=std::exp(-dt/.12);
+        relief*=reliefDecay;
         lastLoad=targetLoad;lastBoost=engine.boost;
         const double boostWeight=std::clamp(engine.boost/.65,0.0,1.0);
         const double turbo=.0016*shaft*shaft*boostWeight*(std::sin(turboPhase)+.06*std::sin(2*turboPhase))+.00045*shaft*boostWeight*air;
