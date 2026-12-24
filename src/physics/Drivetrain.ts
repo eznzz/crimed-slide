@@ -21,8 +21,11 @@ export class Drivetrain {
  configureEngine(id:string){this.highwayCar=id;this.profile=engineProfile(id);this.capacity=Math.max(420,...this.profile.curve.map(v=>v[1]*1.15));this.electric=id==='leaf';this.reset();}
  telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:0,clutchLossKw:0};
  get rpmFraction(){return clamp(this.rpm/this.profile.redline,0,1);}
+ manual=false;private limiterHold=0;
+ requestShift(direction:number){if(!direction||this.electric)return;this.manual=true;this.limiterHold=0;const next=clamp(this.gear+Math.sign(direction),1,this.profile.ratios.length);if(next!==this.gear){this.gear=next;this.shiftTime=.22;this.cooldown=.65;}}
+ private updateManual(dt:number,throttle:number){if(!this.manual)return;this.limiterHold=throttle>.8&&this.rpmFraction>=.985?this.limiterHold+dt:0;if(this.limiterHold>=4){this.manual=false;this.limiterHold=0;}}
  rpm=900;gear=1;clutch=0;private shiftTime=0;private cooldown=0;
- reset(){this.telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:0,clutchLossKw:0};this.rpm=this.electric?0:900;this.gear=1;this.clutch=0;this.shiftTime=0;this.cooldown=0;}
+ reset(){this.telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:0,clutchLossKw:0};this.manual=false;this.limiterHold=0;this.rpm=this.electric?0:900;this.gear=1;this.clutch=0;this.shiftTime=0;this.cooldown=0;}
  freeRev(dt:number,throttle:number){
   this.clutch=0;this.shiftTime=0;this.cooldown=0;
   const target=this.electric?0:900+clamp(throttle,0,1)*(this.profile.redline-900);
@@ -30,14 +33,14 @@ export class Drivetrain {
   this.telemetry={engineNm:0,engineKw:0,shaftKw:0,slipRpm:this.rpm,clutchLossKw:0};
  }
  step(dt:number,throttle:number,leftOmega:number,rightOmega:number,handbrake=0){
-  throttle=clamp(throttle,0,1);
+  throttle=clamp(throttle,0,1);this.updateManual(dt,throttle);
   const shaft=Math.max(0,(leftOmega+rightOmega)/2);if(this.electric){const ratio=this.profile.ratios[0]*this.setup.finalDrive;this.rpm=shaft*ratio*60/(2*Math.PI);this.gear=1;this.clutch=1;return splitLsd(throttle*engineTorque(this.rpm,this.profile.curve)*limitedPowerScale(this.profile,this.setup.power)*ratio*.94,leftOmega,rightOmega,this.setup.lsd);}
   let ratio=this.profile.ratios[this.gear-1]*this.setup.finalDrive;
   const shaftRpm=shaft*ratio*60/(2*Math.PI);
   this.cooldown=Math.max(0,this.cooldown-dt);
   const upshift=clamp(this.setup.upshift,Math.min(3000,this.profile.redline-500),this.profile.redline-200);
   const downshift=clamp(this.setup.downshift,900,upshift*.65);
-  if(this.shiftTime<=0&&this.cooldown<=0&&handbrake<0.5){
+  if(!this.manual&&this.shiftTime<=0&&this.cooldown<=0&&handbrake<0.5){
    const next=this.profile.ratios[this.gear];
    const nextRpm=shaftRpm*(next??this.profile.ratios[this.gear-1])/this.profile.ratios[this.gear-1];
    const normalUpshift=shaftRpm>=upshift&&this.rpm>=upshift-450;
@@ -76,13 +79,14 @@ export class Drivetrain {
   const ratioAt=(g:number)=>p.ratios[g-1]*final;
   this.cooldown=Math.max(0,this.cooldown-dt);
   const linked=shaft*ratioAt(this.gear)*60/(2*Math.PI);
-  if(!this.electric&&this.shiftTime<=0&&this.cooldown<=0){
+  this.updateManual(dt,throttle);
+  if(!this.manual&&!this.electric&&this.shiftTime<=0&&this.cooldown<=0){
    if(this.gear<p.ratios.length&&linked>up){this.gear++;this.shiftTime=.24;this.cooldown=.65;}
    else if(this.gear>1&&linked<Math.min(up*.58,this.setup.downshift)&&shaft*ratioAt(this.gear-1)*60/(2*Math.PI)<up*.92){this.gear--;this.shiftTime=.24;this.cooldown=.65;}
   }
   this.shiftTime=Math.max(0,this.shiftTime-dt);
   const ratio=ratioAt(this.gear),shaftRpm=shaft*ratio*60/(2*Math.PI);
-  const launch=this.electric?0:900+throttle*1700;
+  const launch=this.electric?0:900+throttle*1700+throttle*clamp(1-speed/12,0,1)*Math.max(0,this.rpm-2600)*.85;
   const targetRpm=clamp(Math.max(launch,shaftRpm),this.electric?0:850,p.redline);
   this.rpm+=(targetRpm-this.rpm)*(1-Math.exp(-dt*(this.shiftTime>0?16:9)));
   const targetClutch=this.shiftTime>0||handbrake>.5?0:this.electric?1:clamp((this.rpm-850)/1100,0,1);
