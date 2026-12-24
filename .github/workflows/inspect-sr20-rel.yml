@@ -1,0 +1,43 @@
+name: Inspect SR20 REL sound graph
+on:
+  push:
+    branches: [main]
+    paths: ['audio-import/str6sr20/**', '.github/workflows/inspect-sr20-rel.yml']
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - uses: actions/checkout@v4
+        with:
+          repository: dexyfex/CodeWalker
+          ref: 485d56bec00262ed7fa472261cce7bbc6202b96e
+          path: codewalker
+      - name: Export REL XML
+        run: |
+          mkdir -p /tmp/sr20 rel-export
+          unzip -q audio-import/str6sr20/sound_str6sr20.zip -d /tmp/sr20
+          dotnet new console -o rel-tool --framework net8.0
+          dotnet add rel-tool reference codewalker/CodeWalker.Core/CodeWalker.Core.csproj
+          cat > rel-tool/Program.cs <<'CS'
+          using CodeWalker.GameFiles;
+          foreach (var path in Directory.GetFiles(args[0], "*.rel", SearchOption.AllDirectories)) {
+              var rel = new RelFile();
+              rel.Load(File.ReadAllBytes(path), null);
+              var xml = RelXml.GetXml(rel);
+              if (rel.RelDatasSorted == null || rel.RelDatasSorted.Length == 0) throw new Exception("Empty REL: " + path);
+              File.WriteAllText(Path.Combine(args[1], Path.GetFileName(path) + ".xml"), xml);
+              Console.WriteLine(xml);
+          }
+          CS
+          dotnet run --project rel-tool -- /tmp/sr20 rel-export
+          test "$(find rel-export -name '*.xml' | wc -l)" -ge 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sr20-rel-xml
+          path: rel-export
+          if-no-files-found: error
