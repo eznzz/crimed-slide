@@ -23,7 +23,7 @@ struct Renderer {
     Engine engine;
     double rate, rpm=850, load=0.2, dc=0, lp=0;
     Resonator pipe,mid,upper,rasp,intakeMode,mechanicalMode;
-    double exhaustBody=0, pulseBody=0;
+    double exhaustBody=0, pulseBody=0, radiationLP=0, blockDC=0, blockLP=0;
     double mechanicalPhase=0,mechanicalNoise=0;
     double limiterClock=0;bool limiter=false;
     double stems[3]={};
@@ -83,29 +83,28 @@ struct Renderer {
         }
         runnerCursor=(runnerCursor+1)%256;
         // Feed a lossy exhaust transmission line from collector and individual runners.
-        const double inlet=.65*x-.14*reflected+.35*runnerMix;
+        const double inlet=.55*x-.09*reflected+.65*runnerMix;
         // Temperature-dependent propagation with fractional delay to avoid zipper noise.
         const double soundSpeed=std::sqrt(1.34*287.0*engine.exhaustTemperature);
         tailDelay+=(std::clamp(2.4*rate/soundSpeed,1.0,1022.0)-tailDelay)*dt/(.15+dt);
         tailRound=2*tailDelay;
         const double returning=tailRead(tailRound);
         tailLP+=(returning-tailLP)*dt/(.00024+dt);
-        tail[tailCursor]=inlet-.32*tailLP;
+        tail[tailCursor]=inlet-.19*tailLP;
         const double outlet=tailRead(tailDelay);
         tailCursor=(tailCursor+1)%2048;
         tailDC+=(outlet-tailDC)*dt/(.045+dt);
         const double wave=outlet-tailDC;
-        // Load-dependent pulse shaping and broad exhaust rasp, without an independent tone.
-        exhaustBody+=(wave-exhaustBody)*dt/(.00038+dt);
+        // Broadband pressure radiation: parallel body and transient paths, no tuned oscillator bank.
+        exhaustBody+=(wave-exhaustBody)*dt/(.00085+dt);
+        pulseBody+=(runnerMix-pulseBody)*dt/(.00055+dt);
         const double edge=wave-exhaustBody;
-        const double drive=.85+.65*load;
-        const double shaped=std::tanh(drive*wave)/drive;
-        // Radiation from the faster runner pressure edges restores broadband firing detail.
-        pulseBody+=(runnerMix-pulseBody)*dt/(.00065+dt);
         const double pulseEdge=runnerMix-pulseBody;
-        const double radiation=std::tanh(pulseEdge*2.0)*(.12+.28*load);
+        const double radiation=.72*edge+.45*pulseEdge;
+        radiationLP+=(radiation-radiationLP)*dt/(.000085+dt);
         const double idleWeight=std::clamp((1800-rpm)/950.0,0.0,1.0);
-        const double exhaust=(.68*shaped+.22*pipe.step(wave)+.24*mid.step(wave)+(.10+.14*load)*upper.step(wave)+load*(.28*edge+.18*rasp.step(edge))+1.35*radiation)*(.85+.85*load+1.8*idleWeight);
+        const double exhaust=(.82*exhaustBody+(.65+.45*load)*radiationLP+.18*wave)
+            *(1.0+.55*load+1.15*idleWeight);
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
         const double noise=double(rng)/2147483648.0-1.0;
@@ -119,17 +118,13 @@ struct Renderer {
             relief=std::max(relief,lastBoost);
         relief*=std::exp(-dt/.12);
         lastLoad=targetLoad;lastBoost=engine.boost;
-        const double turbo=.012*shaft*shaft*(std::sin(turboPhase)+.10*std::sin(2*turboPhase))+.001*shaft*air;
-        const double intake=.035*load*intakeMode.step(wave)+.0015*load*air;
+        const double turbo=.0025*shaft*shaft*(std::sin(turboPhase)+.10*std::sin(2*turboPhase))+.001*shaft*air;
+        const double intake=.045*load*exhaustBody+.0005*load*air;
         const double blowoff=.018*relief*air;
-        // Camshaft/crankshaft orders and valve-train radiation, provisional levels.
-        mechanicalPhase=std::fmod(mechanicalPhase+2*pi*rpm/120*dt,2*pi);
-        const double valveTick=std::pow(std::max(0.0,std::cos(8*mechanicalPhase)),12);
-        mechanicalNoise+=(noise-mechanicalNoise)*dt/(.00018+dt);
-        const double mechanical=(.004+.012*idleWeight)*std::sin(2*mechanicalPhase)
-            +.003*std::sin(4*mechanicalPhase)
-            +(.008+.012*rpm/8000)*mechanicalMode.step(valveTick-.112)
-            +.0008*(noise-mechanicalNoise)*rpm/8000;
+        // Engine block radiation derived from pressure excitation rather than free-running tones.
+        blockDC+=(runnerMix-blockDC)*dt/(.012+dt);
+        blockLP+=(runnerMix-blockDC-blockLP)*dt/(.00032+dt);
+        const double mechanical=.30*blockLP+.12*radiationLP;
         stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical;
         const double acoustic=stems[0]+stems[1]+stems[2];
         return static_cast<float>(std::tanh(acoustic)*0.8);
