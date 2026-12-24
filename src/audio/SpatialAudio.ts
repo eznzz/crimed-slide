@@ -10,11 +10,11 @@ export const acousticZones={
  wall:{rt60:.45,wet:.12,hz:6500},
  overpass:{rt60:.7,wet:.19,hz:5500},
  urban:{rt60:1.1,wet:.25,hz:4800},
- tunnel:{rt60:3.6,wet:2.1,hz:5200}
+ tunnel:{rt60:4.2,wet:2.6,hz:6800}
 } as const;
 export function environmentImpulse(rate:number,zone:AcousticZone){
  const {rt60}=acousticZones[zone],n=Math.ceil(rate*rt60);
- const diffuseScale=.018*Math.sqrt(48000/rate);
+ const diffuseScale=(zone==='tunnel'?.026:.018)*Math.sqrt(48000/rate);
  const l=new Float32Array(n),r=new Float32Array(n);
  if(zone==='open')return [l,r] as const;
  let seed=173;
