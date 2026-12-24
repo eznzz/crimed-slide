@@ -12,7 +12,8 @@ describe('original SR20 bank',()=>{
  for(const t of bank.tracks){
  const s=streams.find(s=>s.file===t.file)!;
  expect(s).toBeDefined();
- expect(t.grains.length).toBeGreaterThan(5);
+ const expected:Record<string,number>={"engine_accel":394,"engine_decel":270,"engine_idle":9,"exhaust_accel":388,"exhaust_decel":289,"exhaust_idle":5};
+ expect(t.grains.length).toBe(expected[t.name]);
  let last=-1;
  for(const [offset,hz,duration] of t.grains){
  expect(offset).toBeGreaterThan(last);
