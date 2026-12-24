@@ -340,3 +340,6 @@ Procedural 512² neutral housing texture for both covered zones, 128² soft addi
 
 ## V19.10 / TUNNEL-11 (VERIFY)
 Underpass downward-facing green halo uses one instanced plane batch per chunk; both zones share diffuser thickness and source/halo gap constants. Source 10 mm below emitting face, halo 15 mm below. No new dynamic lights or spacing changes. Acceptance: inspect fixture attachment, road mask alignment, portal transitions, ceiling spill and compare identical route/hardware with fixturePools=0 and tunnelV2=0. Procedural textures remain; generated reference atlas not integrated. Visual and GPU acceptance pending.
+
+## V19.11 / TUNNEL-12 (VERIFY)
+Covered fixture forward activation envelope x3 by default, x4 via fixtureForward=4, x1 via fixtureForward=1. Extend candidate search in travel direction and filter by actual activation envelope before existing nearest/forward-biased pool ranking. Rear envelope, individual light range, intensity settings and pool size unchanged. This extends eligibility, not guaranteed illuminated distance: dense rows and fixed pool may still limit visible benefit. Compare identical route and hardware; verify reverse direction, transitions, FPS and visible reach.

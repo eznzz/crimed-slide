@@ -9,10 +9,12 @@ const profiles=[
 const replacementPanels=()=>typeof location!=='undefined'&&new URLSearchParams(location.search).get('noisePanels')!=='0';
 function zone(s:number){const k=((Math.floor(s/CHUNK)%12)+12)%12;return k<3?(replacementPanels()?3:0):k<5?1:k<8?2:3;}
 export const LIGHT_ACTIVATION_SCALE=5;
+export function coveredForwardScale(value:string|null){return value==='1'?1:value==='4'?4:3;}
 export class ExpresswayLighting{
  private readonly tunnelV2=typeof location!=='undefined'&&new URLSearchParams(location.search).get('tunnelV2')!=='0';
  private readonly detailed=typeof location==='undefined'||new URLSearchParams(location.search).get('roadDetail')!=='0';
  private readonly fixturePools=typeof location==='undefined'||new URLSearchParams(location.search).get('fixturePools')!=='0';
+ private readonly forwardScale=coveredForwardScale(typeof location==='undefined'?null:new URLSearchParams(location.search).get('fixtureForward'));
  private candidateKey='';private candidates:{s:number;side:number;inside:boolean;covered:boolean;offset:number;height:number;distance:number}[]=[];
  private color=new T.Color();private streetColor=new T.Color(STREET_LIGHT_COLOR);private ambient=new T.Color();
  update(s:number,lights:T.PointLight[],hemisphere:T.HemisphereLight,cinematic=false,v14=false,forward=0,continuous=true){
@@ -23,7 +25,8 @@ export class ExpresswayLighting{
  const spacing=mix(a.spacing,b.spacing),offset=mix(a.offset,b.offset),height=mix(a.height,b.height);
  // Match the physical lamp positions in ExpresswayRoad.make. Reassign only
  // outside the useful pool radius, fading by distance before switching.
- const first=Math.floor((s-110*LIGHT_ACTIVATION_SCALE)/CHUNK),last=Math.floor((s+110*LIGHT_ACTIVATION_SCALE)/CHUNK),key=first+':'+last;
+ const direction=forward< -1?-1:1,baseRadius=110*LIGHT_ACTIVATION_SCALE,extended=continuous?baseRadius*this.forwardScale:baseRadius;
+ const first=Math.floor((s-(direction<0?extended:baseRadius))/CHUNK),last=Math.floor((s+(direction>0?extended:baseRadius))/CHUNK),key=first+':'+last;
  const candidates=this.candidates;
  if(key!==this.candidateKey){this.candidateKey=key;candidates.length=0;
  for(let id=first;id<=last;id++){
@@ -32,7 +35,9 @@ export class ExpresswayLighting{
  for(let j=0;j<count;j++){const at=id*CHUNK+(j+.5)*CHUNK/count;for(const side of [-1,1])candidates.push({s:at,side,inside,covered:underpass||(inside&&this.tunnelV2),offset,height,distance:0});}
  }}
  for(const c of candidates)c.distance=Math.hypot(c.s-s,c.offset);
- candidates.sort((a,b)=>(a.distance-(continuous?(forward< -1?-1:1)*(a.s-s)*.48:0))-(b.distance-(continuous?(forward< -1?-1:1)*(b.s-s)*.48:0)));
- lights.forEach((l,i)=>{const c=candidates[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*c.offset);l.position.set(p.x,p.y+c.height,p.z);const profile=profiles[zone(c.s)];l.color.copy(continuous?(this.tunnelV2&&c.inside?this.streetColor:profile.lightColor):this.color);l.distance=continuous?(c.inside?(this.tunnelV2?64:100):64):48;l.intensity=(continuous?profile.intensity:mix(a.intensity,b.intensity))*(this.tunnelV2&&c.inside?T.MathUtils.lerp(.75,.42,tunnelBlend(c.s)):1)*(this.fixturePools&&c.covered?.65:1)*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,(continuous?(c.inside?65:42):32)*LIGHT_ACTIVATION_SCALE,(continuous?(c.inside?110:80):64)*LIGHT_ACTIVATION_SCALE));});
+ const activation=(c:typeof candidates[number])=>continuous&&c.covered&&direction*(c.s-s)>0?this.forwardScale:1;
+ const eligible=candidates.filter(c=>c.distance<=(continuous?(c.inside?110:80):64)*LIGHT_ACTIVATION_SCALE*activation(c));
+ eligible.sort((a,b)=>(a.distance-(continuous?(forward< -1?-1:1)*(a.s-s)*.48:0))-(b.distance-(continuous?(forward< -1?-1:1)*(b.s-s)*.48:0)));
+ lights.forEach((l,i)=>{const c=eligible[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*c.offset);l.position.set(p.x,p.y+c.height,p.z);const profile=profiles[zone(c.s)];l.color.copy(continuous?(this.tunnelV2&&c.inside?this.streetColor:profile.lightColor):this.color);l.distance=continuous?(c.inside?(this.tunnelV2?64:100):64):48;l.intensity=(continuous?profile.intensity:mix(a.intensity,b.intensity))*(this.tunnelV2&&c.inside?T.MathUtils.lerp(.75,.42,tunnelBlend(c.s)):1)*(this.fixturePools&&c.covered?.65:1)*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,(continuous?(c.inside?65:42):32)*LIGHT_ACTIVATION_SCALE*activation(c),(continuous?(c.inside?110:80):64)*LIGHT_ACTIVATION_SCALE*activation(c)));});
  }
 }
