@@ -12,6 +12,7 @@ constexpr double pi = 3.141592653589793;
 struct Engine {
     GasSystem cylinder[4], collector;
     double phase = 0;
+    double boost = 0;
     double previous[4] = {};
     const int order[4] = {0, 2, 3, 1};
     Engine() {
@@ -28,7 +29,10 @@ struct Engine {
         phase = std::fmod(phase + rpm*6.0*dt,720.0);
         static const double valveK = GasSystem::k_28inH2O(100.0);
         static const double outletK = GasSystem::k_28inH2O(180.0);
-        const double intake = ambient*(0.35+0.9*load);
+        // Provisional turbo spool model; boost is gauge pressure in atmospheres.
+        const double targetBoost = 0.65 * std::clamp((rpm-1800.0)/2200.0,0.0,1.0) * load*load;
+        boost += (targetBoost-boost)*dt/((targetBoost>boost?0.35:0.18)+dt);
+        const double intake = ambient*(0.35+0.65*load+boost);
         for(int i=0;i<4;++i) {
             const int c=order[i];
             const double a=std::fmod(phase+720.0-i*180.0,720.0);
