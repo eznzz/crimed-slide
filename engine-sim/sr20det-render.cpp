@@ -104,7 +104,8 @@ struct Renderer {
         pulseBody+=(runnerMix-pulseBody)*dt/(.00065+dt);
         const double pulseEdge=runnerMix-pulseBody;
         const double radiation=std::tanh(pulseEdge*2.0)*(.12+.28*load);
-        const double exhaust=(.48*shaped+.22*pipe.step(wave)+.24*mid.step(wave)+(.10+.14*load)*upper.step(wave)+load*(.16*edge+.10*rasp.step(edge))+radiation)*(.55+.75*load);
+        const double idleWeight=std::clamp((1800-rpm)/950.0,0.0,1.0);
+        const double exhaust=(.68*shaped+.22*pipe.step(wave)+.24*mid.step(wave)+(.10+.14*load)*upper.step(wave)+load*(.28*edge+.18*rasp.step(edge))+1.35*radiation)*(.85+.85*load+1.8*idleWeight);
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
         const double noise=double(rng)/2147483648.0-1.0;
@@ -118,17 +119,17 @@ struct Renderer {
             relief=std::max(relief,lastBoost);
         relief*=std::exp(-dt/.12);
         lastLoad=targetLoad;lastBoost=engine.boost;
-        const double turbo=.012*shaft*shaft*(std::sin(turboPhase)+.10*std::sin(2*turboPhase))+.004*shaft*air;
-        const double intake=.035*load*intakeMode.step(wave)+.025*load*air;
-        const double blowoff=.055*relief*air;
+        const double turbo=.012*shaft*shaft*(std::sin(turboPhase)+.10*std::sin(2*turboPhase))+.001*shaft*air;
+        const double intake=.035*load*intakeMode.step(wave)+.0015*load*air;
+        const double blowoff=.018*relief*air;
         // Camshaft/crankshaft orders and valve-train radiation, provisional levels.
         mechanicalPhase=std::fmod(mechanicalPhase+2*pi*rpm/120*dt,2*pi);
         const double valveTick=std::pow(std::max(0.0,std::cos(8*mechanicalPhase)),12);
         mechanicalNoise+=(noise-mechanicalNoise)*dt/(.00018+dt);
-        const double mechanical=.004*std::sin(2*mechanicalPhase)
+        const double mechanical=(.004+.012*idleWeight)*std::sin(2*mechanicalPhase)
             +.003*std::sin(4*mechanicalPhase)
             +(.008+.012*rpm/8000)*mechanicalMode.step(valveTick-.112)
-            +.0025*(noise-mechanicalNoise)*rpm/8000;
+            +.0008*(noise-mechanicalNoise)*rpm/8000;
         stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical;
         const double acoustic=stems[0]+stems[1]+stems[2];
         return static_cast<float>(std::tanh(acoustic)*0.8);
