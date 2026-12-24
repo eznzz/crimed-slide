@@ -24,6 +24,7 @@ struct Renderer {
     double rate, rpm=850, load=0.2, dc=0, lp=0;
     Resonator pipe,mid,upper,intakeMode,mechanicalMode;
     double mechanicalPhase=0,mechanicalNoise=0;
+    double stems[3]={};
     uint32_t rng=0x5a17c9e3u;
     double turboPhase=0,shaft=0,noiseSlow=0,noiseFast=0,relief=0,lastBoost=0,lastLoad=.2;
     double delay[1024]={};
@@ -90,7 +91,8 @@ struct Renderer {
             +.009*std::sin(4*mechanicalPhase)
             +(.008+.012*rpm/8000)*mechanicalMode.step(valveTick-.112)
             +.012*(noise-mechanicalNoise)*rpm/8000;
-        const double acoustic=exhaust+turbo+intake+blowoff+mechanical;
+        stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical;
+        const double acoustic=stems[0]+stems[1]+stems[2];
         return static_cast<float>(std::tanh(acoustic)*0.8);
     }
 };
@@ -111,6 +113,17 @@ int sr20_render_control(Renderer* r,float* out,int frames,double rpm,double load
             std::fill(out,out+frames,0.0f);
             return 0;
         }
+    }
+    return frames;
+}
+int sr20_render_stems(Renderer* r,float* out,int frames,double rpm,double load,double cut){
+    if(!r||!out||frames<1||frames>4096||!std::isfinite(rpm)||!std::isfinite(load)||!std::isfinite(cut))return 0;
+    rpm=std::clamp(rpm,650.0,8000.0);load=std::clamp(load,0.0,1.0);
+    for(int i=0;i<frames;i++){
+        const float mix=r->step(rpm,load,cut);
+        if(!std::isfinite(mix)){std::fill(out,out+4*frames,0.0f);return 0;}
+        out[i]=mix;
+        for(int j=0;j<3;j++)out[(j+1)*frames+i]=static_cast<float>(.8*std::tanh(r->stems[j]));
     }
     return frames;
 }
