@@ -20,12 +20,12 @@ jobs:
       - name: Export REL XML
         run: |
           mkdir -p /tmp/sr20 rel-export
-          unzip -q audio-import/str6sr20/sound_str6sr20.zip -d /tmp/sr20
+          unzip -q audio-import/str6sr20/sound_str6sr20.zip 'sound_str6sr20/*' -d /tmp/sr20
           dotnet new console -o rel-tool --framework net8.0
           dotnet add rel-tool reference codewalker/CodeWalker.Core/CodeWalker.Core.csproj
           cat > rel-tool/Program.cs <<'CS'
           using CodeWalker.GameFiles;
-          foreach (var path in Directory.GetFiles(args[0], "*.rel", SearchOption.AllDirectories)) {
+          foreach (var path in Directory.GetFiles(args[0], "*.rel", SearchOption.AllDirectories).Where(p => !Path.GetFileName(p).StartsWith("._"))) {
               var rel = new RelFile();
               rel.Load(File.ReadAllBytes(path), null);
               var xml = RelXml.GetXml(rel);
