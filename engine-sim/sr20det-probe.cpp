@@ -19,9 +19,15 @@ struct Engine {
     double previous[4] = {};
     double exhaustPulse[4] = {};
     double burnEnergy[4] = {}, burnFraction[4] = {}, burnDuration[4]={48,48,48,48};
+    double mixtureLoad=.2,cycleMemory[4]={};
     uint32_t combustionRng=0x9e3779b9u;
     double cycleVariation(){combustionRng^=combustionRng<<13;combustionRng^=combustionRng>>17;combustionRng^=combustionRng<<5;return double(combustionRng)/2147483648.0-1.0;}
     static double burn(double angle){const double t=std::clamp(angle/48.0,0.0,1.0);return t*t*(3-2*t);}
+    // Normalized finite-duration Wiebe-like heat release; zero before and unity after combustion.
+    static double heatRelease(double angle,double duration){
+        const double t=std::clamp(angle/duration,0.0,1.0);
+        return -std::expm1(-5*t*t*t)/(-std::expm1(-5.0));
+    }
     const int order[4] = {0, 2, 3, 1};
     Engine() {
         collector.initialize(ambient, 0.002, 500);
@@ -53,6 +59,8 @@ struct Engine {
         const double compressorTemperature=300*(1+(std::pow(1+boost,2.0/7.0)-1)/.72);
         intakeTemperature+=(300+.35*(compressorTemperature-300)-intakeTemperature)*dt/(.12+dt);
         const double intake=intakePressure;
+        // Fuel demand follows throttle with a short asymmetric transient, not an instantaneous heat jump.
+        mixtureLoad+=(load-mixtureLoad)*dt/((load>mixtureLoad?.045:.025)+dt);
         for(int i=0;i<4;++i) {
             const int c=order[i];
             const double a=std::fmod(phase+720.0-i*180.0,720.0);
@@ -60,14 +68,16 @@ struct Engine {
             exhaustPulse[c]=0;
             g.setVolume(volume(a));
             if(a<previous[c]) {
-                const double variation=cycleVariation();
+                const double random=cycleVariation();
+                cycleMemory[c]=.35*cycleMemory[c]+.65*random;
+                const double variation=.7*random+.3*cycleMemory[c];
                 const double spread=.025+.045*(1-load);
                 const double balance[4]={1.0,.985,1.015,.995};
-                burnEnergy[c]=g.n()*constants::R*(250.0+1800.0*load)*ignition*balance[c]*(1+spread*variation);
-                burnDuration[c]=std::clamp(48.0+4.0*variation+3.0*(1-load),40.0,56.0);
+                burnEnergy[c]=g.n()*constants::R*(250.0+1800.0*mixtureLoad)*ignition*balance[c]*(1+spread*variation);
+                burnDuration[c]=std::clamp(46.0+4.0*variation+5.0*(1-mixtureLoad)+4.0*std::clamp((rpm-3000.0)/4500.0,0.0,1.0),40.0,60.0);
                 burnFraction[c]=0;
             }
-            const double fraction=burn(a*48.0/burnDuration[c]);
+            const double fraction=heatRelease(a,burnDuration[c]);
             if(fraction>burnFraction[c]){g.changeEnergy(burnEnergy[c]*(fraction-burnFraction[c]));burnFraction[c]=fraction;}
             if(a>=140 && a<380) {
                 GasSystem::FlowParameters p{};
@@ -96,6 +106,11 @@ struct Engine {
 int main(){
     if(std::abs(Engine::volume(0)-clearance)>1e-12 || std::abs(Engine::volume(180)-clearance-swept)>1e-12 || std::abs(Engine::volume(720)-clearance)>1e-12)return 3;
     if(Engine::burn(0)!=0 || Engine::burn(48)!=1 || std::abs(Engine::burn(24)-.5)>1e-12)return 4;
+    for(double duration : {40.0,48.0,60.0}){
+        double last=0;
+        for(int i=0;i<=100;++i){const double f=Engine::heatRelease(duration*i/100,duration);if(!std::isfinite(f)||f<last||f>1.000000000001)return 6;last=f;}
+        if(std::abs(last-1)>1e-12||Engine::heatRelease(-1,duration)!=0)return 7;
+    }
     for(double rpm : {850.0,3000.0,7500.0}) {
         for(double load : {0.2,0.8}) {
             Engine e; double lo=1e20,hi=-1e20;
