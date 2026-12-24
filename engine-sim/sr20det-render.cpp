@@ -24,6 +24,7 @@ struct Renderer {
     double rate, rpm=850, load=0.2, dc=0, lp=0;
     Resonator pipe,mid,upper,rasp,intakeMode,mechanicalMode;
     double exhaustBody=0, pulseBody=0, radiationLP=0, blockDC=0, blockLP=0;
+    double outletLow=0,outletHigh=0,mechanicalDC=0;
     double valvePhase[4]={},valveImpact=0,valveRise=0;
     bool valvePhaseReady=false;
     double blowdown[4]={},blowdownSlow=0,blowdownFast=0;
@@ -135,6 +136,10 @@ struct Renderer {
         tailCursor=(tailCursor+1)%2048;
         tailDC+=(outlet-tailDC)*dt/(.045+dt);
         const double wave=outlet-tailDC;
+        // Parallel radiation band: preserve the bass path, emphasize pressure-wave detail.
+        outletLow+=(wave-outletLow)*dt/(1/(2*pi*320)+dt);
+        outletHigh+=(wave-outletHigh)*dt/(1/(2*pi*2600)+dt);
+        const double outletPresence=outletHigh-outletLow;
         // Broadband pressure radiation: parallel body and transient paths, no tuned oscillator bank.
         exhaustBody+=(wave-exhaustBody)*dt/(.00085+dt);
         pulseBody+=(runnerMix-pulseBody)*dt/(.00055+dt);
@@ -159,7 +164,7 @@ struct Renderer {
         valveRise+=(valveImpact-valveRise)*dt/(.00007+dt);
         const double impact=valveRise;
         const double pipeMetal=(.06+.16*load)*upper.step(pulseEdge)+(.025+.085*load)*headerShell.step(impact);
-        const double exhaust=(.82*exhaustBody+(.65+.45*load)*radiationLP+.18*wave+pipeMetal)
+        const double exhaust=(.82*exhaustBody+(.65+.45*load)*radiationLP+.18*wave+pipeMetal+(.65+.55*load)*outletPresence+.20*jetEdge)
             *(1.0+.55*load+1.15*idleWeight);
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
@@ -190,7 +195,8 @@ struct Renderer {
         const double metal=.18*mechanicalMode.step(metalExcitation)+.09*rasp.step(metalExcitation);
         const double mechanical=.22*blockLP+.08*radiationLP+.045*blockForceLP+.055*forceEdge+metal*(.35+.65*load)
             +(.045+.035*rpm/8000)*valveShell.step(impact)+.018*impact;
-        stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical;
+        mechanicalDC+=(mechanical-mechanicalDC)*dt/(.025+dt);
+        stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical-mechanicalDC;
         const double acoustic=stems[0]+stems[1]+stems[2];
         return static_cast<float>(std::tanh(acoustic)*0.8);
     }
