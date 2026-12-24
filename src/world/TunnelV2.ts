@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {fixtureDiffuser,fixtureHousing,fixtureHalo} from './FixtureDiffuser';
-import {HALF_WIDTH,point,tunnel,STREET_LIGHT_COLOR,TUNNEL_FIXTURE_SPACING,TUNNEL_FIXTURE_OFFSET,TUNNEL_FIXTURE_HEIGHT} from './ExpresswayProfile';
+import {HALF_WIDTH,point,tunnel,STREET_LIGHT_COLOR,TUNNEL_FIXTURE_SPACING,TUNNEL_FIXTURE_OFFSET,TUNNEL_FIXTURE_HEIGHT,TUNNEL_DIFFUSER_THICKNESS,FIXTURE_HALO_GAP} from './ExpresswayProfile';
 type Section=[number,number];
 // Vertical lower walls, quarter-ellipse shoulders, flat central crown.
 export function tunnelSection(extra=0):Section[]{
@@ -90,7 +90,7 @@ export class TunnelV2{
   }
   for(let s=a+2;s<b;s+=4)add(this.metal,s,side*(w-.11),2.95,.22,.46,.10);
  }
- for(let s=a+TUNNEL_FIXTURE_SPACING/2;s<b;s+=TUNNEL_FIXTURE_SPACING)for(const side of [-1,1]){add(this.housing,s,side*TUNNEL_FIXTURE_OFFSET,6.02,.46,.20,3.4);add(this.led,s,side*TUNNEL_FIXTURE_OFFSET,TUNNEL_FIXTURE_HEIGHT,.34,.07,3.2);add(this.halo,s,side*TUNNEL_FIXTURE_OFFSET,TUNNEL_FIXTURE_HEIGHT-.05,.72,3.65,1,this.haloGeometry,Math.PI/2);add(this.metal,s,side*TUNNEL_FIXTURE_OFFSET,6.52,.08,1.08,.08);}
+ for(let s=a+TUNNEL_FIXTURE_SPACING/2;s<b;s+=TUNNEL_FIXTURE_SPACING)for(const side of [-1,1]){add(this.housing,s,side*TUNNEL_FIXTURE_OFFSET,6.02,.46,.20,3.4);add(this.led,s,side*TUNNEL_FIXTURE_OFFSET,TUNNEL_FIXTURE_HEIGHT,.34,TUNNEL_DIFFUSER_THICKNESS,3.2);add(this.halo,s,side*TUNNEL_FIXTURE_OFFSET,TUNNEL_FIXTURE_HEIGHT-TUNNEL_DIFFUSER_THICKNESS/2-FIXTURE_HALO_GAP,.72,3.65,1,this.haloGeometry,Math.PI/2);add(this.metal,s,side*TUNNEL_FIXTURE_OFFSET,6.52,.08,1.08,.08);}
  for(let s=a+40;s<b;s+=80)for(const o of [-.9,.9]){add(this.metal,s,o,6.32,1,1,1,this.fan,Math.PI/2);for(const end of [-1.3,1.3]){add(this.metal,s+end,o,6.32,1,1,1,this.ring);add(this.dark,s+end*.96,o,6.32,.93,.93,.04);for(const dx of [-.25,0,.25])add(this.metal,s+end*1.01,o+dx,6.32,.035,.8,.04);}add(this.metal,s,o,6.88,.14,.5,.18);add(this.metal,s-1,o,7.02,.36,.16,.28);add(this.metal,s+1,o,7.02,.36,.16,.28);}
  for(let s=a+20;s<b;s+=40)for(const side of [-1,1]){add(this.dark,s,side*(w-.07),1.35,.13,1.65,.92);add(this.red,s,side*(w-.16),1.35,.12,1.48,.76);add(this.metal,s,side*(w-.24),1.4,.04,.12,.22);add(this.green,s,side*(w-.19),2.3,.10,.10,.48);}
  if(((Math.floor(a/160)%3)+3)%3===1){const s=a+80;add(this.dark,s,-w+.10,1.65,.18,2.34,1.3);add(this.metal,s,-w+.22,1.65,.10,2.16,1.12);add(this.sign,s,-w+.29,2.92,1,1,1,this.signGeometry);}

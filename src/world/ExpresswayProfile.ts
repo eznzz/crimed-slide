@@ -17,3 +17,7 @@ export const STREET_LIGHT_COLOR=0xffdfad,TUNNEL_FIXTURE_SPACING=16;
 export const TUNNEL_FIXTURE_OFFSET=3.2,TUNNEL_FIXTURE_HEIGHT=5.88;
 export const UNDERPASS_FIXTURE_SPACING=8,UNDERPASS_FIXTURE_OFFSET=3.8,UNDERPASS_FIXTURE_HEIGHT=6.14;
 export function isUnderpassChunk(id:number){const k=((id%12)+12)%12;return k===3||k===4;}
+
+// Shared emitting-surface offsets, measured from diffuser center.
+export const TUNNEL_DIFFUSER_THICKNESS=.07,UNDERPASS_DIFFUSER_THICKNESS=.12;
+export const FIXTURE_SOURCE_GAP=.01,FIXTURE_HALO_GAP=.015;
