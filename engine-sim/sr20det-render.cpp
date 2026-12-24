@@ -24,10 +24,12 @@ struct Renderer {
     double rate, rpm=850, load=0.2, dc=0, lp=0;
     Resonator pipe,mid,upper,rasp,intakeMode,mechanicalMode;
     double exhaustBody=0, pulseBody=0, radiationLP=0, blockDC=0, blockLP=0;
-    double mechanicalPhase=0,mechanicalNoise=0;
+    double valvePhase[4]={},valveImpact=0,valveRise=0;
+    bool valvePhaseReady=false;
+    Resonator valveShell,headerShell;
     double limiterClock=0;bool limiter=false;
     double afterfireEnergy=0,afterfireBody=0;
-    void afterfire(double strength){afterfireEnergy=std::min(1.5,afterfireEnergy+.65*std::clamp(strength,0.0,1.0));}
+    void afterfire(double strength){afterfireEnergy=std::min(1.5,afterfireEnergy+.23*std::clamp(strength,0.0,1.0));}
     double stems[3]={};
     uint32_t rng=0x5a17c9e3u;
     double turboPhase=0,shaft=0,noiseSlow=0,noiseFast=0,relief=0,lastBoost=0,lastLoad=.2;
@@ -56,6 +58,8 @@ struct Renderer {
         rasp.configure(920,1.3,rate);
         intakeMode.configure(310,1.8,rate);
         mechanicalMode.configure(1850,2.2,rate);
+        valveShell.configure(2650,3.2,rate);
+        headerShell.configure(1150,2.4,rate);
         for(int i=0;i<4;i++)runnerDelay[i]=std::clamp(runnerLength[i]/440*rate,1.0,254.0);
         chamberDelay=.62*rate/440;
         echo=std::clamp(int(2*.62/440*rate),1,1023);
@@ -121,7 +125,22 @@ struct Renderer {
         const double radiation=.85*edge+.22*pulseEdge;
         radiationLP+=(radiation-radiationLP)*dt/(.000085+dt);
         const double idleWeight=std::clamp((1800-rpm)/950.0,0.0,1.0);
-        const double pipeMetal=(.06+.16*load)*upper.step(pulseEdge);
+        // Valve events excite structural modes, with finite-duration impacts.
+        for(int i=0;i<4;i++){
+            const double a=engine.previous[i],old=valvePhase[i];
+            if(valvePhaseReady){
+                const auto crossed=[&](double angle){return a>=old?(old<angle&&a>=angle):(old<angle||a>=angle);};
+                if(crossed(140))valveImpact+=.45+.35*load;
+                if(crossed(380))valveImpact+=.65;
+                if(crossed(580))valveImpact+=.42;
+            }
+            valvePhase[i]=a;
+        }
+        valvePhaseReady=true;
+        valveImpact*=std::exp(-dt/.00045);
+        valveRise+=(valveImpact-valveRise)*dt/(.00007+dt);
+        const double impact=valveRise;
+        const double pipeMetal=(.06+.16*load)*upper.step(pulseEdge)+(.025+.085*load)*headerShell.step(impact);
         const double exhaust=(.82*exhaustBody+(.65+.45*load)*radiationLP+.18*wave+pipeMetal)
             *(1.0+.55*load+1.15*idleWeight);
         // Deterministic turbulence, compressor tonal component and lift-off relief.
@@ -146,7 +165,8 @@ struct Renderer {
         // Damped metal structure response excited only by actual pressure transients.
         const double metalExcitation=runnerMix-blockDC-blockLP;
         const double metal=.18*mechanicalMode.step(metalExcitation)+.09*rasp.step(metalExcitation);
-        const double mechanical=.30*blockLP+.12*radiationLP+metal*(.35+.65*load);
+        const double mechanical=.30*blockLP+.12*radiationLP+metal*(.35+.65*load)
+            +(.045+.035*rpm/8000)*valveShell.step(impact)+.018*impact;
         stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical;
         const double acoustic=stems[0]+stems[1]+stems[2];
         return static_cast<float>(std::tanh(acoustic)*0.8);
