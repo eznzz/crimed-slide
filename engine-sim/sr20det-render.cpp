@@ -64,6 +64,7 @@ struct Renderer {
         return tail[(tailCursor+2048-d)%2048]*(1-f)+tail[(tailCursor+2047-d)%2048]*f;
     }
     double runners[4][256]={},runnerDC[4]={};
+    double runnerReturn[4][256]={},runnerLoss[4]={},collectorWave=0;
     double runnerDelay[4]={};
     const double runnerLength[4]={.36,.41,.39,.45};
     unsigned runnerCursor=0;
@@ -127,11 +128,22 @@ struct Renderer {
             blockPressure[i]+=(engine.cylinder[i].pressure()/1000000.0-blockPressure[i])*dt/(.00018+dt);
             runnerDC[i]+=(p-runnerDC[i])*dt/(.025+dt);
             // Propagate the early jet through its own primary runner, not directly to the collector.
-            runners[i][runnerCursor]=(p-runnerDC[i])/180000.0+.18*blowdown[i];
+            const double returningWave=runnerReturn[i][runnerCursor];
+            runners[i][runnerCursor]=(p-runnerDC[i])/180000.0+.18*blowdown[i]-.16*returningWave;
             runnerDelay[i]+=(std::clamp(runnerLength[i]*rate/soundSpeed,1.0,254.0)-runnerDelay[i])*dt/(.15+dt);
             const unsigned d=static_cast<unsigned>(runnerDelay[i]);const double f=runnerDelay[i]-d;
-            runnerMix+=runners[i][(runnerCursor+256-d)%256]*(1-f)+runners[i][(runnerCursor+255-d)%256]*f;
+            const double arriving=runners[i][(runnerCursor+256-d)%256]*(1-f)+runners[i][(runnerCursor+255-d)%256]*f;
+            const double lossHz=4200.0/(1+.5*runnerLength[i]);
+            runnerLoss[i]+=(arriving-runnerLoss[i])*dt/(1/(2*pi*lossHz)+dt);
+            const double forward=.82*arriving+.18*runnerLoss[i];
+            runnerMix+=forward;
+            // Approximate junction scattering: common collector pressure minus incident wave.
+            const double reflection=std::clamp(.24*collectorWave-.30*forward,-2.0,2.0);
+            runnerReturn[i][(runnerCursor+d)%256]+=reflection*(1-f);
+            runnerReturn[i][(runnerCursor+d+1)%256]+=reflection*f;
         }
+        for(int i=0;i<4;i++)runnerReturn[i][runnerCursor]=0;
+        collectorWave+=(runnerMix*.25-collectorWave)*dt/(.00018+dt);
         runnerCursor=(runnerCursor+1)%256;
         // Feed a lossy exhaust transmission line from collector and individual runners.
         // Short pressure release into the same exhaust waveguide as combustion.
