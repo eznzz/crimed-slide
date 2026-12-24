@@ -24,6 +24,9 @@ struct Renderer {
     double rate, rpm=850, load=0.2, dc=0, lp=0;
     Resonator pipe,mid,upper,intakeMode,mechanicalMode,metalLow,metalHigh;
     double mechanicalPhase=0,mechanicalNoise=0;
+    Resonator body, chest, shell, edge;
+    double runnerTone[4]={}, pulseGain[4]={1,1,1,1}, pulseTarget[4]={1,1,1,1}, previousPulse[4]={};
+    uint32_t pulseRng=0x9e3779b9u;
     double stems[3]={};
     uint32_t rng=0x5a17c9e3u;
     double turboPhase=0,shaft=0,noiseSlow=0,noiseFast=0,relief=0,lastBoost=0,lastLoad=.2;
@@ -39,6 +42,7 @@ struct Renderer {
         mid.configure(440.0/(4*.62),2.8,rate);
         upper.configure(440.0/(4*.25),3.0,rate);
         intakeMode.configure(310,1.8,rate);
+        body.configure(92,2.7,rate);chest.configure(235,2.1,rate);shell.configure(620,2.5,rate);edge.configure(1420,2.0,rate);
         mechanicalMode.configure(1850,2.2,rate);metalLow.configure(980,2.4,rate);metalHigh.configure(2750,2.8,rate);
         const double lengths[4]={.36,.41,.39,.45};
         for(int i=0;i<4;i++)runnerDelay[i]=std::clamp(int(lengths[i]/440*rate+.5),1,255);
@@ -61,12 +65,22 @@ struct Renderer {
         for(int i=0;i<4;i++){
             const double p=engine.exhaustPulse[i];
             runnerDC[i]+=(p-runnerDC[i])*dt/(.025+dt);
-            runners[i][runnerCursor]=(p-runnerDC[i])/180000.0;
+            // Acoustic variation only: one bounded gain target per exhaust event.
+            if(p>100 && previousPulse[i]<=100){pulseRng^=pulseRng<<13;pulseRng^=pulseRng>>17;pulseRng^=pulseRng<<5;pulseTarget[i]=.97+.06*(double(pulseRng)/4294967295.0);}
+            previousPulse[i]=p;
+            pulseGain[i]+=(pulseTarget[i]-pulseGain[i])*dt/(.004+dt);
+            const double raw=(p-runnerDC[i])/180000.0;
+            const double tau=.00018+.000045*i;
+            runnerTone[i]+=(raw-runnerTone[i])*dt/(tau+dt);
+            runners[i][runnerCursor]=pulseGain[i]*(.72*raw+.28*runnerTone[i]);
             runnerMix+=runners[i][(runnerCursor+256-runnerDelay[i])%256];
         }
         runnerCursor=(runnerCursor+1)%256;
         const double wave=x-.22*reflected+.12*runnerMix;
-        const double exhaust=.55*wave+.26*pipe.step(wave)+.20*mid.step(wave)+.11*upper.step(wave);
+        // Parallel damped acoustic modes share the physical pressure excitation.
+        const double idle=1.0-std::clamp((rpm-1000.0)/1800.0,0.0,1.0);
+        const double rich=body.step(wave)*(.18+.12*idle)+chest.step(wave)*.16+shell.step(wave)*(.075+.035*load)+edge.step(wave)*(.025+.025*load);
+        const double exhaust=(.55-.13*idle)*wave+.26*pipe.step(wave)+.20*mid.step(wave)+.11*upper.step(wave)+rich;
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
         const double noise=double(rng)/2147483648.0-1.0;
@@ -85,12 +99,12 @@ struct Renderer {
         const double blowoff=.045*relief*air;
         // Camshaft/crankshaft orders and valve-train radiation, provisional levels.
         mechanicalPhase=std::fmod(mechanicalPhase+2*pi*rpm/120*dt,2*pi);
-        const double valveTick=std::pow(std::max(0.0,std::cos(8*mechanicalPhase)),12);
+        const double valveTick=std::pow(std::max(0.0,std::cos(8*mechanicalPhase)),8);
         mechanicalNoise+=(noise-mechanicalNoise)*dt/(.00018+dt);
         const double mechanical=.012*std::sin(2*mechanicalPhase)
             +.009*std::sin(4*mechanicalPhase)
-            +(.013+.019*rpm/8000)*mechanicalMode.step(valveTick-.112)
-            +.003*(noise-mechanicalNoise)*rpm/8000+.009*metalLow.step(valveTick-.112)+.006*metalHigh.step(valveTick-.112);
+            +(.013+.019*rpm/8000)*(1-.35*idle)*mechanicalMode.step(valveTick-.137)
+            +.003*(noise-mechanicalNoise)*rpm/8000+.009*metalLow.step(valveTick-.137)+.006*metalHigh.step(valveTick-.137);
         stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical;
         const double acoustic=stems[0]+stems[1]+stems[2];
         return static_cast<float>(std::tanh(acoustic)*0.8);
