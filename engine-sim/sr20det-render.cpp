@@ -33,6 +33,8 @@ struct Renderer {
     bool valvePhaseReady=false;
     double blowdown[4]={},blowdownSlow=0,blowdownFast=0;
     double blockPressure[4]={},blockForceDC=0,blockForceLP=0;
+    double sideForce[4]={},sideEdge=0,crankDC=0,crankLP=0;
+    Resonator skirtMode,crankMode;
     Resonator exhaustBark,exhaustRasp;
     Resonator valveShell,headerShell,blockRib,coverMode,collectorShell,headMode;
     double headForce=0,headForceSlow=0;
@@ -93,6 +95,8 @@ struct Renderer {
         blockRib.configure(720,2.0,rate);
         coverMode.configure(3200,2.6,rate);
         headMode.configure(1180,1.8,rate);
+        skirtMode.configure(980,1.7,rate);
+        crankMode.configure(480,1.4,rate);
         collectorShell.configure(1750,2.1,rate);
         afterfireShell.configure(1420,2.5,rate);
         inductionShell.configure(310,1.25,rate);
@@ -319,6 +323,25 @@ struct Renderer {
         blockLP+=(runnerMix-blockDC-blockLP)*dt/(.00032+dt);
         // Damped metal structure response excited only by actual pressure transients.
         // Cylinder pressure excites the block independently of exhaust pressure.
+        // Reduced-order slider-crank force proxies, normalized by 1 MPa piston pressure.
+        double sideTransient=0,crankTorque=0;
+        const double inertia=.12*(rpm/8000.0)*(rpm/8000.0);
+        for(int i=0;i<4;i++){
+            const double theta=engine.previous[i]*pi/180.0;
+            const double sn=std::sin(theta),cs=std::cos(theta);
+            const double rodSin=(.043/.136)*sn;
+            const double rodCos=std::sqrt(1-rodSin*rodSin);
+            const double axial=blockPressure[i]-ambient/1000000.0-inertia*(cs+(.043/.136)*(2*cs*cs-1));
+            const double lateral=std::clamp(axial*rodSin/rodCos,-3.0,3.0);
+            sideForce[i]+=(lateral-sideForce[i])*dt/(.00045+dt);
+            sideTransient+=std::abs(lateral-sideForce[i]);
+            crankTorque+=axial*(sn+cs*rodSin/rodCos);
+        }
+        sideEdge+=(sideTransient-sideEdge)*dt/(.012+dt);
+        crankDC+=(crankTorque-crankDC)*dt/(.025+dt);
+        crankLP+=(crankTorque-crankDC-crankLP)*dt/(.0007+dt);
+        const double pistonRadiation=skirtMode.step(sideTransient-sideEdge);
+        const double crankRadiation=crankMode.step(crankTorque-crankDC-crankLP);
         const double blockForce=blockPressure[0]+blockPressure[1]+blockPressure[2]+blockPressure[3];
         blockForceDC+=(blockForce-blockForceDC)*dt/(.018+dt);
         blockForceLP+=(blockForce-blockForceDC-blockForceLP)*dt/(.00065+dt);
@@ -330,7 +353,7 @@ struct Renderer {
         const double metal=.18*mechanicalMode.step(metalExcitation)+.09*rasp.step(metalExcitation)
             +.14*blockRib.step(forceEdge)+.055*coverMode.step(impact)+(.07+.07*load)*headRadiation;
         const double mechanical=.22*blockLP+.08*radiationLP+.045*blockForceLP+.055*forceEdge+metal*(.65+.65*load+.25*highLoad)
-            +(.045+.035*rpm/8000)*valveShell.step(impact)+.018*impact+(.06+.04*load)*seatRadiation;
+            +(.045+.035*rpm/8000)*valveShell.step(impact)+.018*impact+(.06+.04*load)*seatRadiation+(.045+.045*load)*pistonRadiation+.035*crankRadiation;
         mechanicalDC+=(mechanical-mechanicalDC)*dt/(.025+dt);
         // Slow source balance, limited to high-load mechanical masking; no broadband AGC.
         const double mechanicalAC=mechanical-mechanicalDC;
