@@ -20,6 +20,16 @@ const createModule = require(path.resolve(process.argv[2]));
      const rms=Math.sqrt(sum/count); assert.ok(rms>1e-6);
      console.log({rate,rpm,load,rms,peak});
     }
+    // Repeated throttle lifts, acceleration and deceleration without resetting state.
+    for(let b=0;b<Math.ceil(rate*6/n);b++){
+     const t=b*n/rate, cycle=t%2;
+     const rpm=850+6650*(cycle<1?cycle:2-cycle);
+     const load=cycle<1?1:0;
+     assert.equal(m._sr20_render(r,ptr,n,rpm,load),n);
+     for(const x of m.HEAPF32.subarray(ptr/4,ptr/4+n))
+      assert.ok(Number.isFinite(x)&&Math.abs(x)<=.80001);
+    }
+    assert.equal(m._sr20_render(r,ptr,128,NaN,.2),0);
     assert.equal(m._sr20_render(r,ptr,0,850,.2),0);
    } finally {m._sr20_destroy(r);}
   }
