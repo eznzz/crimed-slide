@@ -27,6 +27,24 @@ function spectrum(samples,rate,rpm){
  const m=await createModule();
  const n=128, ptr=m._malloc(n*4*4);
  try {
+  // Measure render-only throughput after warmup; informational on shared CI runners.
+  for(const rate of [44100,48000,96000]){
+   const r=m._sr20_create(rate);assert.ok(r);
+   try{
+    for(let b=0;b<Math.ceil(rate/n);b++)assert.equal(m._sr20_render_stems(r,ptr,n,3500,.65,0),n);
+    const blocks=Math.ceil(2*rate/n), times=[];
+    for(let b=0;b<blocks;b++){
+     const phase=b/blocks;
+     const start=process.hrtime.bigint();
+     const rendered=m._sr20_render_stems(r,ptr,n,850+6650*phase,.2+.8*phase,0);
+     times.push(Number(process.hrtime.bigint()-start)/1e6);
+     assert.equal(rendered,n);
+    }
+    const total=times.reduce((a,b)=>a+b,0),budget=1000*n/rate;
+    times.sort((a,b)=>a-b);
+    console.log(JSON.stringify({kind:'render-performance',rate,frames:blocks*n,meanMs:total/blocks,p95Ms:times[Math.floor(.95*(blocks-1))],maxMs:times[blocks-1],budgetMs:budget,realtimeFactor:blocks*budget/total,overBudget:times.filter(t=>t>budget).length}));
+   }finally{m._sr20_destroy(r);}
+  }
   // Independent, deterministic profile comparison at identical operating points.
   assert.equal(typeof m._sr20_set_exhaust_profile,'function');
   for(const [rpm,load] of [[850,0],[1500,.2],[3500,.65],[6500,1]]){
