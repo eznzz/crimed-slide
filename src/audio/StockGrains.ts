@@ -1,7 +1,7 @@
 // Dedicated stock bank: no repeating AudioBufferSource loops.
 type Grain={offset:number;rpm:number;period:number;span:number;rms:number};
 export class StockGrains {
- private next=0;private rpm=850;private load=0;private active=false;private history:number[]=[];
+ private next=0;private rpm=850;private load=0;private active=false;private history:number[]=[];private previous:Grain|undefined;
  private constructor(private ctx:AudioContext,private output:AudioNode,private buffer:AudioBuffer,private grains:Grain[]){
  window.setInterval(()=>this.schedule(),12);
  }
@@ -29,16 +29,27 @@ export class StockGrains {
  }
  update(rpm:number,load:number,active:boolean){this.rpm+=(rpm-this.rpm)*.18;this.load+=(load-this.load)*.12;this.active=active;}
  private schedule(){
- const c=this.ctx;if(!this.active||c.state!=='running'){this.next=0;return;}
+ const c=this.ctx;if(!this.active||c.state!=='running'){this.next=0;this.previous=undefined;return;}
  if(this.next<c.currentTime)this.next=c.currentTime+.015;
  while(this.next<c.currentTime+.065){
  const target=Math.max(850,this.rpm);const clock=30/target;
- const ranked=this.grains.map((g,i)=>({g,i,score:Math.abs(Math.log(g.rpm/target))+ (this.history.some(k=>Math.abs(this.grains[k].offset-g.offset)<.045)?.55:0)+Math.random()*.035})).sort((a,b)=>a.score-b.score);
- const {g,i}=ranked[0];this.history.push(i);if(this.history.length>24)this.history.shift();
+ const x=this.buffer.getChannelData(0),sr=this.buffer.sampleRate,prev=this.previous;
+ const coherence=(g:Grain)=>{
+ if(!prev)return 1;
+ let a=0,b=0,d=0;
+ for(let j=0;j<64;j++){
+ const u=x[Math.round((prev.offset+prev.period*(1+j/64))*sr)]||0;
+ const v=x[Math.round((g.offset+g.period*j/64)*sr)]||0;
+ a+=u*v;b+=u*u;d+=v*v;
+ }
+ return a/Math.sqrt(Math.max(1e-12,b*d));
+ };
+ const ranked=this.grains.map((g,i)=>({g,i,score:Math.abs(Math.log(g.rpm/target))+ (this.history.some(k=>Math.abs(this.grains[k].offset-g.offset)<.045)?.55:0)+Math.random()*.015+2*(1-coherence(g))})).sort((a,b)=>a.score-b.score);
+ const {g,i}=ranked[0];this.previous=g;this.history.push(i);if(this.history.length>24)this.history.shift();
  const rate=target/g.rpm,duration=g.span/rate;const hop=clock;
  const source=c.createBufferSource(),gain=c.createGain();source.buffer=this.buffer;source.playbackRate.value=rate;
- const amp=.22*(.65+.35*this.load)*Math.min(2,.18/Math.max(.03,g.rms))*Math.min(1,2*hop/duration);
- const curve=new Float32Array(33);for(let j=0;j<curve.length;j++)curve[j]=amp*.5*(1-Math.cos(2*Math.PI*j/32));
+ const amp=.22*(.65+.35*this.load)*Math.min(2,.18/Math.max(.03,g.rms));
+ const curve=new Float32Array(33);for(let j=0;j<curve.length;j++){const t=j/32*duration/hop;const n=duration/hop;const w=t<1?.5*(1-Math.cos(Math.PI*t)):t>n-1?.5*(1-Math.cos(Math.PI*(n-t))):1;curve[j]=amp*w/Math.max(1,n-1);}
  gain.gain.setValueCurveAtTime(curve,this.next,duration);source.connect(gain).connect(this.output);
  source.onended=()=>{source.disconnect();gain.disconnect();};source.start(this.next,g.offset,g.span);this.next+=hop;
  }
