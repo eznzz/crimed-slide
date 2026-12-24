@@ -31,7 +31,12 @@ struct Renderer {
     double turboPhase=0,shaft=0,noiseSlow=0,noiseFast=0,relief=0,lastBoost=0,lastLoad=.2;
     double delay[1024]={};
     double tail[2048]={},tailLP=0,tailDC=0;
-    unsigned tailCursor=0;int tailDelay=1,tailRound=1;
+    unsigned tailCursor=0;double tailDelay=1,tailRound=1;
+    double tailRead(double delaySamples) const {
+        const unsigned d=static_cast<unsigned>(delaySamples);
+        const double f=delaySamples-d;
+        return tail[(tailCursor+2048-d)%2048]*(1-f)+tail[(tailCursor+2047-d)%2048]*f;
+    }
     double runners[4][256]={},runnerDC[4]={};
     int runnerDelay[4]={};
     unsigned runnerCursor=0;
@@ -79,10 +84,14 @@ struct Renderer {
         runnerCursor=(runnerCursor+1)%256;
         // Feed a lossy exhaust transmission line from collector and individual runners.
         const double inlet=.65*x-.14*reflected+.35*runnerMix;
-        const double returning=tail[(tailCursor+2048-tailRound)%2048];
+        // Temperature-dependent propagation with fractional delay to avoid zipper noise.
+        const double soundSpeed=std::sqrt(1.34*287.0*engine.exhaustTemperature);
+        tailDelay+=(std::clamp(2.4*rate/soundSpeed,1.0,1022.0)-tailDelay)*dt/(.15+dt);
+        tailRound=2*tailDelay;
+        const double returning=tailRead(tailRound);
         tailLP+=(returning-tailLP)*dt/(.00024+dt);
         tail[tailCursor]=inlet-.32*tailLP;
-        const double outlet=tail[(tailCursor+2048-tailDelay)%2048];
+        const double outlet=tailRead(tailDelay);
         tailCursor=(tailCursor+1)%2048;
         tailDC+=(outlet-tailDC)*dt/(.045+dt);
         const double wave=outlet-tailDC;
