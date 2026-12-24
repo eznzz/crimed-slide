@@ -26,6 +26,8 @@ struct Renderer {
     double exhaustBody=0, pulseBody=0, radiationLP=0, blockDC=0, blockLP=0;
     double mechanicalPhase=0,mechanicalNoise=0;
     double limiterClock=0;bool limiter=false;
+    double afterfireEnergy=0,afterfireBody=0;
+    void afterfire(double strength){afterfireEnergy=std::min(1.5,afterfireEnergy+.65*std::clamp(strength,0.0,1.0));}
     double stems[3]={};
     uint32_t rng=0x5a17c9e3u;
     double turboPhase=0,shaft=0,noiseSlow=0,noiseFast=0,relief=0,lastBoost=0,lastLoad=.2;
@@ -90,7 +92,11 @@ struct Renderer {
         }
         runnerCursor=(runnerCursor+1)%256;
         // Feed a lossy exhaust transmission line from collector and individual runners.
-        const double inlet=.55*x-.09*reflected+.65*runnerMix;
+        // Short pressure release into the same exhaust waveguide as combustion.
+        afterfireEnergy*=std::exp(-dt/.0028);
+        afterfireBody+=(afterfireEnergy-afterfireBody)*dt/(.009+dt);
+        const double afterfirePulse=afterfireEnergy-afterfireBody;
+        const double inlet=.55*x-.09*reflected+.65*runnerMix+afterfirePulse;
         // Temperature-dependent propagation with fractional delay to avoid zipper noise.
         chamberDelay+=(std::clamp(.62*rate/soundSpeed,1.0,1022.0)-chamberDelay)*dt/(.15+dt);
         const double chamberReturn=chamberRead(2*chamberDelay);
@@ -169,6 +175,8 @@ int sr20_render_control(Renderer* r,float* out,int frames,double rpm,double load
 int sr20_render_stems(Renderer* r,float* out,int frames,double rpm,double load,double cut){
     if(!r||!out||frames<1||frames>4096||!std::isfinite(rpm)||!std::isfinite(load)||!std::isfinite(cut))return 0;
     rpm=std::clamp(rpm,650.0,8000.0);load=std::clamp(load,0.0,1.0);
+    // Extended control word: 2+strength (no cut), 4+strength (cut). One event per block.
+    if(cut>=2){const bool ignitionCut=cut>=4;r->afterfire(cut-(ignitionCut?4:2));cut=ignitionCut?1:0;}
     for(int i=0;i<frames;i++){
         const float mix=r->step(rpm,load,cut);
         if(!std::isfinite(mix)){std::fill(out,out+4*frames,0.0f);return 0;}
