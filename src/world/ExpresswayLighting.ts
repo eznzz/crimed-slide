@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {CHUNK,point} from './ExpresswayProfile';
+import {CHUNK,point,tunnelBlend} from './ExpresswayProfile';
 const profiles=[
  {color:0xffb35b,ambient:0xb68b60,intensity:330,height:4.1,spacing:8,offset:5.35,fill:.34},
  {color:0xc9f2d4,ambient:0x829f91,intensity:260,height:6.1,spacing:8,offset:3.8,fill:.30},
@@ -10,6 +10,7 @@ const replacementPanels=()=>typeof location!=='undefined'&&new URLSearchParams(l
 function zone(s:number){const k=((Math.floor(s/CHUNK)%12)+12)%12;return k<3?(replacementPanels()?3:0):k<5?1:k<8?2:3;}
 export const LIGHT_ACTIVATION_SCALE=5;
 export class ExpresswayLighting{
+ private readonly tunnelV2=typeof location!=='undefined'&&new URLSearchParams(location.search).get('tunnelV2')!=='0';
  private candidateKey='';private candidates:{s:number;side:number;inside:boolean;distance:number}[]=[];
  private color=new T.Color();private ambient=new T.Color();
  update(s:number,lights:T.PointLight[],hemisphere:T.HemisphereLight,cinematic=false,v14=false,forward=0,continuous=true){
@@ -24,11 +25,11 @@ export class ExpresswayLighting{
  const candidates=this.candidates;
  if(key!==this.candidateKey){this.candidateKey=key;candidates.length=0;
  for(let id=first;id<=last;id++){
- const inside=zone(id*CHUNK+1)===2,count=inside?10:4;
+ const inside=zone(id*CHUNK+1)===2,count=inside?(this.tunnelV2?20:10):4;
  for(let j=0;j<count;j++){const at=id*CHUNK+(j+.5)*CHUNK/count;for(const side of [-1,1])candidates.push({s:at,side,inside,distance:0});}
  }}
- for(const c of candidates)c.distance=Math.hypot(c.s-s,c.inside?4.7:6.25);
+ for(const c of candidates)c.distance=Math.hypot(c.s-s,c.inside?(this.tunnelV2?3.2:4.7):6.25);
  candidates.sort((a,b)=>(a.distance-(continuous?(forward< -1?-1:1)*(a.s-s)*.48:0))-(b.distance-(continuous?(forward< -1?-1:1)*(b.s-s)*.48:0)));
- lights.forEach((l,i)=>{const c=candidates[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*(c.inside?4.7:6.25));l.position.set(p.x,p.y+(c.inside?5.5:8),p.z);const profile=profiles[zone(c.s)];l.color.copy(continuous?profile.lightColor:this.color);l.distance=continuous?(c.inside?100:64):48;l.intensity=(continuous?profile.intensity:mix(a.intensity,b.intensity))*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,(continuous?(c.inside?65:42):32)*LIGHT_ACTIVATION_SCALE,(continuous?(c.inside?110:80):64)*LIGHT_ACTIVATION_SCALE));});
+ lights.forEach((l,i)=>{const c=candidates[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*(c.inside?(this.tunnelV2?3.2:4.7):6.25));l.position.set(p.x,p.y+(c.inside?(this.tunnelV2?5.88:5.5):8),p.z);const profile=profiles[zone(c.s)];l.color.copy(continuous?profile.lightColor:this.color);l.distance=continuous?(c.inside?(this.tunnelV2?64:100):64):48;l.intensity=(continuous?profile.intensity:mix(a.intensity,b.intensity))*(this.tunnelV2&&c.inside?T.MathUtils.lerp(.75,.42,tunnelBlend(c.s)):1)*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,(continuous?(c.inside?65:42):32)*LIGHT_ACTIVATION_SCALE,(continuous?(c.inside?110:80):64)*LIGHT_ACTIVATION_SCALE));});
  }
 }

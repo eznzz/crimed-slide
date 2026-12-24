@@ -24,28 +24,18 @@ function liningMap(panel:boolean){
  if(!panel){ctx.fillStyle='#777d7e';for(const y of [64,960])for(const x of [128,384,640,896]){ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();}}
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;return map;
 }
-function reliefMap(panel:boolean){
- const n=512,data=new Uint8Array(n*n*4);let seed=721;
- for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-  const seam=panel?(x%256<2||y%128<2):(x<2||y<2);
-  const value=seam?65:Math.round((panel?190:165)+(seed>>>24)/255*(panel?5:22));
-  const i=(y*n+x)*4;data.set([value,value,value,255],i);
- }
- const t=new T.DataTexture(data,n,n);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;
-}
 function metalMap(){
  const n=512,data=new Uint8Array(n*n*4);let seed=813;
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const v=174+7*Math.sin(x/n*Math.PI*64)+5*Math.cos(y/n*Math.PI*8+x/n*Math.PI*12)+(seed>>>24)/255*9;const i=(y*n+x)*4;data.set([v,v+2,v+3,255],i);}
  const t=new T.DataTexture(data,n,n);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;
 }
 export class TunnelV2{
- private panelMap=liningMap(true);private concreteMap=liningMap(false);private panelRelief=reliefMap(true);private concreteRelief=reliefMap(false);
- private panel=new T.MeshStandardMaterial({map:this.panelMap,bumpMap:this.panelRelief,bumpScale:.012,roughness:.72,metalness:0,side:T.DoubleSide,emissive:0xdce9ef,emissiveMap:this.panelMap,emissiveIntensity:.46});
- private concrete=new T.MeshStandardMaterial({map:this.concreteMap,bumpMap:this.concreteRelief,bumpScale:.025,roughness:.94,side:T.DoubleSide,emissive:0xc2cbd0,emissiveMap:this.concreteMap,emissiveIntensity:.23});
+ private panelMap=liningMap(true);private concreteMap=liningMap(false);
+ private panel=new T.MeshStandardMaterial({map:this.panelMap,roughness:.72,metalness:0,side:T.DoubleSide,emissive:0xdce9ef,emissiveIntensity:.12});
+ private concrete=new T.MeshStandardMaterial({map:this.concreteMap,roughness:.94,side:T.DoubleSide,emissive:0xc2cbd0,emissiveIntensity:.055});
  private outer=new T.MeshStandardMaterial({color:0x777d80,roughness:.95,side:T.DoubleSide});
- private metalTexture=metalMap();private metal=new T.MeshStandardMaterial({map:this.metalTexture,color:0xb4bdc0,metalness:.35,roughness:.65});
- private dark=new T.MeshStandardMaterial({color:0x252d31,roughness:.9});
+ private metalTexture=metalMap();private metal=new T.MeshStandardMaterial({map:this.metalTexture,color:0xb4bdc0,metalness:.35,roughness:.65,side:T.DoubleSide});
+ private dark=new T.MeshStandardMaterial({color:0x252d31,roughness:.9,side:T.DoubleSide});
  private red=new T.MeshStandardMaterial({color:0x8e2524,roughness:.65,emissive:0x4a0808,emissiveIntensity:.3});
  private led=new T.MeshBasicMaterial({color:0xf1f6ff});
  private green=new T.MeshBasicMaterial({color:0x69c6a2});
@@ -89,7 +79,14 @@ export class TunnelV2{
  for(const s of [a,b])if(!tunnel(s===a?s-1:s+1)){const direction=s===a?-1:1;g.add(this.portal(s,1.15),this.portal(s+direction*.75,1.15),this.surface(Math.min(s,s+direction*.75),Math.max(s,s+direction*.75),tunnelSection(),this.concrete),this.surface(Math.min(s,s+direction*.75),Math.max(s,s+direction*.75),tunnelSection(1.15),this.outer));yield g;}
  const batches=new Map<T.Material,Map<T.BufferGeometry,T.Matrix4[]>>(),d=new T.Object3D();
  const add=(mat:T.Material,s:number,o:number,y:number,x:number,h:number,z:number,geo:T.BufferGeometry=this.box,rx=0)=>{const p=point(s,o),q=point(s+1,o);d.position.set(p.x,p.y+y,p.z);d.rotation.set(0,Math.atan2(p.x-q.x,p.z-q.z),0);d.rotateX(rx);d.scale.set(x,h,z);d.updateMatrix();let byGeo=batches.get(mat);if(!byGeo)batches.set(mat,byGeo=new Map());let list=byGeo.get(geo);if(!list)byGeo.set(geo,list=[]);list.push(d.matrix.clone());};
- for(let s=a+2;s<b;s+=4)for(const side of [-1,1]){add(this.metal,s,side*(w-.10),3.05,.14,.12,3.98);add(this.dark,s,side*(w-.09),2.75,.12,.08,3.98);add(this.metal,s,side*(w-.11),2.95,.22,.46,.10);}
+ for(const side of [-1,1]){
+  for(const [o,y,width,height,mat] of [[w-.10,3.05,.14,.12,this.metal],[w-.09,2.75,.12,.08,this.dark]] as [number,number,number,number,T.Material][]){
+   const x=side*o,lo=x-width/2,hi=x+width/2,bottom=y-height/2,top=y+height/2;
+   // Separate faces retain crisp rectangular edges; global s aligns UVs at chunk boundaries.
+   for(const section of [[[lo,bottom],[lo,top]],[[lo,top],[hi,top]],[[hi,top],[hi,bottom]],[[hi,bottom],[lo,bottom]]] as Section[][])g.add(this.surface(a,b,section,mat));
+  }
+  for(let s=a+2;s<b;s+=4)add(this.metal,s,side*(w-.11),2.95,.22,.46,.10);
+ }
  for(let s=a+4;s<b;s+=8)for(const side of [-1,1]){add(this.metal,s,side*3.2,5.98,.36,.15,3.4);add(this.led,s,side*3.2,5.88,.25,.07,3.2);add(this.metal,s,side*3.2,6.52,.08,1.08,.08);}
  for(let s=a+40;s<b;s+=80)for(const o of [-.9,.9]){add(this.metal,s,o,6.32,1,1,1,this.fan,Math.PI/2);for(const end of [-1.3,1.3]){add(this.metal,s+end,o,6.32,1,1,1,this.ring);add(this.dark,s+end*.96,o,6.32,.93,.93,.04);for(const dx of [-.25,0,.25])add(this.metal,s+end*1.01,o+dx,6.32,.035,.8,.04);}add(this.metal,s,o,6.88,.14,.5,.18);add(this.metal,s-1,o,7.02,.36,.16,.28);add(this.metal,s+1,o,7.02,.36,.16,.28);}
  for(let s=a+20;s<b;s+=40)for(const side of [-1,1]){add(this.dark,s,side*(w-.07),1.35,.13,1.65,.92);add(this.red,s,side*(w-.16),1.35,.12,1.48,.76);add(this.metal,s,side*(w-.24),1.4,.04,.12,.22);add(this.green,s,side*(w-.19),2.3,.10,.10,.48);}
@@ -97,5 +94,5 @@ export class TunnelV2{
  for(let s=a+10;s<b;s+=40)for(const side of [-1,1]){add(this.dark,s,side*(w-.18),3.12,.24,.18,.28);add(this.metal,s+.12,side*(w-.25),3.06,.22,.12,.19);}
  for(const [mat,byGeo] of batches)for(const [geo,list] of byGeo){const mesh=new T.InstancedMesh(geo,mat,list.length);list.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.computeBoundingSphere();g.add(mesh);yield g;}
  }
- dispose(){for(const m of [this.panel,this.concrete,this.outer,this.metal,this.dark,this.red,this.led,this.green,this.sign])m.dispose();for(const t of [this.panelMap,this.concreteMap,this.panelRelief,this.concreteRelief,this.signMap,this.metalTexture])t.dispose();for(const g of [this.box,this.fan,this.ring,this.signGeometry])g.dispose();}
+ dispose(){for(const m of [this.panel,this.concrete,this.outer,this.metal,this.dark,this.red,this.led,this.green,this.sign])m.dispose();for(const t of [this.panelMap,this.concreteMap,this.signMap,this.metalTexture])t.dispose();for(const g of [this.box,this.fan,this.ring,this.signGeometry])g.dispose();}
 }

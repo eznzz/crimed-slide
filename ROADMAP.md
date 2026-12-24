@@ -319,3 +319,6 @@ Add shared 512² procedural metal albedo, deepened portal collars with inner and
 
 ## V19.3 / TUNNEL-04 (VERIFY)
 Add tapered 24 m approach retaining walls in adjacent open chunks, outside the existing barrier envelope, only at tunnel boundaries. Geometry follows road point() and is streamed/disposed with chunks. No new materials, lights, textures or road/physics changes. V19.2 CI passed before this update; V19.3 CI and visual acceptance pending. Inspect approach overlap with existing underpass/urban assets before accepting.
+
+## V19.4 / TUNNEL-05 (VERIFY)
+User reports FPS drops, bright asphalt portal discontinuity and stepped engineering joints. Remove tunnel bump maps and emissive map samples, reduce constant lining emission, replace segmented cable boxes with continuous road-following rectangular strips, align dynamic tunnel light candidates with LED positions and reduce their intensity/range. Preserve asphalt material, outside lighting profiles, physics and legacy tunnelV2=0 lighting. FPS recovery and visual continuity require in-game measurement; root cause not yet profiled.
