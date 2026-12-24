@@ -73,6 +73,13 @@ jobs:
           source emsdk/emsdk_env.sh
           em++ -std=c++17 -O2 -Iupstream/include engine-sim/sr20det-probe.cpp upstream/src/gas_system.cpp -o out/sr20det-probe.cjs
           node out/sr20det-probe.cjs
+      - name: Build and test streaming SR20DET PCM module
+        shell: bash
+        run: |
+          source emsdk/emsdk_env.sh
+          em++ -std=c++17 -O3 -Iupstream/include engine-sim/sr20det-render.cpp upstream/src/gas_system.cpp --no-entry -sMODULARIZE=1 -sEXPORT_NAME=createSR20 -sENVIRONMENT=node,web,worker -sEXPORTED_FUNCTIONS='["_sr20_create","_sr20_destroy","_sr20_render","_malloc","_free"]' -o out/sr20det-render.cjs
+          node engine-sim/render-test.cjs out/sr20det-render.cjs
+          em++ -std=c++17 -O3 -Iupstream/include engine-sim/sr20det-render.cpp upstream/src/gas_system.cpp --no-entry -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,worker -sEXPORTED_FUNCTIONS='["_sr20_create","_sr20_destroy","_sr20_render","_malloc","_free"]' -o out/sr20det-browser.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: engine-sim-acoustic-probe
