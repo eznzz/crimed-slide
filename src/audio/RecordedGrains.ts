@@ -8,7 +8,7 @@ export class RecordedGrains{
  static async load(ctx:AudioContext,base:string,output:(name:string)=>AudioNode){
  const r=await fetch(base+'grains.json');if(!r.ok)throw Error('Missing grain metadata');
  const data=await r.json() as {tracks:Track[]};
- const tracks=await Promise.all(data.tracks.map(async t=>{const r=await fetch(base+t.file);if(!r.ok)throw Error(t.file);const buffer=await ctx.decodeAudioData(await r.arrayBuffer());if(!t.grains.length||t.grains.some(g=>g[0]<0||g[1]<=0||g[2]<=0||g[0]+g[2]>buffer.duration+.001))throw Error('Invalid grains '+t.name);const gain=ctx.createGain();gain.gain.value=0;gain.connect(output(t.name.split('_')[0]));return {...t,buffer,output:gain};}));
+ const tracks=await Promise.all(data.tracks.map(async t=>{const r=await fetch(base+t.file);if(!r.ok)throw Error(t.file);const buffer=await ctx.decodeAudioData(await r.arrayBuffer());if(!t.grains.length||t.grains.some(g=>!g.every(Number.isFinite)||g[0]<0||g[1]<=0||g[2]<=0||g[0]+g[2]>buffer.duration+.001))throw Error('Invalid grains '+t.name);const gain=ctx.createGain();gain.gain.value=0;gain.connect(output(t.name.split('_')[0]));return {...t,buffer,output:gain};}));
  const player=new RecordedGrains(ctx);player.tracks=tracks;return player;
  }
  update(rpm:number,load:number,active:boolean,rpmFraction:number){this.rpm=rpm;this.load=load;this.active=active;this.limiting=load>.8&&rpmFraction>=.985;}
@@ -17,13 +17,14 @@ export class RecordedGrains{
  const c=this.ctx,now=c.currentTime;if(c.state!=='running'||!this.active){this.next=0;this.tick=0;this.cursor.clear();for(const t of this.tracks)t.output.gain.setTargetAtTime(0,now,.025);return;}
  const hz=Math.max(6,Math.min(75,this.rpm/120)),period=1/hz,run=clamp((this.rpm-950)/850);
  for(const t of this.tracks){const idle=t.name.endsWith('idle'),accel=t.name.endsWith('accel');const level=idle?Math.sqrt(1-run):Math.sqrt(run)*(accel?Math.sin(this.load*Math.PI/2):Math.cos(this.load*Math.PI/2));t.output.gain.setTargetAtTime(level*(t.name.startsWith('engine')?.42:.55),now,.035);}
- if(this.next<now+.005)this.next=now+.015;
+ if(this.next<now)this.next=now+.015;
  while(this.next<now+.075){const cut=this.limiting&&this.tick%7>=4;for(const t of this.tracks){const idle=t.name.endsWith('idle');if(idle&&run>.999||!idle&&run<.001)continue;
  if(!idle&&(t.name.endsWith('accel')?this.load<.005:this.load>.995))continue;
  let index=0;for(let i=1;i<t.grains.length;i++)if(Math.abs(t.grains[i][1]-hz)<Math.abs(t.grains[index][1]-hz))index=i;
- const previous=this.cursor.get(t.name);if(previous!==undefined){const candidate=previous+1;if(candidate<t.grains.length&&Math.abs(t.grains[candidate][1]-hz)<Math.max(.35,hz*.025))index=candidate;}
+ const previous=this.cursor.get(t.name);if(previous!==undefined){const tolerance=Math.max(.35,hz*.025);for(let step=1;step<=t.grains.length;step++){const candidate=(previous+step)%t.grains.length;if(Math.abs(t.grains[candidate][1]-hz)<=Math.abs(t.grains[index][1]-hz)+tolerance){index=candidate;break;}}}
  this.cursor.set(t.name,index);const best=t.grains[index];
- const rate=Math.max(.4,Math.min(2.5,hz/best[1])),duration=Math.min(period*2,best[2]/rate);
+ // Match the actual two-grain sample span to two clock periods.
+ const rate=best[2]/(2*period),duration=2*period;
  if(duration<.008)continue;
  const source=c.createBufferSource(),windowGain=c.createGain();source.buffer=t.buffer;source.playbackRate.value=rate;source.connect(windowGain).connect(t.output);
  const at=this.next;windowGain.gain.setValueAtTime(0,at);windowGain.gain.linearRampToValueAtTime(cut?.4:1,at+duration*.5);windowGain.gain.linearRampToValueAtTime(0,at+duration);source.onended=()=>{source.disconnect();windowGain.disconnect();};source.start(at,best[0],duration*rate);
