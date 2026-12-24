@@ -25,8 +25,11 @@ struct Engine {
     static double burn(double angle){const double t=std::clamp(angle/48.0,0.0,1.0);return t*t*(3-2*t);}
     // Normalized finite-duration Wiebe-like heat release; zero before and unity after combustion.
     static double heatRelease(double angle,double duration){
-        const double t=std::clamp(angle/duration,0.0,1.0);
-        return -std::expm1(-5*t*t*t)/(-std::expm1(-5.0));
+        if(angle<=0)return 0;
+        if(angle>=duration)return 1;
+        const double t=angle/duration;
+        static const double normalization=-std::expm1(-5.0);
+        return -std::expm1(-5*t*t*t)/normalization;
     }
     const int order[4] = {0, 2, 3, 1};
     Engine() {
@@ -87,9 +90,12 @@ struct Engine {
                 exhaustPulse[c]=std::max(0.0,upstream-downstream)*lift*lift;
                 // Dimensionless compressible nozzle mass-flow proxy, evaluated before gas transfer.
                 constexpr double gamma=1.34;
-                const double critical=std::pow(2/(gamma+1),gamma/(gamma-1));
-                const double ratio=std::clamp(downstream/upstream,critical,1.0);
-                const double flowFactor=std::sqrt(std::max(0.0,2*gamma/(gamma-1)*(std::pow(ratio,2/gamma)-std::pow(ratio,(gamma+1)/gamma))));
+                static const double critical=std::pow(2/(gamma+1),gamma/(gamma-1));
+                static const double chokedFactor=std::sqrt(2*gamma/(gamma-1)*(std::pow(critical,2/gamma)-std::pow(critical,(gamma+1)/gamma)));
+                const double ratio=downstream/upstream;
+                double flowFactor=0;
+                if(ratio<=critical)flowFactor=chokedFactor;
+                else if(ratio<1.0)flowFactor=std::sqrt(std::max(0.0,2*gamma/(gamma-1)*(std::pow(ratio,2/gamma)-std::pow(ratio,(gamma+1)/gamma))));
                 exhaustJet[c]=std::clamp(upstream/350000.0*lift*lift*flowFactor,0.0,3.0);
                 p.dt=dt; p.direction_x=1; p.system_0=&g; p.system_1=&collector;
                 GasSystem::flow(p);
