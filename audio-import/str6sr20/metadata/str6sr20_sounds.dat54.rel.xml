@@ -1,0 +1,468 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Dat54>
+ <Version value="23961641" />
+ <ContainerPaths>
+  <Item>RESIDENT\VEHICLES</Item>
+  <Item>0</Item>
+  <Item>DLC_str6sr20\str6sr20</Item>
+  <Item>DLC_str6sr20\str6sr20_npc</Item>
+ </ContainerPaths>
+ <Items>
+  <Item type="GranularSound">
+   <Name>hash_B7BB1356</Name>
+   <Header>
+    <Flags value="0x01E18011" />
+    <Flags2 value="0x9555AAAA" />
+    <Pitch value="0" />
+    <Category>hash_F7C35252</Category>
+    <LPFCutoff value="20000" />
+    <VolumeCurveScale value="150" />
+    <VolumeCurvePlateau value="12" />
+    <SpeakerMask value="0" />
+    <EffectRoute value="6" />
+   </Header>
+   <WaveSlotIndex value="0" />
+   <Channel0>
+    <ContainerName>hash_52F3D9D5</ContainerName>
+    <FileName>engine_accel</FileName>
+   </Channel0>
+   <Channel1>
+    <ContainerName>hash_52F3D9D5</ContainerName>
+    <FileName>exhaust_accel</FileName>
+   </Channel1>
+   <Channel2>
+    <ContainerName>hash_52F3D9D5</ContainerName>
+    <FileName>engine_decel</FileName>
+   </Channel2>
+   <Channel3>
+    <ContainerName>hash_52F3D9D5</ContainerName>
+    <FileName>exhaust_decel</FileName>
+   </Channel3>
+   <Channel4>
+    <ContainerName>hash_52F3D9D5</ContainerName>
+    <FileName>engine_idle</FileName>
+   </Channel4>
+   <Channel5>
+    <ContainerName>hash_52F3D9D5</ContainerName>
+    <FileName>exhaust_idle</FileName>
+   </Channel5>
+   <ChannelSettings0>
+    <OutputBuffer value="0" />
+    <GranularClockIndex value="0" />
+    <StretchToMinPitch value="0" />
+    <StretchToMaxPitch value="0" />
+    <MaxLoopProportion value="1" />
+   </ChannelSettings0>
+   <ChannelSettings1>
+    <OutputBuffer value="1" />
+    <GranularClockIndex value="0" />
+    <StretchToMinPitch value="0" />
+    <StretchToMaxPitch value="0" />
+    <MaxLoopProportion value="1" />
+   </ChannelSettings1>
+   <ChannelSettings2>
+    <OutputBuffer value="0" />
+    <GranularClockIndex value="0" />
+    <StretchToMinPitch value="0" />
+    <StretchToMaxPitch value="0" />
+    <MaxLoopProportion value="1" />
+   </ChannelSettings2>
+   <ChannelSettings3>
+    <OutputBuffer value="1" />
+    <GranularClockIndex value="0" />
+    <StretchToMinPitch value="0" />
+    <StretchToMaxPitch value="0" />
+    <MaxLoopProportion value="1" />
+   </ChannelSettings3>
+   <ChannelSettings4>
+    <OutputBuffer value="0" />
+    <GranularClockIndex value="1" />
+    <StretchToMinPitch value="0" />
+    <StretchToMaxPitch value="0" />
+    <MaxLoopProportion value="1" />
+   </ChannelSettings4>
+   <ChannelSettings5>
+    <OutputBuffer value="1" />
+    <GranularClockIndex value="1" />
+    <StretchToMinPitch value="0" />
+    <StretchToMaxPitch value="0" />
+    <MaxLoopProportion value="1" />
+   </ChannelSettings5>
+   <LoopRandomisationChangeRate value="0.01" />
+   <LoopRandomisationPitchFraction value="0.05" />
+   <ChannelVolume0 value="0" />
+   <ChannelVolume1 value="0" />
+   <ChannelVolume2 value="0" />
+   <ChannelVolume3 value="0" />
+   <ChannelVolume4 value="0" />
+   <ChannelVolume5 value="0" />
+   <ParentSound />
+   <GranularClock>
+    16.92, 56.44
+    7.38, 7.41
+   </GranularClock>
+  </Item>
+  <Item type="GranularSound">
+   <Name>hash_9F552195</Name>
+   <Header>
+    <Flags value="0x01E18011" />
+    <Flags2 value="0x9555AAAA" />
+    <Pitch value="0" />
+    <Category>hash_F7C35252</Category>
+    <LPFCutoff value="20000" />
+    <VolumeCurveScale value="150" />
+    <VolumeCurvePlateau value="12" />
+    <SpeakerMask value="0" />
+    <EffectRoute value="6" />
+   </Header>
+   <WaveSlotIndex value="0" />
+   <Channel0>
+    <ContainerName>hash_1DA22008</ContainerName>
+    <FileName>engine_accel</FileName>
+   </Channel0>
+   <Channel1>
+    <ContainerName>hash_1DA22008</ContainerName>
+    <FileName>exhaust_accel</FileName>
+   </Channel1>
+   <Channel2>
+    <ContainerName>0</ContainerName>
+    <FileName />
+   </Channel2>
+   <Channel3>
+    <ContainerName>0</ContainerName>
+    <FileName />
+   </Channel3>
+   <Channel4>
+    <ContainerName>hash_1DA22008</ContainerName>
+    <FileName>engine_idle</FileName>
+   </Channel4>
+   <Channel5>
+    <ContainerName>hash_1DA22008</ContainerName>
+    <FileName>exhaust_idle</FileName>
+   </Channel5>
+   <ChannelSettings0>
+    <OutputBuffer value="0" />
+    <GranularClockIndex value="0" />
+    <StretchToMinPitch value="0" />
+    <StretchToMaxPitch value="0" />
+    <MaxLoopProportion value="1" />
+   </ChannelSettings0>
+   <ChannelSettings1>
+    <OutputBuffer value="1" />
+    <GranularClockIndex value="0" />
+    <StretchToMinPitch value="0" />
+    <StretchToMaxPitch value="0" />
+    <MaxLoopProportion value="1" />
+   </ChannelSettings1>
+   <ChannelSettings2>
+    <OutputBuffer value="0" />
+    <GranularClockIndex value="0" />
+    <StretchToMinPitch value="0" />
+    <StretchToMaxPitch value="0" />
+    <MaxLoopProportion value="1" />
+   </ChannelSettings2>
+   <ChannelSettings3>
+    <OutputBuffer value="1" />
+    <GranularClockIndex value="0" />
+    <StretchToMinPitch value="0" />
+    <StretchToMaxPitch value="0" />
+    <MaxLoopProportion value="1" />
+   </ChannelSettings3>
+   <ChannelSettings4>
+    <OutputBuffer value="0" />
+    <GranularClockIndex value="1" />
+    <StretchToMinPitch value="0" />
+    <StretchToMaxPitch value="0" />
+    <MaxLoopProportion value="1" />
+   </ChannelSettings4>
+   <ChannelSettings5>
+    <OutputBuffer value="1" />
+    <GranularClockIndex value="1" />
+    <StretchToMinPitch value="0" />
+    <StretchToMaxPitch value="0" />
+    <MaxLoopProportion value="1" />
+   </ChannelSettings5>
+   <LoopRandomisationChangeRate value="0.01" />
+   <LoopRandomisationPitchFraction value="0.05" />
+   <ChannelVolume0 value="0" />
+   <ChannelVolume1 value="0" />
+   <ChannelVolume2 value="0" />
+   <ChannelVolume3 value="0" />
+   <ChannelVolume4 value="0" />
+   <ChannelVolume5 value="400" />
+   <ParentSound>hash_B7BB1356</ParentSound>
+   <GranularClock>
+    16.92, 56.44
+    7.38, 7.41
+   </GranularClock>
+  </Item>
+  <Item type="EnvironmentSound">
+   <Name>hash_2BBE51A5</Name>
+   <Header>
+    <Flags value="0x01F58014" />
+    <Volume value="2400" />
+    <Pitch value="-1" />
+    <Category>hash_F7C35252</Category>
+    <LPFCutoff value="8000" />
+    <HPFCutoff value="0" />
+    <VolumeCurve>hash_3BD35057</VolumeCurve>
+    <VolumeCurveScale value="10000" />
+    <VolumeCurvePlateau value="12" />
+    <SpeakerMask value="0" />
+    <EffectRoute value="6" />
+   </Header>
+   <ChannelID value="1" />
+  </Item>
+  <Item type="VariableBlockSound">
+   <Name>hash_02498A15</Name>
+   <Header>
+    <Flags value="0x0020A014" />
+    <Volume value="6000" />
+    <Pitch value="-1351" />
+    <ReleaseTime value="30" />
+    <Category>hash_F7C35252</Category>
+    <VolumeCurveScale value="1500" />
+   </Header>
+   <ChildSound>hash_03D1963C</ChildSound>
+   <Variables>
+    <Item>
+     <Name>hash_BE74155D</Name>
+     <Value value="5" />
+     <ValueVariance value="0" />
+     <VariableType value="1" />
+    </Item>
+    <Item>
+     <Name>hash_5B924509</Name>
+     <Value value="0.5" />
+     <ValueVariance value="0" />
+     <VariableType value="1" />
+    </Item>
+    <Item>
+     <Name>hash_5C31BE9C</Name>
+     <Value value="0" />
+     <ValueVariance value="0" />
+     <VariableType value="1" />
+    </Item>
+    <Item>
+     <Name>hash_C23BF9F9</Name>
+     <Value value="2.5" />
+     <ValueVariance value="0" />
+     <VariableType value="1" />
+    </Item>
+    <Item>
+     <Name>hash_30FBBB42</Name>
+     <Value value="0.5" />
+     <ValueVariance value="0" />
+     <VariableType value="1" />
+    </Item>
+    <Item>
+     <Name>hash_4DAC2C57</Name>
+     <Value value="3" />
+     <ValueVariance value="0" />
+     <VariableType value="1" />
+    </Item>
+   </Variables>
+  </Item>
+  <Item type="SimpleSound">
+   <Name>hash_05AD2AA2</Name>
+   <Header>
+    <Flags value="0x00000100" />
+    <PreDelay value="100" />
+   </Header>
+   <ContainerName>hash_52F3D9D5</ContainerName>
+   <FileName>hash_B29DAB97</FileName>
+   <WaveSlotIndex value="0" />
+  </Item>
+  <Item type="SimpleSound">
+   <Name>hash_7B2B558D</Name>
+   <Header>
+    <Flags value="0x00000020" />
+    <PitchVariance value="50" />
+   </Header>
+   <ContainerName>hash_52F3D9D5</ContainerName>
+   <FileName>hash_FF5968E0</FileName>
+   <WaveSlotIndex value="0" />
+  </Item>
+  <Item type="WrapperSound">
+   <Name>hash_1073E199</Name>
+   <Header>
+    <Flags value="0x00000000" />
+   </Header>
+   <ChildSound>hash_FEBBDD77</ChildSound>
+   <LastPlayTime value="0" />
+   <FallBackSound>hash_6E002307</FallBackSound>
+   <MinRepeatTime value="0" />
+   <Variables />
+   <ChildSounds>
+    <Item>hash_FEBBDD77</Item>
+    <Item>hash_6E002307</Item>
+   </ChildSounds>
+  </Item>
+  <Item type="VariableBlockSound">
+   <Name>hash_FEBBDD77</Name>
+   <Header>
+    <Flags value="0x00000000" />
+   </Header>
+   <ChildSound>hash_0D15CDF0</ChildSound>
+   <Variables>
+    <Item>
+     <Name>hash_CF28C7B3</Name>
+     <Value value="0" />
+     <ValueVariance value="0" />
+     <VariableType value="1" />
+    </Item>
+    <Item>
+     <Name>hash_96499EA2</Name>
+     <Value value="0" />
+     <ValueVariance value="0" />
+     <VariableType value="0" />
+    </Item>
+   </Variables>
+  </Item>
+  <Item type="MultitrackSound">
+   <Name>hash_0D15CDF0</Name>
+   <Header>
+    <Flags value="0x00008035" />
+    <Flags2 value="0xAAA0AAAA" />
+    <Volume value="500" />
+    <Pitch value="60" />
+    <PitchVariance value="20" />
+    <Category>vehicles_extras_loud</Category>
+   </Header>
+   <ChildSounds>
+    <Item>hash_DC49152F</Item>
+    <Item>hash_348A5AF6</Item>
+   </ChildSounds>
+  </Item>
+  <Item type="ParameterTransformSound">
+   <Name>hash_DC49152F</Name>
+   <Header>
+    <Flags value="0x00000004" />
+    <Volume value="-2001" />
+   </Header>
+   <ChildSound>hash_352B9200</ChildSound>
+   <ParameterTransforms>
+    <Item>
+     <InputParameter>hash_CF28C7B3</InputParameter>
+     <InputRangeMin value="0" />
+     <InputRangeMax value="1" />
+     <Transforms>
+      <Item>
+       <SmoothRate value="-1" />
+       <TransformType value="7" />
+       <TransformTypeParameter>hash_96499EA2</TransformTypeParameter>
+       <OutputRangeMin value="0" />
+       <OutputRangeMax value="0.8" />
+       <Vectors>
+        0, 0
+        0.56, 0.6316667
+        0.8259363, 0.7637778
+        1, 1
+       </Vectors>
+      </Item>
+      <Item>
+       <SmoothRate value="-1" />
+       <TransformType value="1" />
+       <TransformTypeParameter />
+       <OutputRangeMin value="0.7071068" />
+       <OutputRangeMax value="1" />
+       <Vectors>
+        0, 0.15
+        1, 1
+       </Vectors>
+      </Item>
+      <Item>
+       <SmoothRate value="-1" />
+       <TransformType value="0" />
+       <TransformTypeParameter />
+       <OutputRangeMin value="1E-05" />
+       <OutputRangeMax value="1" />
+       <Vectors>
+        0, 0.83
+        0.5992696, 0.9833333
+        1, 1
+       </Vectors>
+      </Item>
+     </Transforms>
+    </Item>
+   </ParameterTransforms>
+  </Item>
+  <Item type="EnvelopeSound">
+   <Name>hash_352B9200</Name>
+   <Header>
+    <Flags value="0x0000003D" />
+    <Flags2 value="0xAAA1AAAA" />
+    <Volume value="0" />
+    <VolumeVariance value="200" />
+    <Pitch value="100" />
+    <PitchVariance value="50" />
+   </Header>
+   <Attack value="0" />
+   <AttackVariance value="0" />
+   <Decay value="0" />
+   <DecayVariance value="0" />
+   <Sustain value="100" />
+   <SustainVariance value="0" />
+   <Hold value="800" />
+   <HoldVariance value="0" />
+   <Release value="500" />
+   <ReleaseVariance value="0" />
+   <AttackCurve>hash_0D0E6F19</AttackCurve>
+   <DecayCurve>hash_94AE4ADD</DecayCurve>
+   <ReleaseCurve>hash_519B71B1</ReleaseCurve>
+   <AttackVariable />
+   <DecayVariable />
+   <SustainVariable />
+   <HoldVariable>hash_96499EA2</HoldVariable>
+   <ReleaseVariable />
+   <ChildSound>hash_7B2B558D</ChildSound>
+   <Mode value="0" />
+   <OutputVariable />
+   <OutputRangeMin value="-100" />
+   <OutputRangeMax value="0" />
+  </Item>
+  <Item type="ParameterTransformSound">
+   <Name>hash_348A5AF6</Name>
+   <Header>
+    <Flags value="0x00000034" />
+    <Volume value="200" />
+    <Pitch value="100" />
+    <PitchVariance value="50" />
+   </Header>
+   <ChildSound>hash_05AD2AA2</ChildSound>
+   <ParameterTransforms>
+    <Item>
+     <InputParameter>hash_CF28C7B3</InputParameter>
+     <InputRangeMin value="0" />
+     <InputRangeMax value="1" />
+     <Transforms>
+      <Item>
+       <SmoothRate value="-1" />
+       <TransformType value="0" />
+       <TransformTypeParameter />
+       <OutputRangeMin value="1E-05" />
+       <OutputRangeMax value="1" />
+       <Vectors>
+        0, 0
+        0.246729, 0.3671111
+        0.5526, 0.6366577
+        1, 0.9
+       </Vectors>
+      </Item>
+     </Transforms>
+    </Item>
+   </ParameterTransforms>
+  </Item>
+  <Item type="SimpleSound">
+   <Name>hash_EF71F6DE</Name>
+   <Header>
+    <Flags value="0x00008004" />
+    <Volume value="100" />
+    <Category>vehicles_engines_loud</Category>
+   </Header>
+   <ContainerName>hash_52F3D9D5</ContainerName>
+   <FileName>hash_3B393DEA</FileName>
+   <WaveSlotIndex value="0" />
+  </Item>
+ </Items>
+</Dat54>
