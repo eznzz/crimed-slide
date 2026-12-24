@@ -10,3 +10,6 @@ export function project(px:number,pz:number){let s=-pz;for(let i=0;i<5;i++){cons
 export function height(x:number,z:number){const p=project(x,z);return point(p.s,p.o).y;}
 export function tunnelBlend(s:number){const boundary=Math.round(s/CHUNK)*CHUNK,a=Number(tunnel(boundary-1)),b=Number(tunnel(boundary+1));const t=Math.max(0,Math.min(1,(s-boundary+80)/160));return a+(b-a)*t*t*(3-2*t);}
 export function surface(x:number,z:number){const p=project(x,z);return sampleAsphalt(.45-.33*tunnelBlend(p.s));}
+
+// Shared visual fixture layout; no effect on physical road surface.
+export const STREET_LIGHT_COLOR=0xffdfad,TUNNEL_FIXTURE_SPACING=16;
