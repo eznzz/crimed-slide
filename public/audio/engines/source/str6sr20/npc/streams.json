@@ -1,0 +1,22 @@
+[
+  {
+    "file": "1.wav",
+    "samples": 182393,
+    "rate": 16000
+  },
+  {
+    "file": "2.wav",
+    "samples": 22072,
+    "rate": 22050
+  },
+  {
+    "file": "3.wav",
+    "samples": 33108,
+    "rate": 22050
+  },
+  {
+    "file": "4.wav",
+    "samples": 184184,
+    "rate": 16000
+  }
+]
