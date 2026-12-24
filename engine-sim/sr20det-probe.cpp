@@ -26,6 +26,8 @@ struct Engine {
     }
     double step(double rpm, double load, double dt) {
         phase = std::fmod(phase + rpm*6.0*dt,720.0);
+        static const double valveK = GasSystem::k_28inH2O(100.0);
+        static const double outletK = GasSystem::k_28inH2O(180.0);
         const double intake = ambient*(0.35+0.9*load);
         for(int i=0;i<4;++i) {
             const int c=order[i];
@@ -33,16 +35,16 @@ struct Engine {
             auto &g=cylinder[c];
             g.setVolume(volume(a));
             if(a<previous[c]) g.changeEnergy(g.n()*constants::R*(250.0+1800.0*load));
-            if(a>=360 && a<540) {
+            if(a>=180 && a<360) {
                 GasSystem::FlowParameters p{};
-                p.k_flow=GasSystem::k_28inH2O(100.0);
+                p.k_flow=valveK;
                 p.dt=dt; p.direction_x=1; p.system_0=&g; p.system_1=&collector;
                 GasSystem::flow(p);
             }
-            if(a>=540) g.flow(GasSystem::k_28inH2O(100.0),dt,intake,300);
+            if(a>=360 && a<540) g.flow(valveK,dt,intake,300);
             previous[c]=a;
         }
-        collector.flow(GasSystem::k_28inH2O(180.0),dt,ambient,300);
+        collector.flow(outletK,dt,ambient,300);
         return collector.pressure()-ambient;
     }
 };
