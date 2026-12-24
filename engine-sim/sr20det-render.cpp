@@ -22,7 +22,8 @@ struct Resonator {
 struct Renderer {
     Engine engine;
     double rate, rpm=850, load=0.2, dc=0, lp=0;
-    Resonator pipe,mid,upper,intakeMode;
+    Resonator pipe,mid,upper,intakeMode,mechanicalMode;
+    double mechanicalPhase=0,mechanicalNoise=0;
     uint32_t rng=0x5a17c9e3u;
     double turboPhase=0,shaft=0,noiseSlow=0,noiseFast=0,relief=0,lastBoost=0,lastLoad=.2;
     double delay[1024]={};
@@ -34,6 +35,7 @@ struct Renderer {
         mid.configure(440.0/(4*.62),2.8,rate);
         upper.configure(440.0/(4*.25),3.0,rate);
         intakeMode.configure(310,1.8,rate);
+        mechanicalMode.configure(1850,2.2,rate);
         echo=std::clamp(int(2*.62/440*rate),1,1023);
     }
     float step(double targetRpm,double targetLoad) {
@@ -66,7 +68,15 @@ struct Renderer {
         const double turbo=.045*shaft*shaft*(std::sin(turboPhase)+.18*std::sin(2*turboPhase))+.055*shaft*air;
         const double intake=.035*load*intakeMode.step(wave)+.025*load*air;
         const double blowoff=.23*relief*air;
-        const double acoustic=exhaust+turbo+intake+blowoff;
+        // Camshaft/crankshaft orders and valve-train radiation, provisional levels.
+        mechanicalPhase=std::fmod(mechanicalPhase+2*pi*rpm/120*dt,2*pi);
+        const double valveTick=std::pow(std::max(0.0,std::cos(8*mechanicalPhase)),12);
+        mechanicalNoise+=(noise-mechanicalNoise)*dt/(.00018+dt);
+        const double mechanical=.012*std::sin(2*mechanicalPhase)
+            +.009*std::sin(4*mechanicalPhase)
+            +(.008+.012*rpm/8000)*mechanicalMode.step(valveTick-.112)
+            +.012*(noise-mechanicalNoise)*rpm/8000;
+        const double acoustic=exhaust+turbo+intake+blowoff+mechanical;
         return static_cast<float>(std::tanh(acoustic)*0.8);
     }
 };
