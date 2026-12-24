@@ -22,7 +22,7 @@ struct Resonator {
 struct Renderer {
     Engine engine;
     double rate, rpm=850, load=0.2, dc=0, lp=0;
-    Resonator pipe,mid,upper,intakeMode,mechanicalMode;
+    Resonator pipe,mid,upper,intakeMode,mechanicalMode,metalLow,metalHigh;
     double mechanicalPhase=0,mechanicalNoise=0;
     double stems[3]={};
     uint32_t rng=0x5a17c9e3u;
@@ -39,7 +39,7 @@ struct Renderer {
         mid.configure(440.0/(4*.62),2.8,rate);
         upper.configure(440.0/(4*.25),3.0,rate);
         intakeMode.configure(310,1.8,rate);
-        mechanicalMode.configure(1850,2.2,rate);
+        mechanicalMode.configure(1850,2.2,rate);metalLow.configure(980,2.4,rate);metalHigh.configure(2750,2.8,rate);
         const double lengths[4]={.36,.41,.39,.45};
         for(int i=0;i<4;i++)runnerDelay[i]=std::clamp(int(lengths[i]/440*rate+.5),1,255);
         echo=std::clamp(int(2*.62/440*rate),1,1023);
@@ -66,7 +66,7 @@ struct Renderer {
         }
         runnerCursor=(runnerCursor+1)%256;
         const double wave=x-.22*reflected+.12*runnerMix;
-        const double exhaust=.58*wave+.15*pipe.step(wave)+.12*mid.step(wave)+.08*upper.step(wave);
+        const double exhaust=.55*wave+.26*pipe.step(wave)+.20*mid.step(wave)+.11*upper.step(wave);
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
         const double noise=double(rng)/2147483648.0-1.0;
@@ -80,17 +80,17 @@ struct Renderer {
             relief=std::max(relief,lastBoost);
         relief*=std::exp(-dt/.12);
         lastLoad=targetLoad;lastBoost=engine.boost;
-        const double turbo=.045*shaft*shaft*(std::sin(turboPhase)+.18*std::sin(2*turboPhase))+.055*shaft*air;
-        const double intake=.035*load*intakeMode.step(wave)+.025*load*air;
-        const double blowoff=.23*relief*air;
+        const double turbo=.009*shaft*shaft*(std::sin(turboPhase)+.18*std::sin(2*turboPhase))+.008*shaft*air;
+        const double intake=.035*load*intakeMode.step(wave)+.004*load*air;
+        const double blowoff=.045*relief*air;
         // Camshaft/crankshaft orders and valve-train radiation, provisional levels.
         mechanicalPhase=std::fmod(mechanicalPhase+2*pi*rpm/120*dt,2*pi);
         const double valveTick=std::pow(std::max(0.0,std::cos(8*mechanicalPhase)),12);
         mechanicalNoise+=(noise-mechanicalNoise)*dt/(.00018+dt);
         const double mechanical=.012*std::sin(2*mechanicalPhase)
             +.009*std::sin(4*mechanicalPhase)
-            +(.008+.012*rpm/8000)*mechanicalMode.step(valveTick-.112)
-            +.012*(noise-mechanicalNoise)*rpm/8000;
+            +(.013+.019*rpm/8000)*mechanicalMode.step(valveTick-.112)
+            +.003*(noise-mechanicalNoise)*rpm/8000+.009*metalLow.step(valveTick-.112)+.006*metalHigh.step(valveTick-.112);
         stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical;
         const double acoustic=stems[0]+stems[1]+stems[2];
         return static_cast<float>(std::tanh(acoustic)*0.8);
