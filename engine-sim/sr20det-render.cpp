@@ -27,6 +27,7 @@ struct Renderer {
     double valvePhase[4]={},valveImpact=0,valveRise=0;
     bool valvePhaseReady=false;
     double blowdown[4]={},blowdownSlow=0,blowdownFast=0;
+    double blockPressure[4]={},blockForceDC=0,blockForceLP=0;
     Resonator exhaustBark,exhaustRasp;
     Resonator valveShell,headerShell;
     double limiterClock=0;bool limiter=false;
@@ -99,8 +100,10 @@ struct Renderer {
             const double jet=opening*std::clamp(deltaP/350000.0,0.0,2.0);
             blowdown[i]+=(jet-blowdown[i])*dt/(.00018+dt);
             blowdownMix+=blowdown[i];
+            blockPressure[i]+=(engine.cylinder[i].pressure()/1000000.0-blockPressure[i])*dt/(.00018+dt);
             runnerDC[i]+=(p-runnerDC[i])*dt/(.025+dt);
-            runners[i][runnerCursor]=(p-runnerDC[i])/180000.0;
+            // Propagate the early jet through its own primary runner, not directly to the collector.
+            runners[i][runnerCursor]=(p-runnerDC[i])/180000.0+.18*blowdown[i];
             runnerDelay[i]+=(std::clamp(runnerLength[i]*rate/soundSpeed,1.0,254.0)-runnerDelay[i])*dt/(.15+dt);
             const unsigned d=static_cast<unsigned>(runnerDelay[i]);const double f=runnerDelay[i]-d;
             runnerMix+=runners[i][(runnerCursor+256-d)%256]*(1-f)+runners[i][(runnerCursor+255-d)%256]*f;
@@ -178,9 +181,14 @@ struct Renderer {
         blockDC+=(runnerMix-blockDC)*dt/(.012+dt);
         blockLP+=(runnerMix-blockDC-blockLP)*dt/(.00032+dt);
         // Damped metal structure response excited only by actual pressure transients.
-        const double metalExcitation=runnerMix-blockDC-blockLP;
+        // Cylinder pressure excites the block independently of exhaust pressure.
+        const double blockForce=blockPressure[0]+blockPressure[1]+blockPressure[2]+blockPressure[3];
+        blockForceDC+=(blockForce-blockForceDC)*dt/(.018+dt);
+        blockForceLP+=(blockForce-blockForceDC-blockForceLP)*dt/(.00065+dt);
+        const double forceEdge=blockForce-blockForceDC-blockForceLP;
+        const double metalExcitation=runnerMix-blockDC-blockLP+.35*forceEdge;
         const double metal=.18*mechanicalMode.step(metalExcitation)+.09*rasp.step(metalExcitation);
-        const double mechanical=.30*blockLP+.12*radiationLP+metal*(.35+.65*load)
+        const double mechanical=.22*blockLP+.08*radiationLP+.045*blockForceLP+.055*forceEdge+metal*(.35+.65*load)
             +(.045+.035*rpm/8000)*valveShell.step(impact)+.018*impact;
         stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical;
         const double acoustic=stems[0]+stems[1]+stems[2];
