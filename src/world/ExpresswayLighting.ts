@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {CHUNK,point,tunnelBlend,STREET_LIGHT_COLOR,TUNNEL_FIXTURE_SPACING,TUNNEL_FIXTURE_OFFSET,TUNNEL_FIXTURE_HEIGHT,isUnderpassChunk,UNDERPASS_FIXTURE_SPACING,UNDERPASS_FIXTURE_OFFSET,UNDERPASS_FIXTURE_HEIGHT} from './ExpresswayProfile';
+import {CHUNK,point,tunnelBlend,STREET_LIGHT_COLOR,TUNNEL_FIXTURE_SPACING,TUNNEL_FIXTURE_OFFSET,TUNNEL_FIXTURE_HEIGHT,isUnderpassChunk,UNDERPASS_FIXTURE_SPACING,UNDERPASS_FIXTURE_OFFSET,UNDERPASS_FIXTURE_HEIGHT,TUNNEL_DIFFUSER_THICKNESS,UNDERPASS_DIFFUSER_THICKNESS,FIXTURE_SOURCE_GAP} from './ExpresswayProfile';
 const profiles=[
  {color:0xffb35b,ambient:0xb68b60,intensity:330,height:4.1,spacing:8,offset:5.35,fill:.34},
  {color:0xc9f2d4,ambient:0x829f91,intensity:260,height:6.1,spacing:8,offset:3.8,fill:.30},
@@ -28,7 +28,7 @@ export class ExpresswayLighting{
  if(key!==this.candidateKey){this.candidateKey=key;candidates.length=0;
  for(let id=first;id<=last;id++){
  const inside=zone(id*CHUNK+1)===2,underpass=this.detailed&&isUnderpassChunk(id),count=inside?(this.tunnelV2?CHUNK/TUNNEL_FIXTURE_SPACING:10):underpass?CHUNK/UNDERPASS_FIXTURE_SPACING:4;
- const offset=inside?(this.tunnelV2?TUNNEL_FIXTURE_OFFSET:4.7):underpass?UNDERPASS_FIXTURE_OFFSET:6.25,height=inside?(this.tunnelV2?TUNNEL_FIXTURE_HEIGHT-.045:5.5):underpass?UNDERPASS_FIXTURE_HEIGHT-.07:8;
+ const offset=inside?(this.tunnelV2?TUNNEL_FIXTURE_OFFSET:4.7):underpass?UNDERPASS_FIXTURE_OFFSET:6.25,height=inside?(this.tunnelV2?TUNNEL_FIXTURE_HEIGHT-TUNNEL_DIFFUSER_THICKNESS/2-FIXTURE_SOURCE_GAP:5.5):underpass?UNDERPASS_FIXTURE_HEIGHT-UNDERPASS_DIFFUSER_THICKNESS/2-FIXTURE_SOURCE_GAP:8;
  for(let j=0;j<count;j++){const at=id*CHUNK+(j+.5)*CHUNK/count;for(const side of [-1,1])candidates.push({s:at,side,inside,covered:underpass||(inside&&this.tunnelV2),offset,height,distance:0});}
  }}
  for(const c of candidates)c.distance=Math.hypot(c.s-s,c.offset);
