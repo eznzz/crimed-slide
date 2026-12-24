@@ -38,7 +38,7 @@ export class DrivingAudio {
  }
  private async load(){
  const c=this.ctx!,bus=this.bus!;
- const banks:Record<string,string>={'240sx':'str6sr20/player','180sx':'str6sr20/player','s15':'str6sr20/player','r34':'rb26dett/player','stock-r34':'rb26dett/player'};
+ const banks:Record<string,string>={'stock-s13':'stock-4cyl/player','stock-s15':'stock-4cyl/player','240sx':'str6sr20/player','180sx':'str6sr20/player','s15':'str6sr20/player','r34':'rb26dett/player','stock-r34':'rb26dett/player'};
  const bank=banks[this.profile.id];if(!bank)return;
  const base=import.meta.env.BASE_URL+'audio/engines/source/'+bank+'/';
  if(bank==='str6sr20/player'){void Promise.all(['7.wav','3.wav'].map(async file=>{const r=await fetch(base+file);if(!r.ok)throw Error(file);return c.decodeAudioData(await r.arrayBuffer());})).then(b=>{this.dumpBuffers=b;}).catch(console.warn);}
@@ -67,7 +67,7 @@ export class DrivingAudio {
  for(const channel of ['engine','exhaust','shared'] as const)for(const kind of ['on','off','idle','shared'] as const){const group=this.voices.filter(v=>(v.spec.channel??'shared')===channel&&(v.spec.load??'shared')===kind).sort((a,b)=>a.spec.rpm-b.spec.rpm);if(!group.length)continue;
  const hasBoth=this.voices.some(v=>v.spec.load==='on')&&this.voices.some(v=>v.spec.load==='off');
  const level=kind==='idle'?Math.sqrt(1-running):Math.sqrt(running)*(kind==='shared'?(.45+.55*load):hasBoth?(kind==='on'?Math.sin(load*Math.PI/2):Math.cos(load*Math.PI/2)):1);
- const channelGain=channel==='engine'?.42:channel==='exhaust'?.55:.65;
+ const channelGain=(channel==='engine'?.42:channel==='exhaust'?.55:.65)*(this.stockSr20&&channel==='shared'?.45:1);
  let hi=group.findIndex(v=>v.spec.rpm>=rpm);if(hi<0)hi=group.length-1;const lo=rpm>=group[hi].spec.rpm?hi:Math.max(0,hi-1);const x=lo===hi?0:unit(Math.log(rpm/group[lo].spec.rpm)/Math.log(group[hi].spec.rpm/group[lo].spec.rpm));
  group.forEach((v,i)=>{const w=lo===hi?(i===lo?1:0):i===lo?Math.cos(x*Math.PI/2):i===hi?Math.sin(x*Math.PI/2):0;v.source.playbackRate.setTargetAtTime(Math.max(.4,Math.min(2.5,rpm/v.spec.rpm)),t,this.stockSr20?.08:.025);v.gain.gain.setTargetAtTime(w*level*channelGain,t,this.stockSr20?.12:.035);});
  }
