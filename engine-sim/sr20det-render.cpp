@@ -33,8 +33,12 @@ struct Renderer {
     Resonator valveShell,headerShell,blockRib,coverMode,collectorShell;
     double exhaustValveImpact=0,exhaustValveRise=0;
     double limiterClock=0;bool limiter=false;
-    double afterfireEnergy=0,afterfireBody=0;
-    void afterfire(double strength){afterfireEnergy=std::min(1.5,afterfireEnergy+.23*std::clamp(strength,0.0,1.0));}
+    double afterfireEnergy=0,afterfireBody=0,afterfireRise=0,afterfireShellDrive=0;
+    Resonator afterfireShell;
+    void afterfire(double strength){
+        const double gain[3]={.16,.23,.27};
+        afterfireEnergy=std::min(.75,afterfireEnergy+gain[exhaustProfile]*std::clamp(strength,0.0,1.0));
+    }
     double stems[3]={};
     uint32_t rng=0x5a17c9e3u;
     double turboPhase=0,shaft=0,noiseSlow=0,noiseFast=0,relief=0,lastBoost=0,lastLoad=.2;
@@ -76,6 +80,7 @@ struct Renderer {
         blockRib.configure(720,2.0,rate);
         coverMode.configure(3200,2.6,rate);
         collectorShell.configure(1750,2.1,rate);
+        afterfireShell.configure(1420,2.5,rate);
         signature[0].configure(440.0/(4*.78)*3,1.6,rate);
         signature[1].configure(440.0/(4*.62)*3,2.0,rate);
         signature[2].configure(440.0/(4*.38)*3,2.3,rate);
@@ -129,9 +134,13 @@ struct Renderer {
         runnerCursor=(runnerCursor+1)%256;
         // Feed a lossy exhaust transmission line from collector and individual runners.
         // Short pressure release into the same exhaust waveguide as combustion.
-        afterfireEnergy*=std::exp(-dt/.0028);
-        afterfireBody+=(afterfireEnergy-afterfireBody)*dt/(.009+dt);
-        const double afterfirePulse=afterfireEnergy-afterfireBody;
+        const double decay[3]={.0042,.0028,.0021},rise[3]={.00035,.00020,.00012};
+        const double shellGain[3]={.06,.12,.17};
+        afterfireEnergy*=std::exp(-dt/decay[exhaustProfile]);
+        afterfireRise+=(afterfireEnergy-afterfireRise)*dt/(rise[exhaustProfile]+dt);
+        afterfireBody+=(afterfireRise-afterfireBody)*dt/(.009+dt);
+        afterfireShellDrive+=(afterfireRise-afterfireShellDrive)*dt/(.001+dt);
+        const double afterfirePulse=afterfireRise-afterfireBody+shellGain[exhaustProfile]*afterfireShell.step(afterfireRise-afterfireShellDrive);
         blowdownSlow+=(blowdownMix-blowdownSlow)*dt/(.0012+dt);
         blowdownFast+=(blowdownMix-blowdownFast)*dt/(.00010+dt);
         const double jetEdge=blowdownFast-blowdownSlow;
