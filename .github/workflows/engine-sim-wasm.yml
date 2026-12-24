@@ -12,6 +12,7 @@ jobs:
   acoustic-probe:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Fetch pinned upstream
         run: |
           git clone https://github.com/ange-yaghi/engine-sim.git upstream
@@ -27,7 +28,7 @@ jobs:
         run: |
           source emsdk/emsdk_env.sh
           # C++17 inline variables prevent duplicate external definitions across TUs.
-          sed -i 's/extern constexpr double/inline constexpr double/g' upstream/include/constants.h
+          sed -i 's/extern constexpr double/inline constexpr double/g' upstream/include/constants.h upstream/include/units.h
           mkdir -p out
           cat > probe.cpp <<'CPP'
           #include "low_pass_filter.h"
@@ -50,6 +51,12 @@ jobs:
           em++ -std=c++17 -O2 -D__forceinline=inline -Iupstream/include probe.cpp upstream/src/filter.cpp upstream/src/low_pass_filter.cpp -o out/probe.js
           node out/probe.js
           cp upstream/LICENSE out/LICENSE
+      - name: Compile and test upstream GasSystem
+        shell: bash
+        run: |
+          source emsdk/emsdk_env.sh
+          em++ -std=c++17 -O2 -Iupstream/include engine-sim/gas-probe.cpp upstream/src/gas_system.cpp -o out/gas-probe.js
+          node out/gas-probe.js
       - uses: actions/upload-artifact@v4
         with:
           name: engine-sim-acoustic-probe
