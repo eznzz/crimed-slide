@@ -45,7 +45,7 @@ export class DrivingAudio {
  const bank=banks[this.profile.id];if(!bank)return;
  const base=import.meta.env.BASE_URL+'audio/engines/source/'+bank+'/';
  if(bank==='str6sr20/player'){void Promise.all(['7.wav','3.wav'].map(async file=>{const r=await fetch(base+file);if(!r.ok)throw Error(file);return c.decodeAudioData(await r.arrayBuffer());})).then(b=>{this.dumpBuffers=b;}).catch(console.warn);}
- if(bank==='str6sr20/player'&&!this.stockSr20){try{this.grains=await RecordedGrains.load(c,base,name=>this.channels.get(name)?.gain??bus,this.stockSr20);return;}catch(e){console.warn('Granular bank failed; using original recorded loops',e);}}
+ if(bank==='str6sr20/player'){try{this.grains=await RecordedGrains.load(c,base,name=>this.channels.get(name)?.gain??bus,this.stockSr20);return;}catch(e){console.warn('Granular bank failed; using original recorded loops',e);}}
  const response=await fetch(base+'engine-audio.json');if(!response.ok)throw Error('Missing bank manifest');
  const manifest=await response.json() as {layers:Layer[]};
  if(!Array.isArray(manifest.layers)||!manifest.layers.length)throw Error('Empty bank');
