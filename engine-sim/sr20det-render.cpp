@@ -45,7 +45,8 @@ struct Renderer {
     uint32_t rng=0x5a17c9e3u;
     double turboPhase=0,shaft=0,noiseSlow=0,noiseFast=0,relief=0,lastBoost=0,lastLoad=.2;
     double reliefFlow=0,throttleMemory=.2,inductionBody=0,inductionDC=0;
-    Resonator inductionShell;
+    Resonator inductionShell,plenumMode;
+    double intakeReflection[4][256]={},plenumWave=0,throttleAcoustic=.2,throttleLP=0;
     double intakeRunners[4][256]={},intakeDelay[4]={};
     unsigned intakeCursor=0;
     double delay[1024]={};
@@ -90,6 +91,7 @@ struct Renderer {
         collectorShell.configure(1750,2.1,rate);
         afterfireShell.configure(1420,2.5,rate);
         inductionShell.configure(310,1.25,rate);
+        plenumMode.configure(145,1.1,rate);
         signature[0].configure(440.0/(4*.78)*3,1.6,rate);
         signature[1].configure(440.0/(4*.62)*3,2.0,rate);
         signature[2].configure(440.0/(4*.38)*3,2.3,rate);
@@ -276,18 +278,29 @@ struct Renderer {
         const double intakeSpeed=std::sqrt(1.4*287.0*std::clamp(engine.intakeTemperature,280.0,450.0));
         double intakeMix=0;
         for(int i=0;i<4;i++){
-            intakeRunners[i][intakeCursor]=engine.intakePulse[i];
+            intakeRunners[i][intakeCursor]=engine.intakePulse[i]-.12*intakeReflection[i][intakeCursor];
+            intakeReflection[i][intakeCursor]=0;
             const double target=std::clamp(intakeLengths[i]*rate/intakeSpeed,1.0,254.0);
             if(intakeDelay[i]<1)intakeDelay[i]=target;
             intakeDelay[i]+=(target-intakeDelay[i])*dt/(.10+dt);
             const unsigned d=static_cast<unsigned>(intakeDelay[i]);const double f=intakeDelay[i]-d;
-            intakeMix+=intakeRunners[i][(intakeCursor+256-d)%256]*(1-f)+intakeRunners[i][(intakeCursor+255-d)%256]*f;
+            const double arriving=intakeRunners[i][(intakeCursor+256-d)%256]*(1-f)+intakeRunners[i][(intakeCursor+255-d)%256]*f;
+            intakeMix+=arriving;
+            const double reflected=std::clamp(.20*plenumWave-.25*arriving,-1.0,1.0);
+            intakeReflection[i][(intakeCursor+d)%256]+=reflected*(1-f);
+            intakeReflection[i][(intakeCursor+d+1)%256]+=reflected*f;
         }
+        plenumWave+=(.25*intakeMix-plenumWave)*dt/(.00035+dt);
         intakeCursor=(intakeCursor+1)%256;
         inductionBody+=(intakeMix-inductionBody)*dt/(.00065+dt);
         inductionDC+=(inductionBody-inductionDC)*dt/(.025+dt);
         const double inductionPulse=inductionBody-inductionDC;
-        const double intake=(.15+.85*load)*(.018*inductionPulse+.035*inductionShell.step(inductionPulse))+.00025*load*air;
+        throttleAcoustic+=(load-throttleAcoustic)*dt/(.045+dt);
+        const double aperture=.12+.88*throttleAcoustic;
+        const double cutoff=450+3150*aperture*aperture;
+        const double plenum=.018*inductionPulse+.035*inductionShell.step(inductionPulse)+.022*plenumMode.step(inductionPulse);
+        throttleLP+=(plenum-throttleLP)*dt/(1/(2*pi*cutoff)+dt);
+        const double intake=aperture*throttleLP+.00025*load*air;
         reliefFlow+=(relief-reliefFlow)*dt/(.012+dt);
         const double blowoff=.009*reliefFlow*air;
         // Engine block radiation derived from pressure excitation rather than free-running tones.
