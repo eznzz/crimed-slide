@@ -67,6 +67,12 @@ jobs:
           PY
           em++ -std=c++17 -O2 -Iupstream/include engine-sim/gas-probe.cpp upstream/src/gas_system.cpp -o out/gas-probe.cjs
           node out/gas-probe.cjs
+      - name: Test SR20DET pressure pulse prototype
+        shell: bash
+        run: |
+          source emsdk/emsdk_env.sh
+          em++ -std=c++17 -O2 -Iupstream/include engine-sim/sr20det-probe.cpp upstream/src/gas_system.cpp -o out/sr20det-probe.cjs
+          node out/sr20det-probe.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: engine-sim-acoustic-probe
