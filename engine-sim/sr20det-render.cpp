@@ -22,7 +22,8 @@ struct Resonator {
 struct Renderer {
     Engine engine;
     double rate, rpm=850, load=0.2, dc=0, lp=0;
-    Resonator pipe,mid,upper,intakeMode,mechanicalMode;
+    Resonator pipe,mid,upper,rasp,intakeMode,mechanicalMode;
+    double exhaustBody=0;
     double mechanicalPhase=0,mechanicalNoise=0;
     double stems[3]={};
     uint32_t rng=0x5a17c9e3u;
@@ -37,7 +38,8 @@ struct Renderer {
         // Effective pipe lengths 1.65 m, 0.62 m, 0.25 m; hot gas c=440 m/s.
         pipe.configure(440.0/(4*1.65),2.0,rate);
         mid.configure(440.0/(4*.62),2.8,rate);
-        upper.configure(440.0/(4*.25),3.0,rate);
+        upper.configure(440.0/(4*.25),2.0,rate);
+        rasp.configure(920,1.3,rate);
         intakeMode.configure(310,1.8,rate);
         mechanicalMode.configure(1850,2.2,rate);
         const double lengths[4]={.36,.41,.39,.45};
@@ -66,7 +68,12 @@ struct Renderer {
         }
         runnerCursor=(runnerCursor+1)%256;
         const double wave=x-.22*reflected+.12*runnerMix;
-        const double exhaust=.58*wave+.15*pipe.step(wave)+.12*mid.step(wave)+.08*upper.step(wave);
+        // Load-dependent pulse shaping and broad exhaust rasp, without an independent tone.
+        exhaustBody+=(wave-exhaustBody)*dt/(.00038+dt);
+        const double edge=wave-exhaustBody;
+        const double drive=1.0+1.5*load;
+        const double shaped=std::tanh(drive*wave)/drive;
+        const double exhaust=.60*shaped+.22*pipe.step(wave)+.20*mid.step(wave)+(.10+.12*load)*upper.step(wave)+load*(.18*edge+.12*rasp.step(edge));
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
         const double noise=double(rng)/2147483648.0-1.0;
