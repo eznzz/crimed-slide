@@ -31,6 +31,9 @@ struct Renderer {
     double turboPhase=0,shaft=0,noiseSlow=0,noiseFast=0,relief=0,lastBoost=0,lastLoad=.2;
     double delay[1024]={};
     double tail[2048]={},tailLP=0,tailDC=0;
+    double chamber[2048]={},chamberLP=0,chamberDelay=1;
+    unsigned chamberCursor=0;
+    double chamberRead(double samples) const {const unsigned d=static_cast<unsigned>(samples);const double f=samples-d;return chamber[(chamberCursor+2048-d)%2048]*(1-f)+chamber[(chamberCursor+2047-d)%2048]*f;}
     unsigned tailCursor=0;double tailDelay=1,tailRound=1;
     double tailRead(double delaySamples) const {
         const unsigned d=static_cast<unsigned>(delaySamples);
@@ -38,7 +41,8 @@ struct Renderer {
         return tail[(tailCursor+2048-d)%2048]*(1-f)+tail[(tailCursor+2047-d)%2048]*f;
     }
     double runners[4][256]={},runnerDC[4]={};
-    int runnerDelay[4]={};
+    double runnerDelay[4]={};
+    const double runnerLength[4]={.36,.41,.39,.45};
     unsigned runnerCursor=0;
     unsigned cursor=0;
     int echo=1;
@@ -50,8 +54,8 @@ struct Renderer {
         rasp.configure(920,1.3,rate);
         intakeMode.configure(310,1.8,rate);
         mechanicalMode.configure(1850,2.2,rate);
-        const double lengths[4]={.36,.41,.39,.45};
-        for(int i=0;i<4;i++)runnerDelay[i]=std::clamp(int(lengths[i]/440*rate+.5),1,255);
+        for(int i=0;i<4;i++)runnerDelay[i]=std::clamp(runnerLength[i]/440*rate,1.0,254.0);
+        chamberDelay=.62*rate/440;
         echo=std::clamp(int(2*.62/440*rate),1,1023);
         tailDelay=std::clamp(int(2.4/440*rate+.5),1,1023);
         tailRound=2*tailDelay;
@@ -74,23 +78,31 @@ struct Renderer {
         const double x=lp/18000.0;
         const double reflected=delay[(cursor+1024-echo)%1024];
         delay[cursor]=x;cursor=(cursor+1)%1024;
+        const double soundSpeed=std::sqrt(1.34*287.0*engine.exhaustTemperature);
         double runnerMix=0;
         for(int i=0;i<4;i++){
             const double p=engine.exhaustPulse[i];
             runnerDC[i]+=(p-runnerDC[i])*dt/(.025+dt);
             runners[i][runnerCursor]=(p-runnerDC[i])/180000.0;
-            runnerMix+=runners[i][(runnerCursor+256-runnerDelay[i])%256];
+            runnerDelay[i]+=(std::clamp(runnerLength[i]*rate/soundSpeed,1.0,254.0)-runnerDelay[i])*dt/(.15+dt);
+            const unsigned d=static_cast<unsigned>(runnerDelay[i]);const double f=runnerDelay[i]-d;
+            runnerMix+=runners[i][(runnerCursor+256-d)%256]*(1-f)+runners[i][(runnerCursor+255-d)%256]*f;
         }
         runnerCursor=(runnerCursor+1)%256;
         // Feed a lossy exhaust transmission line from collector and individual runners.
         const double inlet=.55*x-.09*reflected+.65*runnerMix;
         // Temperature-dependent propagation with fractional delay to avoid zipper noise.
-        const double soundSpeed=std::sqrt(1.34*287.0*engine.exhaustTemperature);
+        chamberDelay+=(std::clamp(.62*rate/soundSpeed,1.0,1022.0)-chamberDelay)*dt/(.15+dt);
+        const double chamberReturn=chamberRead(2*chamberDelay);
+        chamberLP+=(chamberReturn-chamberLP)*dt/(.00032+dt);
+        chamber[chamberCursor]=inlet-.24*chamberLP;
+        const double chamberOut=chamberRead(chamberDelay);
+        chamberCursor=(chamberCursor+1)%2048;
         tailDelay+=(std::clamp(2.4*rate/soundSpeed,1.0,1022.0)-tailDelay)*dt/(.15+dt);
         tailRound=2*tailDelay;
         const double returning=tailRead(tailRound);
         tailLP+=(returning-tailLP)*dt/(.00024+dt);
-        tail[tailCursor]=inlet-.19*tailLP;
+        tail[tailCursor]=.78*chamberOut+.22*inlet-.19*tailLP;
         const double outlet=tailRead(tailDelay);
         tailCursor=(tailCursor+1)%2048;
         tailDC+=(outlet-tailDC)*dt/(.045+dt);
@@ -100,7 +112,7 @@ struct Renderer {
         pulseBody+=(runnerMix-pulseBody)*dt/(.00055+dt);
         const double edge=wave-exhaustBody;
         const double pulseEdge=runnerMix-pulseBody;
-        const double radiation=.72*edge+.45*pulseEdge;
+        const double radiation=.85*edge+.22*pulseEdge;
         radiationLP+=(radiation-radiationLP)*dt/(.000085+dt);
         const double idleWeight=std::clamp((1800-rpm)/950.0,0.0,1.0);
         const double pipeMetal=(.06+.16*load)*upper.step(pulseEdge);
