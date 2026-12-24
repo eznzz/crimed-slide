@@ -28,3 +28,6 @@ Owner approved removal of 11 test files following the suite audit, except audio:
 
 ## V18.6.1 / QA-SUITE-02 (VERIFY)
 Baseline main CI: 52 files / 141 tests, Vitest 14.27s, MotorV8 13.386s, ShadowTile 5.553s. Optimize test harness only: MotorV8 reuses cleared output buffers and parameters, caches redline and checks every sample directly; ShadowTile compares all atlas bytes with native Buffer.compare; SpatialAudio retains independent impulse generation and exact element comparison; PowerLimit retains every RPM check with direct failure. No runtime changes or reduced audio coverage. CI comparison pending. npm cache and worker tuning deferred until isolated timing is available.
+
+## V18.6.2 / QA-SUITE-03 (VERIFY)
+Owner supersedes earlier audio-test retention decision: remove audio test files introduced before 2026-12-23 UTC. Git history identifies all five audio-specific files as introduced 2026-12-21: tests/MotorV8.test.ts, tests/Synthesis.test.ts, tests/EngineBank.test.ts, tests/SpatialAudio.test.ts, tests/FleetLimiter.test.ts. EngineProfile and PowerLimit retained because they validate mechanical engine output, not audio. 36 test files expected; audio runtime unchanged. Removed tests recoverable in Git history. V18.6.1 ShadowTile and PowerLimit optimizations retained; removed audio harness optimizations superseded. CI pending.
