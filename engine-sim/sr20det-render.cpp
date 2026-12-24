@@ -28,6 +28,7 @@ struct Renderer {
     double bodyEnvelope=0,presenceEnvelope=0,voicingGain=1;
     double exhaustEnergy=0,mechanicalEnergy=0,mechanicalBalance=1;
     double mechLow=0,mechHigh=0,mechBodyEnergy=0,mechDetailEnergy=0,mechDetailGain=1;
+    double exhaustMaskLow=0,exhaustMaskHigh=0,exhaustMaskEnergy=0;
     double valvePhase[4]={},valveImpact=0,valveRise=0;
     double seatImpact=0,seatRise=0;
     Resonator seatMode;
@@ -366,7 +367,15 @@ struct Renderer {
         mechBodyEnergy+=(mechLow*mechLow-mechBodyEnergy)*env;
         mechDetailEnergy+=(detail*detail-mechDetailEnergy)*env;
         const double detailTarget=.24+.10*load;
-        const double desiredDetail=std::clamp(detailTarget*std::sqrt(mechBodyEnergy/(mechDetailEnergy+1e-8)),1.0,2.2);
+        // Compare both sources through identical presence filters, before stem limiting.
+        exhaustMaskLow+=(exhaust-exhaustMaskLow)*dt/(1/(2*pi*450)+dt);
+        exhaustMaskHigh+=(exhaust-exhaustMaskHigh)*dt/(1/(2*pi*3400)+dt);
+        const double mask=exhaustMaskHigh-exhaustMaskLow;
+        exhaustMaskEnergy+=(mask*mask-exhaustMaskEnergy)*env;
+        const double maskRatio[3]={.65,.78,.85};
+        const double bodyTarget=detailTarget*std::sqrt(mechBodyEnergy/(mechDetailEnergy+1e-8));
+        const double maskTarget=maskRatio[exhaustProfile]*std::sqrt(exhaustMaskEnergy/(mechDetailEnergy+1e-8));
+        const double desiredDetail=std::clamp(std::max(bodyTarget,1+highLoad*(maskTarget-1)),1.0,2.2);
         mechDetailGain+=(desiredDetail-mechDetailGain)*dt/(.30+dt);
         const double mechanicalAC=rawMechanical+(mechDetailGain-1)*detail;
         const double balanceStep=dt/(.35+dt);
