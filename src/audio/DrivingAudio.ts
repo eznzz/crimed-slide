@@ -37,7 +37,19 @@ export class DrivingAudio {
  const source=c.createBufferSource(),gain=c.createGain();source.buffer=loop;source.loop=true;gain.gain.value=0;source.connect(gain).connect(master);source.start();gain.gain.setTargetAtTime(.22,c.currentTime,.8);
  }
  private stockLoop(c:AudioContext,buffer:AudioBuffer,spec:Layer){
- const extend=0;const start=Math.max(0,Math.round(((spec.start??0)-extend)*buffer.sampleRate)),end=Math.min(buffer.length,Math.round(((spec.end??buffer.duration)+extend)*buffer.sampleRate));const span=end-start,overlap=Math.max(2,Math.min(Math.floor(span/4),Math.round(buffer.sampleRate*(extend?.065:.035))));const length=span-overlap;const loop=c.createBuffer(buffer.numberOfChannels,length,buffer.sampleRate);for(let ch=0;ch<buffer.numberOfChannels;ch++){const input=buffer.getChannelData(ch),out=loop.getChannelData(ch);out.set(input.subarray(start+overlap,start+length));for(let i=0;i<overlap;i++){const w=.5-.5*Math.cos(Math.PI*i/(overlap-1));out[length-overlap+i]=input[start+length+i]*(1-w)+input[start+i]*w;}}return loop;
+ const start=Math.max(0,Math.round((spec.start??0)*buffer.sampleRate)),end=Math.min(buffer.length,Math.round((spec.end??buffer.duration)*buffer.sampleRate));
+ const span=end-start,period=buffer.sampleRate*120/spec.rpm;
+ const overlap=Math.max(2,Math.min(Math.floor(span/4),Math.round(period)));
+ const input=buffer.getChannelData(0);let length=span-overlap,best=-Infinity;
+ // Find the most phase-compatible seam within one combustion cycle.
+ for(let lag=Math.max(overlap+2,length-Math.round(period));lag<=span-overlap;lag++){
+ let xy=0,xx=0,yy=0;for(let i=0;i<overlap;i+=2){const x=input[start+i],y=input[start+lag+i];xy+=x*y;xx+=x*x;yy+=y*y;}
+ const score=xy/Math.sqrt(Math.max(1e-20,xx*yy))-.08*Math.abs(Math.log((xx+1e-20)/(yy+1e-20)));
+ if(score>best){best=score;length=lag;}
+ }
+ const loop=c.createBuffer(buffer.numberOfChannels,length,buffer.sampleRate);
+ for(let ch=0;ch<buffer.numberOfChannels;ch++){const input=buffer.getChannelData(ch),out=loop.getChannelData(ch);out.set(input.subarray(start+overlap,start+length));for(let i=0;i<overlap;i++){const w=.5-.5*Math.cos(Math.PI*i/(overlap-1));out[length-overlap+i]=input[start+length+i]*(1-w)+input[start+i]*w;}}
+ return loop;
  }
  private async load(){
  const c=this.ctx!,bus=this.bus!;
