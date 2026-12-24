@@ -28,6 +28,8 @@ struct Renderer {
     double bodyEnvelope=0,presenceEnvelope=0,voicingGain=1;
     double exhaustEnergy=0,mechanicalEnergy=0,mechanicalBalance=1;
     double valvePhase[4]={},valveImpact=0,valveRise=0;
+    double seatImpact=0,seatRise=0;
+    Resonator seatMode;
     bool valvePhaseReady=false;
     double blowdown[4]={},blowdownSlow=0,blowdownFast=0;
     double blockPressure[4]={},blockForceDC=0,blockForceLP=0;
@@ -86,6 +88,7 @@ struct Renderer {
         intakeMode.configure(310,1.8,rate);
         mechanicalMode.configure(1850,2.2,rate);
         valveShell.configure(2650,3.2,rate);
+        seatMode.configure(2150,2.1,rate);
         headerShell.configure(1150,2.4,rate);
         blockRib.configure(720,2.0,rate);
         coverMode.configure(3200,2.6,rate);
@@ -239,20 +242,26 @@ struct Renderer {
         radiationLP+=(radiation-radiationLP)*dt/(.000085+dt);
         const double idleWeight=std::clamp((1800-rpm)/950.0,0.0,1.0);
         // Valve events excite structural modes, with finite-duration impacts.
+        const double camSpeed=std::clamp(rpm/8000.0,0.0,1.0);
+        const double seatStrength=.45+.55*camSpeed*camSpeed;
         for(int i=0;i<4;i++){
             const double a=engine.previous[i],old=valvePhase[i];
             if(valvePhaseReady){
                 const auto crossed=[&](double angle){return a>=old?(old<angle&&a>=angle):(old<angle||a>=angle);};
                 if(crossed(140)){valveImpact+=.45+.35*load;exhaustValveImpact+=.35+.45*load;}
-                if(crossed(380)){valveImpact+=.65;exhaustValveImpact+=.55;}
-                if(crossed(580))valveImpact+=.42;
+                if(crossed(350))valveImpact+=.12+.10*camSpeed;
+                if(crossed(380)){valveImpact+=.40;seatImpact+=.42*seatStrength;exhaustValveImpact+=.55;}
+                if(crossed(580)){valveImpact+=.25;seatImpact+=.32*seatStrength;}
             }
             valvePhase[i]=a;
         }
         valvePhaseReady=true;
         valveImpact*=std::exp(-dt/.00045);
         valveRise+=(valveImpact-valveRise)*dt/(.00007+dt);
+        seatImpact*=std::exp(-dt/.00028);
+        seatRise+=(seatImpact-seatRise)*dt/(.00010+dt);
         const double impact=valveRise;
+        const double seatRadiation=seatMode.step(seatRise);
         exhaustValveImpact*=std::exp(-dt/.00038);
         exhaustValveRise+=(exhaustValveImpact-exhaustValveRise)*dt/(.00009+dt);
         const double pipeMetal=(.06+.16*load)*upper.step(pulseEdge)+(.045+.10*load)*headerShell.step(exhaustValveRise)
@@ -321,7 +330,7 @@ struct Renderer {
         const double metal=.18*mechanicalMode.step(metalExcitation)+.09*rasp.step(metalExcitation)
             +.14*blockRib.step(forceEdge)+.055*coverMode.step(impact)+(.07+.07*load)*headRadiation;
         const double mechanical=.22*blockLP+.08*radiationLP+.045*blockForceLP+.055*forceEdge+metal*(.65+.65*load+.25*highLoad)
-            +(.045+.035*rpm/8000)*valveShell.step(impact)+.018*impact;
+            +(.045+.035*rpm/8000)*valveShell.step(impact)+.018*impact+(.06+.04*load)*seatRadiation;
         mechanicalDC+=(mechanical-mechanicalDC)*dt/(.025+dt);
         // Slow source balance, limited to high-load mechanical masking; no broadband AGC.
         const double mechanicalAC=mechanical-mechanicalDC;
