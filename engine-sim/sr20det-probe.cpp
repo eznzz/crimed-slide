@@ -17,7 +17,7 @@ struct Engine {
     double turbineSpeed=0, exhaustDrive=0, intakePressure=ambient*.35;
     double intakeTemperature=300, exhaustTemperature=500;
     double previous[4] = {};
-    double exhaustPulse[4] = {}, exhaustJet[4] = {};
+    double exhaustPulse[4] = {}, exhaustJet[4] = {}, intakePulse[4] = {};
     double burnEnergy[4] = {}, burnFraction[4] = {}, burnDuration[4]={48,48,48,48};
     double mixtureLoad=.2,cycleMemory[4]={};
     uint32_t combustionRng=0x9e3779b9u;
@@ -65,7 +65,7 @@ struct Engine {
             const int c=order[i];
             const double a=std::fmod(phase+720.0-i*180.0,720.0);
             auto &g=cylinder[c];
-            exhaustPulse[c]=0;exhaustJet[c]=0;
+            exhaustPulse[c]=0;exhaustJet[c]=0;intakePulse[c]=0;
             g.setVolume(volume(a));
             if(a<previous[c]) {
                 const double random=cycleVariation();
@@ -96,6 +96,8 @@ struct Engine {
             }
             if(a>=350 && a<580) {
                 const double lift=std::sin(pi*(a-350)/230);
+                // Signed valve pressure excitation before transfer, including overlap reversion.
+                intakePulse[c]=std::clamp((intake-g.pressure())/ambient,-2.0,2.0)*lift*lift;
                 g.flow(valveK*lift*lift,dt,intake,intakeTemperature);
             }
             // Lumped cylinder wall heat transfer, with bounded positive temperature.
