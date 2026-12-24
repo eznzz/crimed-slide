@@ -87,7 +87,7 @@ struct Renderer {
             relief=std::max(relief,lastBoost);
         relief*=std::exp(-dt/.12);
         lastLoad=targetLoad;lastBoost=engine.boost;
-        const double turbo=.045*shaft*shaft*(std::sin(turboPhase)+.18*std::sin(2*turboPhase))+.055*shaft*air;
+        const double turbo=.012*shaft*shaft*(std::sin(turboPhase)+.10*std::sin(2*turboPhase))+.022*shaft*air;
         const double intake=.035*load*intakeMode.step(wave)+.025*load*air;
         const double blowoff=.23*relief*air;
         // Camshaft/crankshaft orders and valve-train radiation, provisional levels.
