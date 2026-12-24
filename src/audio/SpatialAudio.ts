@@ -14,17 +14,27 @@ export const acousticZones={
 } as const;
 export function environmentImpulse(rate:number,zone:AcousticZone){
  const {rt60}=acousticZones[zone],n=Math.ceil(rate*rt60);
+ const diffuseScale=.018*Math.sqrt(48000/rate);
  const l=new Float32Array(n),r=new Float32Array(n);
+ if(zone==='open')return [l,r] as const;
  let seed=173;
  for(let i=0;i<n;i++){
   const t=i/rate,env=Math.exp(-Math.log(1000)*t/rt60)*Math.min(1,t/.025);
-  seed=(Math.imul(seed,1664525)+1013904223)|0;l[i]=seed/2147483648*env*.018;
-  seed=(Math.imul(seed,1664525)+1013904223)|0;r[i]=seed/2147483648*env*.018;
+  seed=(Math.imul(seed,1664525)+1013904223)|0;l[i]=seed/2147483648*env*diffuseScale;
+  seed=(Math.imul(seed,1664525)+1013904223)|0;r[i]=seed/2147483648*env*diffuseScale;
  }
- const taps=zone==='tunnel'?[[12,.48],[26,.36],[47,.31],[76,.26],[112,.22],[165,.19],[235,.15],[330,.11],[470,.07]]:[[17,.42],[31,.31],[53,.23],[85,.18],[127,.12]];
- for(const [ms,g] of taps){
+ const taps:Record<Exclude<AcousticZone,'open'>,number[][]>={
+ tunnel:[[8,.42],[19,.35],[34,.29],[57,.24],[91,.19],[142,.15],[215,.11],[330,.08],[470,.05]],
+ wall:[[11,.48],[28,.18],[61,.08]],
+ overpass:[[7,.38],[16,.32],[38,.18],[76,.10]],
+ urban:[[15,.35],[37,.29],[69,.21],[113,.14],[185,.08]]
+ };
+ const reflections=taps[zone];
+ for(const [ms,g] of reflections){
   const a=Math.round(rate*ms/1000),b=Math.round(rate*(ms+5)/1000);
   if(a<n)l[a]+=g;if(b<n)r[b]+=g*.85;
  }
+ // Fixed per-channel impulse energy prevents sample-rate-dependent wet loudness.
+ for(const channel of [l,r]){let energy=0;for(const x of channel)energy+=x*x;const scale=.8/Math.sqrt(Math.max(energy,1e-12));for(let i=0;i<n;i++)channel[i]*=scale;}
  return [l,r] as const;
 }
