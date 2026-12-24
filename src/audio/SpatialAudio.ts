@@ -10,38 +10,20 @@ export const acousticZones={
  wall:{rt60:.45,wet:.12,hz:6500},
  overpass:{rt60:.7,wet:.19,hz:5500},
  urban:{rt60:1.1,wet:.25,hz:4800},
- tunnel:{rt60:4.2,wet:2.6,hz:6800}
+ tunnel:{rt60:2.2,wet:.42,hz:3800}
 } as const;
 export function environmentImpulse(rate:number,zone:AcousticZone){
  const {rt60}=acousticZones[zone],n=Math.ceil(rate*rt60);
- const diffuseScale=(zone==='tunnel'?.026:.018)*Math.sqrt(48000/rate);
  const l=new Float32Array(n),r=new Float32Array(n);
- if(zone==='open')return [l,r] as const;
  let seed=173;
  for(let i=0;i<n;i++){
   const t=i/rate,env=Math.exp(-Math.log(1000)*t/rt60)*Math.min(1,t/.025);
-  seed=(Math.imul(seed,1664525)+1013904223)|0;l[i]=seed/2147483648*env*diffuseScale;
-  seed=(Math.imul(seed,1664525)+1013904223)|0;r[i]=seed/2147483648*env*diffuseScale;
+  seed=(Math.imul(seed,1664525)+1013904223)|0;l[i]=seed/2147483648*env*.018;
+  seed=(Math.imul(seed,1664525)+1013904223)|0;r[i]=seed/2147483648*env*.018;
  }
- const taps:Record<Exclude<AcousticZone,'open'>,number[][]>={
- tunnel:[[8,.32],[19,.28],[34,.25],[57,.24],[91,.23],[142,.22],[215,.20],[330,.17],[470,.14],[650,.11],[880,.085],[1150,.06],[1500,.04],[1850,.025]],
- wall:[[11,.48],[28,.18],[61,.08]],
- overpass:[[7,.38],[16,.32],[38,.18],[76,.10]],
- urban:[[15,.35],[37,.29],[69,.21],[113,.14],[185,.08]]
- };
- const reflections=taps[zone];
- for(const [ms,g] of reflections){
+ for(const [ms,g] of [[17,.42],[31,.31],[53,.23],[85,.18],[127,.12]]){
   const a=Math.round(rate*ms/1000),b=Math.round(rate*(ms+5)/1000);
   if(a<n)l[a]+=g;if(b<n)r[b]+=g*.85;
  }
- // Fixed per-channel impulse energy prevents sample-rate-dependent wet loudness.
- for(const channel of [l,r]){let energy=0;for(const x of channel)energy+=x*x;const scale=.8/Math.sqrt(Math.max(energy,1e-12));for(let i=0;i<n;i++)channel[i]*=scale;}
  return [l,r] as const;
-}
-
-// rearCos: +1 behind the car, -1 ahead. Elevation reduces body shielding.
-export function directionalRadiation(rearCos:number,elevation:number){
- const rear=unit((rearCos+1)/2),above=unit(elevation),front=1-rear;
- const exhaustShadow=front*(1-.65*above),engineShadow=rear*(1-.75*above);
- return {gain:[1-.32*exhaustShadow,1-.48*engineShadow,1-.22*engineShadow],hz:[11000-7200*exhaustShadow,12000-8000*engineShadow,11000-5300*engineShadow]};
 }

@@ -1,78 +1,42 @@
-import {StockGrains} from './StockGrains';
-import {RecordedGrains} from './RecordedGrains';
-import {Vector3, type Object3D} from 'three';
-import {environmentImpulse,acousticZones,directionalRadiation} from './SpatialAudio';
+import {perspective,tireAudio,reflectionImpulse,environmentImpulse,acousticZones} from './SpatialAudio';
+import {engineProfile} from '../vehicle/EngineProfile';
 import type {VehiclePhysics} from '../physics/VehiclePhysics';
 import type {SurfaceSample} from '../physics/SurfaceModel';
+import {unit,limiterActive,impactLevel} from './Synthesis';
 import {selectCar,type CarProfile} from '../vehicle/CarCatalog';
-type Layer={file:string;rpm:number;start?:number;end?:number;load?:'on'|'off'|'idle';channel?:'engine'|'exhaust'};
-type Voice={spec:Layer;source:AudioBufferSourceNode;gain:GainNode};
-const unit=(v:number)=>Math.max(0,Math.min(1,v));
-export class DrivingAudio {
+type Band={filter:BiquadFilterNode;gain:GainNode};
+export class DrivingAudio{
  constructor(private profile:CarProfile=selectCar(null)){}
- private get stockSr20(){return this.profile.id==='stock-s13'||this.profile.id==='stock-s15';}
- muted=false;onBackfire?:()=>void;
- private stockGrains?:StockGrains;private grains?:RecordedGrains;private ctx?:AudioContext;private master?:GainNode;private bus?:GainNode;private dry?:GainNode;private limiter?:DynamicsCompressorNode;private meter?:AnalyserNode;private samples?:Float32Array<ArrayBuffer>;private voices:Voice[]=[];private sends:GainNode[]=[];private dumpBuffers:AudioBuffer[]=[];private previousLoad=0;private previousTime=0;private boost=0;private lastDump=-10;private channels=new Map<string,{gain:GainNode;filter:BiquadFilterNode;pan:StereoPannerNode}>();private sourcePosition=new Vector3();private cameraRight=new Vector3();private cameraForward=new Vector3();private cameraPosition=new Vector3();private carPosition=new Vector3();private rear=new Vector3();
+ muted=false;private ctx?:AudioContext;private master?:GainNode;private motor?:AudioWorkletNode;private fallback?:OscillatorNode;private motorGain?:GainNode;private fallbackGain?:GainNode;private motorFilter?:BiquadFilterNode;private engineBuses:GainNode[]=[];private engineBusFilters:BiquadFilterNode[]=[];private roll?:Band;private tires:{band:Band;pan:StereoPannerNode}[]=[];private enginePans:StereoPannerNode[]=[];private spray?:Band;private roadHigh?:Band;private gearWhine?:OscillatorNode;private gearGain?:GainNode;private tunnelGain?:GainNode;private tunnelSend?:GainNode;private previousLoad=0;private previousGear=1;private shiftUntil=0;private get v9(){return new URLSearchParams(location.search).get('audioEngine')==='v9'&&this.profile.id==='240sx';}private readonly v8=new URLSearchParams(location.search).get('audioEngine')==='v8';private wind?:Band;private noise?:AudioBuffer;private lastImpact=-1;private cut=false;private nextPop=0;onBackfire?:()=>void;
  unlock(){
- if(this.ctx){void this.ctx.resume().catch(console.warn);return;}
- const c=this.ctx=new AudioContext(),master=this.master=c.createGain(),bus=this.bus=c.createGain();
- master.gain.value=this.muted?0:.85;bus.gain.value=0;const limiter=this.limiter=c.createDynamicsCompressor();limiter.threshold.value=-5;limiter.knee.value=3;limiter.ratio.value=12;limiter.attack.value=.003;limiter.release.value=.12;const dry=this.dry=c.createGain();bus.connect(dry).connect(master);master.connect(limiter).connect(c.destination);
- for(const name of ['engine','exhaust']){const gain=c.createGain(),filter=c.createBiquadFilter();filter.type='lowpass';filter.frequency.value=12000;const pan=c.createStereoPanner();gain.connect(filter);if(this.stockSr20){const eq=c.createBiquadFilter();eq.type='peaking';eq.frequency.value=name==='exhaust'?2400:3600;eq.Q.value=.85;eq.gain.value=name==='exhaust'?-7:-3.5;const shelf=c.createBiquadFilter();shelf.type='highshelf';shelf.frequency.value=name==='exhaust'?4200:6500;shelf.gain.value=name==='exhaust'?-9:-4;filter.connect(eq).connect(shelf).connect(pan);}else filter.connect(pan);pan.connect(bus);this.channels.set(name,{gain,filter,pan});}
- const meter=this.meter=c.createAnalyser();meter.fftSize=4096;this.samples=new Float32Array(meter.fftSize);limiter.connect(meter);
- for(const zone of ['tunnel','wall','overpass'] as const){const send=c.createGain(),conv=c.createConvolver(),lp=c.createBiquadFilter(),ir=environmentImpulse(c.sampleRate,zone),b=c.createBuffer(2,ir[0].length,c.sampleRate);b.getChannelData(0).set(ir[0]);b.getChannelData(1).set(ir[1]);conv.buffer=b;conv.normalize=false;lp.type='lowpass';lp.frequency.value=acousticZones[zone].hz;send.gain.value=0;bus.connect(send).connect(conv).connect(lp).connect(master);this.sends.push(send);}
- void this.loadAmbience(c,master).catch(e=>console.warn('Scene ambience unavailable',e));
- void c.resume().catch(console.warn);void this.load().catch(e=>console.warn('Recorded engine bank unavailable',this.profile.id,e));
- }
- private async loadAmbience(c:AudioContext,master:GainNode){
- const url=new URL('../../audio-import/ambience/nightstreet.mp3',import.meta.url);
- const response=await fetch(url);if(!response.ok)throw Error('Night street recording unavailable');
- const original=await c.decodeAudioData(await response.arrayBuffer());
- const overlap=Math.min(Math.round(c.sampleRate*3),Math.floor(original.length/4));
- if(overlap<2)return;
- const length=original.length-overlap,loop=c.createBuffer(original.numberOfChannels,length,original.sampleRate);
- for(let ch=0;ch<original.numberOfChannels;ch++){
- const input=original.getChannelData(ch),out=loop.getChannelData(ch);
- out.set(input.subarray(overlap,length),0);
- for(let i=0;i<overlap;i++){const w=.5-.5*Math.cos(Math.PI*i/(overlap-1));out[length-overlap+i]=input[length+i]*(1-w)+input[i]*w;}
- }
- const source=c.createBufferSource(),gain=c.createGain();source.buffer=loop;source.loop=true;gain.gain.value=0;source.connect(gain).connect(master);source.start();gain.gain.setTargetAtTime(.22,c.currentTime,.8);
- }
- private async load(){
- const c=this.ctx!,bus=this.bus!;
- const banks:Record<string,string>={'stock-s13':'stock-4cyl/player','stock-s15':'stock-4cyl/player','240sx':'str6sr20/player','180sx':'str6sr20/player','s15':'str6sr20/player'};
- const bank=banks[this.profile.id];if(!bank)return;
- const base=import.meta.env.BASE_URL+'audio/engines/source/'+bank+'/';
- if(bank==='stock-4cyl/player'){try{this.stockGrains=await StockGrains.load(c,base,bus);return;}catch(e){console.warn('Stock grains unavailable; legacy stock recordings disabled',e);return;}}
- if(bank==='str6sr20/player'){void Promise.all(['7.wav','3.wav'].map(async file=>{const r=await fetch(base+file);if(!r.ok)throw Error(file);return c.decodeAudioData(await r.arrayBuffer());})).then(b=>{this.dumpBuffers=b;}).catch(console.warn);}
- if(bank==='str6sr20/player'&&!this.stockSr20){try{this.grains=await RecordedGrains.load(c,base,name=>this.channels.get(name)?.gain??bus,this.stockSr20);return;}catch(e){console.warn('Granular bank failed; using original recorded loops',e);}}
- const response=await fetch(base+'engine-audio.json',{cache:'no-cache'});if(!response.ok)throw Error('Missing bank manifest');
- const manifest=await response.json() as {layers:Layer[]};
- if(!Array.isArray(manifest.layers)||!manifest.layers.length)throw Error('Empty bank');
- const cache=new Map<string,Promise<AudioBuffer>>();
- const decoded=await Promise.all(manifest.layers.map(async spec=>{if(!/^[-\w]+\.wav$/.test(spec.file)||!Number.isFinite(spec.rpm)||spec.rpm<=0)throw Error('Invalid layer');let pending=cache.get(spec.file);if(!pending){pending=fetch(base+spec.file,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(spec.file);return r.arrayBuffer();}).then(b=>c.decodeAudioData(b));cache.set(spec.file,pending);}return {spec,buffer:await pending};}));
- for(const {spec,buffer} of decoded){const start=spec.start??0,end=spec.end??buffer.duration;if(start<0||end>buffer.duration+.001||end-start<.05)throw Error('Invalid loop range');}
+ if(this.ctx){void this.ctx.resume().catch(()=>{});return;}
+ try{
+ const c=this.ctx=new AudioContext(),master=this.master=c.createGain();master.gain.value=this.muted?0:.65;
+ const compressor=c.createDynamicsCompressor();compressor.threshold.value=-3;compressor.knee.value=3;compressor.ratio.value=12;compressor.attack.value=.005;compressor.release.value=.15;master.connect(compressor).connect(c.destination);
+ const motorGain=this.motorGain=c.createGain(),filter=this.motorFilter=c.createBiquadFilter();motorGain.gain.value=0;filter.type='lowpass';filter.frequency.value=16000;filter.Q.value=.55;filter.connect(motorGain).connect(master);
+ const osc=this.fallback=c.createOscillator(),fg=this.fallbackGain=c.createGain();const real=new Float32Array(13),imag=new Float32Array(13);for(let i=1;i<13;i++)imag[i]=Math.exp(-i*.19)/Math.sqrt(i);osc.setPeriodicWave(c.createPeriodicWave(real,imag));osc.frequency.value=30;fg.gain.value=1;osc.connect(fg).connect(filter);osc.start();
+ if(c.audioWorklet)void c.audioWorklet.addModule(import.meta.env.BASE_URL+(this.v8?'synthesis/motor-v8.js?v=8.2':'synthesis/motor.js?v=7.2')).then(()=>{const node=new AudioWorkletNode(c,this.v8?'crimed-motor-v8':'crimed-motor',{numberOfInputs:0,numberOfOutputs:this.v8?4:1,outputChannelCount:this.v8?[2,1,1,1]:[2],processorOptions:{id:this.profile.id,cylinders:this.profile.cylinders,tone:this.profile.tone,exhaust:this.profile.exhaust,rotary:this.profile.id==='rx7',maxRpm:engineProfile(this.profile.id).redline}});if(this.v8){for(let i=1;i<=3;i++){const eq=c.createBiquadFilter(),g=c.createGain();eq.type='lowpass';eq.frequency.value=6500;g.gain.value=0;node.connect(eq,i);const pan=c.createStereoPanner();eq.connect(g).connect(pan).connect(filter);this.enginePans.push(pan);this.engineBuses.push(g);this.engineBusFilters.push(eq);}}else node.connect(filter);this.motor=node;fg.gain.setTargetAtTime(0,c.currentTime,.03);if(this.v9)void (async()=>{const base=import.meta.env.BASE_URL+'synthesis/';const response=await fetch(base+'sr20det.wasm');if(!response.ok)throw new Error('SR20DET WASM unavailable');const module=await WebAssembly.compile(await response.arrayBuffer());await c.audioWorklet.addModule(base+'motor-v9.js');const v9=new AudioWorkletNode(c,'crimed-motor-v9',{numberOfInputs:0,numberOfOutputs:4,outputChannelCount:[2,1,1,1],processorOptions:{module}});v9.port.onmessage=e=>{if(e.data==='ready'||e.data==='stems-ready'){node.disconnect();if(e.data==='stems-ready'){for(let i=1;i<=3;i++){const eq=c.createBiquadFilter(),g=c.createGain(),pan=c.createStereoPanner();eq.type='lowpass';eq.frequency.value=6500;g.gain.value=0;v9.connect(eq,i);eq.connect(g).connect(pan).connect(filter);this.enginePans.push(pan);this.engineBuses.push(g);this.engineBusFilters.push(eq);}}else v9.connect(filter);this.motor=v9;}};v9.onprocessorerror=()=>{v9.disconnect();if(this.motor===v9){node.connect(filter);this.motor=node;}console.warn('SR20DET worklet failed; using original motor');};})().catch(e=>console.warn('SR20DET unavailable; using original motor',e));}).catch(()=>{});
+ const noise=this.noise=c.createBuffer(1,c.sampleRate*4,c.sampleRate),d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const src=c.createBufferSource();src.buffer=noise;src.loop=true;src.start();
+ const band=(hz:number,q:number):Band=>{const filter=c.createBiquadFilter(),gain=c.createGain();filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=q;gain.gain.value=0;src.connect(filter).connect(gain).connect(master);return {filter,gain};};
+ this.roll=band(340,.65);this.wind=band(520,.5);
+ if(this.v8||this.v9){for(let i=0;i<4;i++){const filter=c.createBiquadFilter(),gain=c.createGain(),pan=c.createStereoPanner();filter.type='bandpass';filter.frequency.value=1800;filter.Q.value=1.8;gain.gain.value=0;src.connect(filter).connect(gain).connect(pan).connect(master);this.tires.push({band:{filter,gain},pan});}this.spray=band(2800,.65);this.roadHigh=band(950,.7);const whine=this.gearWhine=c.createOscillator(),wg=this.gearGain=c.createGain();whine.type='triangle';wg.gain.value=0;whine.connect(wg).connect(master);whine.start();const conv=c.createConvolver(),wet=this.tunnelGain=c.createGain(),lp=c.createBiquadFilter(),imp=this.v9?environmentImpulse(c.sampleRate,'tunnel'):reflectionImpulse(c.sampleRate),buffer=c.createBuffer(2,imp[0].length,c.sampleRate);buffer.getChannelData(0).set(imp[0]);buffer.getChannelData(1).set(imp[1]);conv.buffer=buffer;lp.type='lowpass';lp.frequency.value=this.v9?acousticZones.tunnel.hz:3500;wet.gain.value=0;const send=this.tunnelSend=c.createGain();send.gain.value=0;master.connect(send).connect(conv).connect(lp).connect(wet).connect(compressor);}
 
- this.voices=decoded.map(({spec,buffer})=>{const source=c.createBufferSource(),gain=c.createGain();source.buffer=buffer;source.loop=true;source.loopStart=spec.start??0;source.loopEnd=Math.min(buffer.duration,spec.end??buffer.duration);gain.gain.value=0;source.connect(gain).connect(this.channels.get(spec.channel??'')?.gain??bus);source.start(c.currentTime,source.loopStart);return {spec,source,gain};});
+ void c.resume().catch(()=>{});
+ }catch{this.muted=true;}
  }
- toggle(){this.muted=!this.muted;if(this.ctx&&this.master)this.master.gain.setTargetAtTime(this.muted?0:.85,this.ctx.currentTime,.035);}
- impact(_speed:number){}
- updateSpatial(camera:Object3D,car:Object3D){const c=this.ctx;if(!c)return;camera.getWorldPosition(this.cameraPosition);car.getWorldPosition(this.carPosition);this.cameraPosition.sub(this.carPosition).normalize();this.rear.set(0,0,1).transformDirection(car.matrixWorld);const d=directionalRadiation(this.cameraPosition.dot(this.rear),this.cameraPosition.y);for(const [name,i] of [['exhaust',0],['engine',1]] as const){const ch=this.channels.get(name);ch?.gain.gain.setTargetAtTime(d.gain[i]*(this.stockSr20?(name==='exhaust'?.32:.58):1),c.currentTime,.08);ch?.filter.frequency.setTargetAtTime(d.hz[i]*(this.stockSr20?(name==='exhaust'?.32:.60):1),c.currentTime,.08);this.sourcePosition.copy(this.rear).multiplyScalar(this.profile.length*(name==='exhaust'?.44:-.32)).add(this.carPosition);camera.getWorldPosition(this.cameraRight);this.sourcePosition.sub(this.cameraRight);this.cameraRight.set(1,0,0).transformDirection(camera.matrixWorld);this.cameraForward.set(0,0,-1).transformDirection(camera.matrixWorld);const lateral=this.sourcePosition.dot(this.cameraRight),depth=Math.abs(this.sourcePosition.dot(this.cameraForward));ch?.pan.pan.setTargetAtTime(Math.max(-.75,Math.min(.75,lateral/Math.max(1.5,depth))),c.currentTime,.08);}}
- readOutputLevel(){if(!this.meter||!this.samples)return null;this.meter.getFloatTimeDomainData(this.samples);let e=0,p=0;for(const x of this.samples){e+=x*x;p=Math.max(p,Math.abs(x));}const db=(x:number)=>20*Math.log10(Math.max(1e-8,x));return {rmsDbFS:db(Math.sqrt(e/this.samples.length)),peakDbFS:db(p),compressionDb:-(this.limiter?.reduction??0),windowMs:1000*this.samples.length/this.ctx!.sampleRate};}
- update(p:VehiclePhysics,throttle:number,_surface:SurfaceSample,active:boolean,_mode=1,tunnel:boolean|number=false,wall=0,overpass=0){
- const c=this.ctx;if(!c)return;const t=c.currentTime,rpm=Math.max(1,p.drivetrain.rpm),load=unit(throttle);
- this.bus?.gain.setTargetAtTime(active?1:0,t,.05);this.grains?.update(rpm,load,active,p.drivetrain.rpmFraction);this.stockGrains?.update(rpm,load,active);
- const dt=Math.max(0,Math.min(.1,t-this.previousTime));this.previousTime=t;
- this.boost+=(active?load*unit((rpm-2200)/3000)-this.boost:-this.boost)*(1-Math.exp(-dt*2.2));
- if(active&&this.previousLoad>.65&&load<.25&&this.boost>.25&&t-this.lastDump>.65&&this.dumpBuffers.length===2){this.lastDump=t;const strength=this.boost;this.dumpBuffers.forEach((buffer,i)=>{const source=c.createBufferSource(),gain=c.createGain(),at=t+i*.1;source.buffer=buffer;source.playbackRate.value=Math.pow(2,(100+(Math.random()-.5)*100)/1200);gain.gain.setValueAtTime((i===0?.09:.14)*strength*(this.stockSr20?.12:1),at);gain.gain.setTargetAtTime(0,at+Math.min(.8,buffer.duration*.6),.15);source.connect(gain).connect(this.channels.get('engine')?.gain??this.bus!);source.onended=()=>{source.disconnect();gain.disconnect();};source.start(at);});this.boost=0;}
- this.previousLoad=active?load:0;
- const hasIdle=this.voices.some(v=>v.spec.load==='idle');const running=hasIdle?unit((rpm-950)/850):1;
- for(const channel of ['engine','exhaust','shared'] as const)for(const kind of ['on','off','idle','shared'] as const){const group=this.voices.filter(v=>(v.spec.channel??'shared')===channel&&(v.spec.load??'shared')===kind).sort((a,b)=>a.spec.rpm-b.spec.rpm);if(!group.length)continue;
- const hasBoth=this.voices.some(v=>v.spec.load==='on')&&this.voices.some(v=>v.spec.load==='off');
- const level=kind==='idle'?Math.sqrt(1-running):Math.sqrt(running)*(kind==='shared'?(.45+.55*load):hasBoth?(kind==='on'?Math.sin(load*Math.PI/2):Math.cos(load*Math.PI/2)):1);
- const channelGain=(channel==='engine'?.42:channel==='exhaust'?.55:.65)*(this.stockSr20&&channel==='shared'?.85:1);
- let hi=group.findIndex(v=>v.spec.rpm>=rpm);if(hi<0)hi=group.length-1;const lo=rpm>=group[hi].spec.rpm?hi:Math.max(0,hi-1);const x=lo===hi?0:unit(Math.log(rpm/group[lo].spec.rpm)/Math.log(group[hi].spec.rpm/group[lo].spec.rpm));
- group.forEach((v,i)=>{const w=lo===hi?(i===lo?1:0):i===lo?Math.cos(x*Math.PI/2):i===hi?Math.sin(x*Math.PI/2):0;v.source.playbackRate.setTargetAtTime(Math.max(.4,Math.min(2.5,rpm/v.spec.rpm)),t,this.stockSr20?.08:.025);v.gain.gain.setTargetAtTime(w*level*channelGain,t,this.stockSr20?.12:.035);});
- }
- const z=unit(Number(tunnel));this.dry?.gain.setTargetAtTime(1-.48*z,t,.12);[z*acousticZones.tunnel.wet*(this.stockSr20?.22:1),unit(wall)*(1-z)*acousticZones.wall.wet,unit(overpass)*(1-z)*acousticZones.overpass.wet].forEach((v,i)=>this.sends[i]?.gain.setTargetAtTime(active?v:0,t,.12));
+ toggle(){this.muted=!this.muted;if(this.ctx&&this.master)this.master.gain.setTargetAtTime(this.muted?0:.65,this.ctx.currentTime,.035);if(this.ctx&&this.tunnelGain)this.tunnelGain.gain.setTargetAtTime(this.muted?0:this.v9?acousticZones.tunnel.wet:.34,this.ctx.currentTime,.035);}
+ private burst(duration:number,hz:number,volume:number,q=.8){const c=this.ctx;if(!c||!this.master||!this.noise||c.state!=='running')return;const t=c.currentTime,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=this.noise;f.type='bandpass';f.frequency.value=hz;f.Q.value=q;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+duration);s.connect(f).connect(g).connect(this.master);s.start(t,Math.random());s.stop(t+duration+.01);s.onended=()=>{s.disconnect();f.disconnect();g.disconnect();};}
+ impact(speed:number){if(!this.ctx||speed<1.5||this.ctx.currentTime-this.lastImpact<.12)return;this.lastImpact=this.ctx.currentTime;const v=impactLevel(speed);this.burst(.32,115,.95*v);this.burst(.17,850,.8*v);this.burst(.09,2700,.45*v,2);}
+ update(p:VehiclePhysics,throttle:number,_surface:SurfaceSample,active:boolean,mode=1,tunnel:boolean|number=false){
+ const c=this.ctx;if(!c)return;const t=c.currentTime,rpm=p.drivetrain.rpm,speed=Math.hypot(p.state.vx,p.state.vz),load=unit(throttle);if((this.v8||this.v9)&&p.drivetrain.gear!==this.previousGear){this.previousGear=p.drivetrain.gear;this.shiftUntil=t+.16;if(active)this.burst(.055,680,.075,1.3);}const shifting=(this.v8||this.v9)&&t<this.shiftUntil;const engineLoad=shifting?load*.12:load;this.cut=limiterActive(rpm,load,this.cut,engineProfile(this.profile.id).redline);if(active&&this.cut&&c.state==='running'&&t>=this.nextPop){this.nextPop=t+.13+Math.random()*.09;this.burst(.085,260,.55,1);this.burst(.045,1300,.24,1.1);this.onBackfire?.();}
+ const param=(a:AudioParam|undefined,v:number,tau=.055)=>a?.setTargetAtTime(v,t,tau);
+ const gain=(g:GainNode|undefined,v:number)=>param(g?.gain,active?v:0,.065);
+ // Disable synthetic continuous road/air noise during engine evaluation.
+ const roadGain=(g:GainNode|undefined,_v:number)=>param(g?.gain,0,.065);
+ param((this.motor?.parameters as unknown as Map<string,AudioParam>|undefined)?.get('rpm'),rpm,.035);param((this.motor?.parameters as unknown as ReadonlyMap<string,AudioParam>|undefined)?.get('load'),engineLoad);param((this.motor?.parameters as unknown as ReadonlyMap<string,AudioParam>|undefined)?.get('cut'),this.cut||(this.v9&&shifting)?1:0,.008);
+ param(this.fallback?.frequency,rpm*this.profile.cylinders/120,.035);param(this.motorFilter?.frequency,(this.v8||this.v9)?12000:mode===0?4200:6500);if(this.v8||this.v9){const {weights,hz,pan}=perspective(mode);this.enginePans.forEach((g,i)=>param(g.pan,([-.12,.15,0][i])*pan));this.engineBuses.forEach((g,i)=>param(g.gain,weights[i]));this.engineBusFilters.forEach((f,i)=>param(f.frequency,hz[i]));}gain(this.motorGain,(.25+.35*load)*(this.cut&&!this.motor? .75:1));
+ if(this.v8||this.v9){Object.entries(p.wheels).forEach(([id,w],i)=>{const channel=this.tires[i];if(!channel)return;const v=tireAudio(w.slip,w.slipAngle,w.load,speed,_surface.wetness);roadGain(channel.band.gain,v.gain);param(channel.band.filter.frequency,v.hz);param(channel.pan.pan,(id.endsWith('L')?-.65:.65)*perspective(mode).pan);});roadGain(this.spray?.gain,unit(speed/35)*_surface.wetness*.09);roadGain(this.roadHigh?.gain,unit(speed/35)*(.06+.08*_surface.roughness));param(this.gearWhine?.frequency,Math.max(40,speed*18+p.drivetrain.gear*12));gain(this.gearGain,unit(speed/25)*(.008+.012*load));param(this.tunnelSend?.gain,active&&!this.muted?unit(Number(tunnel)):0,.25);param(this.tunnelGain?.gain,this.muted?0:this.v9?acousticZones.tunnel.wet:.34,.035);if(!this.v9&&active&&this.previousLoad>.65&&load<.2&&rpm>2800&&['240sx','180sx','s15','rx7','r34'].includes(this.profile.id))this.burst(.19,1900,.14,.7);this.previousLoad=load;}
+ roadGain(this.roll?.gain,unit(speed/30)*.22);roadGain(this.wind?.gain,(this.v8||this.v9)?unit(speed/40)**1.5*.155:.035+unit(speed/40)*.12);
  }
 }
