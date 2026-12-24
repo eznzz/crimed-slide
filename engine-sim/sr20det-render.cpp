@@ -45,6 +45,10 @@ struct Renderer {
     // Fixed sport exhaust voicing for the experimental 240SX renderer.
     double sportDrive=0,attackSlow=0,attackFast=0,attackDC=0;
     int exhaustProfile=1; // 0 stock sport, 1 street sport, 2 racing
+    // Effective acoustic lengths and reflection strengths, not measured hardware dimensions.
+    const double chamberLength[3]={.78,.62,.38},tailLength[3]={2.65,2.4,1.95};
+    const double chamberReflection[3]={.32,.24,.14},tailReflection[3]={.16,.12,.08};
+    Resonator signature[3];
     unsigned chamberCursor=0;
     double chamberRead(double samples) const {const unsigned d=static_cast<unsigned>(samples);const double f=samples-d;return chamber[(chamberCursor+2048-d)%2048]*(1-f)+chamber[(chamberCursor+2047-d)%2048]*f;}
     unsigned tailCursor=0;double tailDelay=1,tailRound=1;
@@ -72,6 +76,9 @@ struct Renderer {
         blockRib.configure(720,2.0,rate);
         coverMode.configure(3200,2.6,rate);
         collectorShell.configure(1750,2.1,rate);
+        signature[0].configure(440.0/(4*.78)*3,1.6,rate);
+        signature[1].configure(440.0/(4*.62)*3,2.0,rate);
+        signature[2].configure(440.0/(4*.38)*3,2.3,rate);
         exhaustBark.configure(430,1.15,rate);
         exhaustRasp.configure(1380,1.35,rate);
         for(int i=0;i<4;i++)runnerDelay[i]=std::clamp(runnerLength[i]/440*rate,1.0,254.0);
@@ -131,15 +138,15 @@ struct Renderer {
         const double bark=(.10+.16*load)*jetEdge+.12*exhaustBark.step(jetEdge)+.08*exhaustRasp.step(jetEdge);
         const double inlet=.55*x-.09*reflected+.65*runnerMix+afterfirePulse+bark;
         // Temperature-dependent propagation with fractional delay to avoid zipper noise.
-        chamberDelay+=(std::clamp(.62*rate/soundSpeed,1.0,1022.0)-chamberDelay)*dt/(.15+dt);
+        chamberDelay+=(std::clamp(chamberLength[exhaustProfile]*rate/soundSpeed,1.0,1022.0)-chamberDelay)*dt/(.15+dt);
         const double chamberReturn=chamberRead(2*chamberDelay);
         chamberLP+=(chamberReturn-chamberLP)*dt/(.00032+dt);
         // Lossy expansion chamber: low-frequency reflection and weaker high-frequency return.
         mufflerReflection+=(chamberReturn-mufflerReflection)*dt/(1/(2*pi*650)+dt);
-        chamber[chamberCursor]=inlet-.24*chamberLP-.12*mufflerReflection;
+        chamber[chamberCursor]=inlet-chamberReflection[exhaustProfile]*chamberLP-.12*mufflerReflection;
         const double chamberOut=chamberRead(chamberDelay);
         chamberCursor=(chamberCursor+1)%2048;
-        tailDelay+=(std::clamp(2.4*rate/soundSpeed,1.0,1022.0)-tailDelay)*dt/(.15+dt);
+        tailDelay+=(std::clamp(tailLength[exhaustProfile]*rate/soundSpeed,1.0,1022.0)-tailDelay)*dt/(.15+dt);
         tailRound=2*tailDelay;
         const double returning=tailRead(tailRound);
         tailLP+=(returning-tailLP)*dt/(.00024+dt);
@@ -150,7 +157,7 @@ struct Renderer {
         const double mix=direct[exhaustProfile];
         const double transmitted=.78*(mix*chamberOut+(1-mix)*mufflerAbsorption)+.22*inlet;
         tailWall+=(returning-tailWall)*dt/(1/(2*pi*900)+dt);
-        tail[tailCursor]=transmitted-.12*tailLP-.08*tailWall;
+        tail[tailCursor]=transmitted-tailReflection[exhaustProfile]*tailLP-.08*tailWall;
         const double outlet=tailRead(tailDelay);
         tailCursor=(tailCursor+1)%2048;
         tailDC+=(outlet-tailDC)*dt/(.045+dt);
@@ -159,6 +166,9 @@ struct Renderer {
         outletLow+=(wave-outletLow)*dt/(1/(2*pi*320)+dt);
         outletHigh+=(wave-outletHigh)*dt/(1/(2*pi*2600)+dt);
         const double outletPresence=outletHigh-outletLow;
+        const double signatureGain[3]={.08,.14,.19};
+        double signatureTone=0;
+        for(int i=0;i<3;i++){const double response=signature[i].step(outletPresence);if(i==exhaustProfile)signatureTone=signatureGain[i]*response;}
         // Bounded asymmetric pressure radiation, restricted to the transient band.
         attackSlow+=(wave-attackSlow)*dt/(.00075+dt);
         attackFast+=(wave-attackFast)*dt/(.00009+dt);
@@ -194,7 +204,7 @@ struct Renderer {
         exhaustValveRise+=(exhaustValveImpact-exhaustValveRise)*dt/(.00009+dt);
         const double pipeMetal=(.06+.16*load)*upper.step(pulseEdge)+(.045+.10*load)*headerShell.step(exhaustValveRise)
             +(.035+.09*load)*collectorShell.step(.65*jetEdge+.35*exhaustValveRise);
-        const double exhaust=((.82-.16*load)*exhaustBody+(.65+.45*load)*radiationLP+.18*wave+pipeMetal+(.65+.55*load)*outletPresence+.20*jetEdge+sportAttack)
+        const double exhaust=((.82-.16*load)*exhaustBody+(.65+.45*load)*radiationLP+.18*wave+pipeMetal+(.65+.55*load)*outletPresence+.20*jetEdge+sportAttack+signatureTone)
             *(1.0+.40*load+1.15*idleWeight);
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
