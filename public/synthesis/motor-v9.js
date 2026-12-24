@@ -19,7 +19,7 @@ class MotorV9 extends AudioWorkletProcessor {
  process(inputs,outputs,p){
   const channels=outputs[0], n=channels[0]?.length||0;
   if(!n)return true;
-  const ok=this.w.sr20_render(this.handle,this.ptr,n,p.rpm[0],p.load[0]*(1-p.cut[0]));
+  const ok=this.w.sr20_render_control?this.w.sr20_render_control(this.handle,this.ptr,n,p.rpm[0],p.load[0],p.cut[0]):this.w.sr20_render(this.handle,this.ptr,n,p.rpm[0],p.load[0]*(1-p.cut[0]));
   for(const ch of channels){if(ok===n)ch.set(this.samples.subarray(0,n));else ch.fill(0);}
   return true;
  }
