@@ -13,6 +13,8 @@ struct Engine {
     GasSystem cylinder[4], collector;
     double phase = 0;
     double boost = 0;
+    double turbineSpeed=0, exhaustDrive=0, intakePressure=ambient*.35;
+    double intakeTemperature=300;
     double previous[4] = {};
     double exhaustPulse[4] = {};
     double burnEnergy[4] = {}, burnFraction[4] = {};
@@ -36,9 +38,18 @@ struct Engine {
         static const double valveK = GasSystem::k_28inH2O(100.0);
         static const double outletK = GasSystem::k_28inH2O(180.0);
         // Provisional turbo spool model; boost is gauge pressure in atmospheres.
-        const double targetBoost = 0.65 * std::clamp((rpm-1800.0)/2200.0,0.0,1.0) * load*load;
-        boost += (targetBoost-boost)*dt/((targetBoost>boost?0.35:0.18)+dt);
-        const double intake = ambient*(0.35+0.65*load+boost);
+        // Reduced-order turbine inertia driven by exhaust activity and engine flow.
+        const double flow=std::clamp((rpm-1000.0)/3500.0,0.0,1.0)*load;
+        const double pressureDrive=std::clamp(exhaustDrive/35000.0,0.0,1.0);
+        const double targetSpeed=std::clamp(flow*(.65+.35*pressureDrive),0.0,1.0);
+        turbineSpeed+=(targetSpeed-turbineSpeed)*dt/((targetSpeed>turbineSpeed?.32:.24)+dt);
+        const double targetBoost=.65*turbineSpeed*turbineSpeed*load;
+        boost+=(targetBoost-boost)*dt/(.075+dt);
+        const double targetIntake=ambient*(.35+.65*load+boost);
+        intakePressure+=(targetIntake-intakePressure)*dt/(.035+dt);
+        const double compressorTemperature=300*(1+(std::pow(1+boost,2.0/7.0)-1)/.72);
+        intakeTemperature+=(300+.35*(compressorTemperature-300)-intakeTemperature)*dt/(.12+dt);
+        const double intake=intakePressure;
         for(int i=0;i<4;++i) {
             const int c=order[i];
             const double a=std::fmod(phase+720.0-i*180.0,720.0);
@@ -58,10 +69,11 @@ struct Engine {
             }
             if(a>=350 && a<580) {
                 const double lift=std::sin(pi*(a-350)/230);
-                g.flow(valveK*lift*lift,dt,intake,300);
+                g.flow(valveK*lift*lift,dt,intake,intakeTemperature);
             }
             previous[c]=a;
         }
+        exhaustDrive+=(std::max(0.0,collector.pressure()-ambient)-exhaustDrive)*dt/(.06+dt);
         collector.flow(outletK,dt,ambient,300);
         return collector.pressure()-ambient;
     }
