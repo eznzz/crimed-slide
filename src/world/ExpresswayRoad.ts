@@ -155,13 +155,13 @@ export class ExpresswayRoad{
  const boxGroups=new Map<T.Material,T.Matrix4[]>();const box=(x:number,y:number,z:number,sx:number,sy:number,sz:number,mat:T.Material=this.gantrySteel)=>{const m=new T.Matrix4().makeScale(sx,sy,sz).setPosition(x,y,z);const list=boxGroups.get(mat)??[];list.push(m);boxGroups.set(mat,list);};
  const width=inside?4.8:5.4;box(0,low+h/2,0,width+.08,h+.08,.14);
  const tube=(from:T.Vector3,to:T.Vector3,radius:number)=>{const v=to.clone().sub(from),m=new T.Mesh(new T.CylinderGeometry(radius,radius,v.length(),12),this.gantrySteel);m.position.copy(from).add(to).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());gantry.add(m);};
- if(inside){for(const x of [-1.6,1.6]){tube(new T.Vector3(x,top,0),new T.Vector3(x,5.75,0),.045);box(x,5.75,0,.24,.08,.24);}}
+ if(inside){for(const x of [-1.6,1.6]){tube(new T.Vector3(x,top,0),new T.Vector3(x,this.tunnelV2?7.1:5.75,0),.045);box(x,this.tunnelV2?7.1:5.75,0,.24,.08,.24);}}
  else{const span=w+1.05,beamY=top+.32;for(const side of [-1,1]){const x=side*span;box(x,.18,0,.75,.36,.75,this.concrete);box(x,.39,0,.55,.08,.55);tube(new T.Vector3(x,.43,0),new T.Vector3(x,beamY,0),.18);tube(new T.Vector3(x,beamY-.8,0),new T.Vector3(x-side*.8,beamY,0),.075);}tube(new T.Vector3(-span,beamY,0),new T.Vector3(span,beamY,0),.16);for(const x of [-1.8,1.8])tube(new T.Vector3(x,top,0),new T.Vector3(x,beamY,0),.055);}
  for(const [mat,list] of boxGroups){const mesh=new T.InstancedMesh(this.box,mat,list.length);list.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.computeBoundingSphere();gantry.add(mesh);}
  }
 
  yield g;
- this.generatorStage='tunnelShell';if(inside&&this.tunnelV2){yield* this.tunnelV2.add(g,a,b);}else if(inside){
+ this.generatorStage='tunnelShell';if(inside&&this.tunnelV2){yield* this.tunnelV2.add(g,a,b);}else if(!inside&&this.tunnelV2){yield* this.tunnelV2.approach(g,a,b);}else if(inside){
  // Closed exterior shell.
  const shell=(o:number,y:number,width:number,h:number,start:number,end:number)=>{const count=Math.ceil((end-start)/4),mesh=new T.InstancedMesh(this.box,this.concrete,count);for(let i=0;i<count;i++){const len=(end-start)/count,s=start+(i+.5)*len,p=point(s,o),q=point(s+1,o);d.position.set(p.x,p.y+y,p.z);d.rotation.set(0,Math.atan2(q.x-p.x,q.z-p.z),0);d.scale.set(width,h,len+.15);d.updateMatrix();mesh.setMatrixAt(i,d.matrix);}g.add(mesh);};
  if(this.stableShell){for(const side of [-1,1]){const inner=side*(w+.7),outer=side*(w+2);g.add(this.strip(a,b,outer,outer,0,6.7,this.concrete),this.strip(a,b,inner,outer,0,0,this.concrete));}g.add(this.strip(a,b,-w-2,w+2,6.7,6.7,this.concrete));}else{for(const side of [-1,1])shell(side*(w+1.35),2.9,1.3,5.8,a,b);shell(0,6.25,2*w+4,.9,a,b);}
