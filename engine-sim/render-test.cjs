@@ -1,6 +1,28 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const createModule = require(path.resolve(process.argv[2]));
+// Hann-window FFT; report band energy without imposing uncalibrated tonal targets.
+function spectrum(samples,rate,rpm){
+ const N=16384,re=new Float64Array(N),im=new Float64Array(N);
+ const mean=samples.slice(-N).reduce((a,b)=>a+b,0)/N;
+ for(let i=0;i<N;i++)re[i]=(samples[samples.length-N+i]-mean)*(.5-.5*Math.cos(2*Math.PI*i/(N-1)));
+ for(let i=1,j=0;i<N;i++){let bit=N>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j)[re[i],re[j]]=[re[j],re[i]];}
+ for(let len=2;len<=N;len*=2)for(let i=0;i<N;i+=len)for(let j=0;j<len/2;j++){
+  const a=i+j,b=a+len/2,t=-2*Math.PI*j/len,c=Math.cos(t),s=Math.sin(t),x=re[b]*c-im[b]*s,y=re[b]*s+im[b]*c;
+  re[b]=re[a]-x;im[b]=im[a]-y;re[a]+=x;im[a]+=y;
+ }
+ const edges=[0,80,250,800,2500,8000,rate/2],bands=Array(6).fill(0);
+ let total=0,dominant=1,harmonic=0;
+ for(let k=1;k<N/2;k++){const hz=k*rate/N,p=re[k]**2+im[k]**2;total+=p;
+  if(p>re[dominant]**2+im[dominant]**2)dominant=k;
+  const b=edges.findIndex((v,i)=>i>0&&hz<v)-1;if(b>=0)bands[b]+=p;
+  if(Math.abs(hz-Math.round(hz/(rpm/30))*(rpm/30))<=2*rate/N&&hz>=rpm/30-2*rate/N)harmonic+=p;
+ }
+ assert.ok(Number.isFinite(total)&&total>0);
+ let sum=0,peak=0,saturated=0;for(const x of samples){sum+=x*x;peak=Math.max(peak,Math.abs(x));if(Math.abs(x)>.79)saturated++;}
+ const rms=Math.sqrt(sum/samples.length);
+ return {dominantHz:dominant*rate/N,bandFractions:bands.map(x=>x/total),harmonicFraction:harmonic/total,rms,peak,crestDb:20*Math.log10(peak/rms),nearSaturation:saturated/samples.length,dc:mean};
+}
 (async()=>{
  const m=await createModule();
  const n=128, ptr=m._malloc(n*4*4);
@@ -31,7 +53,7 @@ const createModule = require(path.resolve(process.argv[2]));
      let energy=0,cross=0,delayed=0;
      for(let i=lag;i<samples.length;i++){const a=samples[i],b=samples[i-lag];energy+=a*a;delayed+=b*b;cross+=a*b;}
      assert.ok(energy>1e-8&&delayed>1e-8);
-     console.log({rate,rpm,firingHz:rpm/30,periodCorrelation:cross/Math.sqrt(energy*delayed)});
+     console.log({rate,rpm,firingHz:rpm/30,periodCorrelation:cross/Math.sqrt(energy*delayed),exhaustSpectrum:spectrum(samples,rate,rpm)});
     }
     // Repeated throttle lifts, acceleration and deceleration without resetting state.
     for(let b=0;b<Math.ceil(rate*6/n);b++){
