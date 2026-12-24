@@ -90,7 +90,7 @@ export class ExpresswayRoad{
  private strip(start:number,end:number,a:number,b:number,ya:number,yb:number,mat:T.Material){
  const data=stripData(start,end,a,b,ya,yb);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(data.position,3));g.setAttribute('uv',new T.BufferAttribute(data.uv,2));g.setIndex(new T.BufferAttribute(data.index,1));g.setAttribute('normal',new T.BufferAttribute(data.normal,3));return new T.Mesh(g,mat);}
 
- private *make(id:number){this.generatorStage='asphaltVertices';const g=new T.Group(),a=id*CHUNK,b=a+CHUNK,inside=tunnel(a+1),w=HALF_WIDTH;g.add(yield* this.asphaltStrip(a,b,-w,w,0,inside&&this.bakedAsphalt?this.bakedAsphalt:this.asphalt,g));yield g;this.generatorStage='barriersAndMarkings';for(const side of [-1,1]){const o=side*w;if(!inside&&(this.smoothBarriers||this.noisePanels)){
+ private *make(id:number){this.generatorStage='asphaltVertices';const g=new T.Group(),a=id*CHUNK,b=a+CHUNK,inside=tunnel(a+1),w=HALF_WIDTH;g.add(yield* this.asphaltStrip(a,b,-w,w,0,this.asphalt,g));yield g;this.generatorStage='barriersAndMarkings';for(const side of [-1,1]){const o=side*w;if(!inside&&(this.smoothBarriers||this.noisePanels)){
  const profile=[[0,0],[0,.18],[.16,.52],[.23,1.05],[.45,1.05],[.52,.52],[.68,.18],[.68,0]];
  for(let i=1;i<profile.length;i++){const [x,y]=profile[i-1],[u,v]=profile[i];g.add(this.strip(a,b,o+side*x,o+side*u,y,v,this.concrete));yield g;}
  if(this.noisePanels&&((id%12)+12)%12<4){
