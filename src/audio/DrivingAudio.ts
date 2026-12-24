@@ -1,4 +1,4 @@
-import {perspective,tireAudio,reflectionImpulse,environmentImpulse,acousticZones} from './SpatialAudio';
+import {perspective,tireAudio,environmentImpulse,acousticZones} from './SpatialAudio';
 import {engineProfile} from '../vehicle/EngineProfile';
 import type {VehiclePhysics} from '../physics/VehiclePhysics';
 import type {SurfaceSample} from '../physics/SurfaceModel';
@@ -20,7 +20,8 @@ export class DrivingAudio{
  const src=c.createBufferSource();src.buffer=noise;src.loop=true;src.start();
  const band=(hz:number,q:number):Band=>{const filter=c.createBiquadFilter(),gain=c.createGain();filter.type='bandpass';filter.frequency.value=hz;filter.Q.value=q;gain.gain.value=0;src.connect(filter).connect(gain).connect(master);return {filter,gain};};
  this.roll=band(340,.65);this.wind=band(520,.5);
- if(this.v8||this.v9){for(let i=0;i<4;i++){const filter=c.createBiquadFilter(),gain=c.createGain(),pan=c.createStereoPanner();filter.type='bandpass';filter.frequency.value=1800;filter.Q.value=1.8;gain.gain.value=0;src.connect(filter).connect(gain).connect(pan).connect(master);this.tires.push({band:{filter,gain},pan});}this.spray=band(2800,.65);this.roadHigh=band(950,.7);const conv=c.createConvolver(),wet=this.tunnelGain=c.createGain(),lp=c.createBiquadFilter(),imp=this.v9?environmentImpulse(c.sampleRate,'tunnel'):reflectionImpulse(c.sampleRate),buffer=c.createBuffer(2,imp[0].length,c.sampleRate);buffer.getChannelData(0).set(imp[0]);buffer.getChannelData(1).set(imp[1]);conv.buffer=buffer;lp.type='lowpass';lp.frequency.value=this.v9?acousticZones.tunnel.hz:3500;wet.gain.value=0;const send=this.tunnelSend=c.createGain();send.gain.value=0;master.connect(send).connect(conv).connect(lp).connect(wet).connect(compressor);}
+ if(this.v8||this.v9){for(let i=0;i<4;i++){const filter=c.createBiquadFilter(),gain=c.createGain(),pan=c.createStereoPanner();filter.type='bandpass';filter.frequency.value=1800;filter.Q.value=1.8;gain.gain.value=0;src.connect(filter).connect(gain).connect(pan).connect(master);this.tires.push({band:{filter,gain},pan});}this.spray=band(2800,.65);this.roadHigh=band(950,.7);}
+ {const conv=c.createConvolver(),wet=this.tunnelGain=c.createGain(),lp=c.createBiquadFilter(),imp=environmentImpulse(c.sampleRate,'tunnel'),buffer=c.createBuffer(2,imp[0].length,c.sampleRate);buffer.getChannelData(0).set(imp[0]);buffer.getChannelData(1).set(imp[1]);conv.normalize=false;conv.buffer=buffer;lp.type='lowpass';lp.frequency.value=acousticZones.tunnel.hz;wet.gain.value=0;const send=this.tunnelSend=c.createGain();send.gain.value=0;master.connect(send).connect(conv).connect(lp).connect(wet).connect(compressor);}
 
  void c.resume().catch(()=>{});
  }catch{this.muted=true;}
@@ -42,8 +43,15 @@ export class DrivingAudio{
  [p.positionX,p.positionY,p.positionZ].forEach((a,j)=>set(a,v[j]+[car.position.x-camera.position.x,car.position.y-camera.position.y,car.position.z-camera.position.z][j]));
  [p.orientationX,p.orientationY,p.orientationZ].forEach((a,j)=>set(a,rear[j]));});
  }
- toggle(){this.muted=!this.muted;if(this.ctx&&this.master)this.master.gain.setTargetAtTime(this.muted?0:.65,this.ctx.currentTime,.035);if(this.ctx&&this.tunnelGain)this.tunnelGain.gain.setTargetAtTime(this.muted?0:this.v9?acousticZones.tunnel.wet:.34,this.ctx.currentTime,.035);}
- private launchPop(strength=1){const c=this.ctx;if(!c||!this.master||this.muted||c.state!=='running')return;const t=c.currentTime,n=Math.ceil(c.sampleRate*.095),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let low=0;for(let i=0;i<n;i++){const x=i/c.sampleRate,noise=Math.random()*2-1;low+=.18*(noise-low);d[i]=( .65*Math.sin(2*Math.PI*115*x)*Math.exp(-x*65)+.35*(noise-low)*Math.exp(-x*115))*Math.min(1,x/.001); }const src=c.createBufferSource(),g=c.createGain();src.buffer=b;g.gain.value=.32*this.profile.exhaust*strength;src.connect(g);g.connect(this.engineBusFilters[0]??this.master);src.onended=()=>{src.disconnect();g.disconnect();};src.start(t);}
+ toggle(){this.muted=!this.muted;if(this.ctx&&this.master)this.master.gain.setTargetAtTime(this.muted?0:.65,this.ctx.currentTime,.035);if(this.ctx&&this.tunnelGain)this.tunnelGain.gain.setTargetAtTime(this.muted?0: .75,this.ctx.currentTime,.035);}
+ private launchPop(strength=1){const c=this.ctx;if(!c||!this.master||this.muted||c.state!=='running')return;
+ const t=c.currentTime,n=Math.ceil(c.sampleRate*.24),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+ let low=0,body=0;const pitch=.9+Math.random()*.2;
+ for(let i=0;i<n;i++){const x=i/c.sampleRate,noise=Math.random()*2-1;low+=(noise-low)*(1-Math.exp(-2*Math.PI*1800/c.sampleRate));body+=(low-body)*(1-Math.exp(-2*Math.PI*230/c.sampleRate));
+ const boom=(.55*Math.sin(2*Math.PI*85*pitch*x)+.24*Math.sin(2*Math.PI*157*pitch*x)+.12*Math.sin(2*Math.PI*285*pitch*x))*Math.exp(-x*24);
+ const crack=.55*(low-body)*Math.exp(-x*90)+.12*(noise-low)*Math.exp(-x*180);
+ d[i]=Math.tanh((boom+crack)*1.5)*Math.min(1,x/.0007)*Math.min(1,(.24-x)/.02);}
+ const src=c.createBufferSource(),g=c.createGain();src.buffer=b;g.gain.value=.48*this.profile.exhaust*strength;src.connect(g);g.connect(this.engineBusFilters[0]??this.master);src.onended=()=>{src.disconnect();g.disconnect();};src.start(t);}
  private burst(duration:number,hz:number,volume:number,q=.8){const c=this.ctx;if(!c||!this.master||!this.noise||c.state!=='running')return;const t=c.currentTime,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=this.noise;f.type='bandpass';f.frequency.value=hz;f.Q.value=q;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+duration);s.connect(f).connect(g).connect(this.master);s.start(t,Math.random());s.stop(t+duration+.01);s.onended=()=>{s.disconnect();f.disconnect();g.disconnect();};}
  impact(_speed:number){}
  update(p:VehiclePhysics,throttle:number,_surface:SurfaceSample,active:boolean,mode=1,tunnel:boolean|number=false){
@@ -65,6 +73,7 @@ export class DrivingAudio{
  param((this.motor?.parameters as unknown as Map<string,AudioParam>|undefined)?.get('rpm'),rpm,.035);param((this.motor?.parameters as unknown as ReadonlyMap<string,AudioParam>|undefined)?.get('load'),engineLoad);param((this.motor?.parameters as unknown as ReadonlyMap<string,AudioParam>|undefined)?.get('cut'),this.cut||(this.v9&&shifting)?1:0,.008);
  param(this.fallback?.frequency,rpm*this.profile.cylinders/120,.035);param(this.motorFilter?.frequency,(this.v8||this.v9)?12000:mode===0?4200:6500);if(this.v8||this.v9){const {weights,hz,pan}=perspective(mode);this.enginePans.forEach((g,i)=>param(g.pan,([-.12,.15,0][i])*pan));this.engineBuses.forEach((g,i)=>param(g.gain,mode===4?[.20,1.15,1.4][i]:this.spatialPans.length?[1,.65,.7][i]:weights[i]));this.engineBusFilters.forEach((f,i)=>param(f.frequency,mode===4?[2200,12000,11000][i]:this.spatialPans.length?[10000,12000,10000][i]:hz[i]));}gain(this.motorGain,(.25+.35*load)*(this.cut&&!this.motor? .75:1));
  if(this.v8||this.v9){Object.entries(p.wheels).forEach(([id,w],i)=>{const channel=this.tires[i];if(!channel)return;const v=tireAudio(w.slip,w.slipAngle,w.load,speed,_surface.wetness);roadGain(channel.band.gain,v.gain);param(channel.band.filter.frequency,v.hz);param(channel.pan.pan,(id.endsWith('L')?-.65:.65)*perspective(mode).pan);});roadGain(this.spray?.gain,unit(speed/35)*_surface.wetness*.09);roadGain(this.roadHigh?.gain,unit(speed/35)*(.06+.08*_surface.roughness));param(this.tunnelSend?.gain,active&&!this.muted?unit(Number(tunnel)):0,.25);param(this.tunnelGain?.gain,this.muted?0:this.v9?acousticZones.tunnel.wet:.34,.035);if(!this.v9&&active&&this.previousLoad>.65&&load<.2&&rpm>2800&&['240sx','180sx','s15','rx7','r34'].includes(this.profile.id))this.burst(.19,1900,.14,.7);this.previousLoad=load;}
+ param(this.tunnelSend?.gain,active&&!this.muted?unit(Number(tunnel)):0,.12);param(this.tunnelGain?.gain,this.muted?0:.75,.035);
  roadGain(this.roll?.gain,unit(speed/30)*.22);roadGain(this.wind?.gain,(this.v8||this.v9)?unit(speed/40)**1.5*.155:.035+unit(speed/40)*.12);
  }
 }
