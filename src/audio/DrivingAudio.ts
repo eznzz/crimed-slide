@@ -18,7 +18,22 @@ export class DrivingAudio {
  for(const name of ['engine','exhaust']){const gain=c.createGain(),filter=c.createBiquadFilter();filter.type='lowpass';filter.frequency.value=12000;const pan=c.createStereoPanner();gain.connect(filter).connect(pan).connect(bus);this.channels.set(name,{gain,filter,pan});}
  const meter=this.meter=c.createAnalyser();meter.fftSize=4096;this.samples=new Float32Array(meter.fftSize);limiter.connect(meter);
  for(const zone of ['tunnel','wall','overpass'] as const){const send=c.createGain(),conv=c.createConvolver(),lp=c.createBiquadFilter(),ir=environmentImpulse(c.sampleRate,zone),b=c.createBuffer(2,ir[0].length,c.sampleRate);b.getChannelData(0).set(ir[0]);b.getChannelData(1).set(ir[1]);conv.buffer=b;conv.normalize=false;lp.type='lowpass';lp.frequency.value=acousticZones[zone].hz;send.gain.value=0;bus.connect(send).connect(conv).connect(lp).connect(master);this.sends.push(send);}
+ void this.loadAmbience(c,master).catch(e=>console.warn('Scene ambience unavailable',e));
  void c.resume().catch(console.warn);void this.load().catch(e=>console.warn('Recorded engine bank unavailable',this.profile.id,e));
+ }
+ private async loadAmbience(c:AudioContext,master:GainNode){
+ const url=new URL('../../audio-import/ambience/nightstreet.mp3',import.meta.url);
+ const response=await fetch(url);if(!response.ok)throw Error('Night street recording unavailable');
+ const original=await c.decodeAudioData(await response.arrayBuffer());
+ const overlap=Math.min(Math.round(c.sampleRate*3),Math.floor(original.length/4));
+ if(overlap<2)return;
+ const length=original.length-overlap,loop=c.createBuffer(original.numberOfChannels,length,original.sampleRate);
+ for(let ch=0;ch<original.numberOfChannels;ch++){
+ const input=original.getChannelData(ch),out=loop.getChannelData(ch);
+ out.set(input.subarray(overlap,length),0);
+ for(let i=0;i<overlap;i++){const w=.5-.5*Math.cos(Math.PI*i/(overlap-1));out[length-overlap+i]=input[length+i]*(1-w)+input[i]*w;}
+ }
+ const source=c.createBufferSource(),gain=c.createGain();source.buffer=loop;source.loop=true;gain.gain.value=0;source.connect(gain).connect(master);source.start();gain.gain.setTargetAtTime(.055,c.currentTime,.8);
  }
  private async load(){
  const c=this.ctx!,bus=this.bus!;
