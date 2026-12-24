@@ -20,6 +20,19 @@ const createModule = require(path.resolve(process.argv[2]));
      const rms=Math.sqrt(sum/count); assert.ok(rms>1e-6);
      console.log({rate,rpm,load,rms,peak});
     }
+    // Exhaust stem must retain the four-cylinder firing periodicity.
+    for(const rpm of [1200,3000,6000]){
+     const samples=[];
+     for(let b=0;b<Math.ceil(rate*1.5/n);b++){
+      assert.equal(m._sr20_render_stems(r,ptr,n,rpm,.65,0),n);
+      if(b*n>rate*.75)for(let i=0;i<n;i++)samples.push(m.HEAPF32[ptr/4+n+i]);
+     }
+     const lag=Math.round(rate/(rpm/30));
+     let energy=0,cross=0,delayed=0;
+     for(let i=lag;i<samples.length;i++){const a=samples[i],b=samples[i-lag];energy+=a*a;delayed+=b*b;cross+=a*b;}
+     assert.ok(energy>1e-8&&delayed>1e-8);
+     console.log({rate,rpm,firingHz:rpm/30,periodCorrelation:cross/Math.sqrt(energy*delayed)});
+    }
     // Repeated throttle lifts, acceleration and deceleration without resetting state.
     for(let b=0;b<Math.ceil(rate*6/n);b++){
      const t=b*n/rate, cycle=t%2;
