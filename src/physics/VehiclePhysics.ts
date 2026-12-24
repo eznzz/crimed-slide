@@ -42,6 +42,13 @@ export class VehiclePhysics {
  interpolate(a:number){const p=this.previous,q=this.state;return {x:p.x+(q.x-p.x)*a,z:p.z+(q.z-p.z)*a,yaw:p.yaw+(q.yaw-p.yaw)*a,vx:q.vx,vz:q.vz};}
  step(dt:number,input:DriverInput,surface:SurfaceSample,gripScale=1,sampleAt?:(x:number,z:number)=>SurfaceSample,heightAt?:(x:number,z:number)=>number){
   if(!(dt>0&&dt<=0.02))return;
+  // Stationary handbrake rev test: no wheel torque or vehicle motion.
+  if(input.handbrake>.8&&Math.hypot(this.state.vx,this.state.vz)<.25&&!this.reversing){
+   this.previous={...this.state};this.state.vx=this.state.vz=this.state.yawRate=0;this.ax=this.lateral=0;
+   this.drivetrain.freeRev(dt,input.throttle);this.suspension.step(dt,0,0);
+   for(const m of this.mounts){const w=this.wheels[m.id];w.omega=w.slip=w.slipAngle=0;w.load=this.suspension.loads[m.id];}
+   this.telemetry={speedKmh:0,acceleration:0,dragN:0,rollingN:0,downforceN:0};return;
+  }
   if(this.reversing|| (input.brake>.05&&input.throttle<.05&&Math.hypot(this.state.vx,this.state.vz)<.35)){
    this.reversing=true;this.stepReverse(dt,input,surface,gripScale);return;
   }
