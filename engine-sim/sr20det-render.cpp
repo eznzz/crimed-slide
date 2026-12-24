@@ -29,6 +29,8 @@ struct Renderer {
     uint32_t rng=0x5a17c9e3u;
     double turboPhase=0,shaft=0,noiseSlow=0,noiseFast=0,relief=0,lastBoost=0,lastLoad=.2;
     double delay[1024]={};
+    double tail[2048]={},tailLP=0,tailDC=0;
+    unsigned tailCursor=0;int tailDelay=1,tailRound=1;
     double runners[4][256]={},runnerDC[4]={};
     int runnerDelay[4]={};
     unsigned runnerCursor=0;
@@ -45,6 +47,8 @@ struct Renderer {
         const double lengths[4]={.36,.41,.39,.45};
         for(int i=0;i<4;i++)runnerDelay[i]=std::clamp(int(lengths[i]/440*rate+.5),1,255);
         echo=std::clamp(int(2*.62/440*rate),1,1023);
+        tailDelay=std::clamp(int(2.4/440*rate+.5),1,1023);
+        tailRound=2*tailDelay;
     }
     float step(double targetRpm,double targetLoad,double cut) {
         const double dt=1/rate;
@@ -67,13 +71,21 @@ struct Renderer {
             runnerMix+=runners[i][(runnerCursor+256-runnerDelay[i])%256];
         }
         runnerCursor=(runnerCursor+1)%256;
-        const double wave=x-.22*reflected+.12*runnerMix;
+        // Feed a lossy exhaust transmission line from collector and individual runners.
+        const double inlet=.65*x-.14*reflected+.35*runnerMix;
+        const double returning=tail[(tailCursor+2048-tailRound)%2048];
+        tailLP+=(returning-tailLP)*dt/(.00024+dt);
+        tail[tailCursor]=inlet-.32*tailLP;
+        const double outlet=tail[(tailCursor+2048-tailDelay)%2048];
+        tailCursor=(tailCursor+1)%2048;
+        tailDC+=(outlet-tailDC)*dt/(.045+dt);
+        const double wave=outlet-tailDC;
         // Load-dependent pulse shaping and broad exhaust rasp, without an independent tone.
         exhaustBody+=(wave-exhaustBody)*dt/(.00038+dt);
         const double edge=wave-exhaustBody;
-        const double drive=1.0+1.5*load;
+        const double drive=.85+.65*load;
         const double shaped=std::tanh(drive*wave)/drive;
-        const double exhaust=.60*shaped+.22*pipe.step(wave)+.20*mid.step(wave)+(.10+.12*load)*upper.step(wave)+load*(.18*edge+.12*rasp.step(edge));
+        const double exhaust=.72*shaped+.32*pipe.step(wave)+.22*mid.step(wave)+(.06+.08*load)*upper.step(wave)+load*(.08*edge+.06*rasp.step(edge));
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
         const double noise=double(rng)/2147483648.0-1.0;
@@ -94,8 +106,8 @@ struct Renderer {
         mechanicalPhase=std::fmod(mechanicalPhase+2*pi*rpm/120*dt,2*pi);
         const double valveTick=std::pow(std::max(0.0,std::cos(8*mechanicalPhase)),12);
         mechanicalNoise+=(noise-mechanicalNoise)*dt/(.00018+dt);
-        const double mechanical=.012*std::sin(2*mechanicalPhase)
-            +.009*std::sin(4*mechanicalPhase)
+        const double mechanical=.004*std::sin(2*mechanicalPhase)
+            +.003*std::sin(4*mechanicalPhase)
             +(.008+.012*rpm/8000)*mechanicalMode.step(valveTick-.112)
             +.012*(noise-mechanicalNoise)*rpm/8000;
         stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical;
