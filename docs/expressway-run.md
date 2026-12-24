@@ -48,3 +48,6 @@ Covered fixture forward activation envelope x3 by default, x4 via fixtureForward
 
 ## V19.12 / TUNNEL-13 (VERIFY)
 Actual Expressway pool is six PointLights. Covered zones with static masks and extended activation reserve four nearest ranked lights and one complete forward fixture pair at 32–96 m (target 48 m), falling back to original ranking if no pair. Distant streamed chunks retain static masks and luminous diffusers; no extra lights or streaming range changes. Rollback fixtureTiers=0. This does not guarantee 3–4x visible reach; test near-field brightness, pair switching, shadow behavior and FPS. No measured improvement yet.
+
+## V19.13 / TUNNEL-14 (VERIFY)
+Visual rejection of V19.12: abrupt near-field activation and unchanged apparent fixture locations. Preserve six lights, retain matching slot identities, fade out over 350 ms before reassignment and fade in over 600 ms. Reset on large route jumps. Move both fixture rows inward (tunnel 2.65 m, underpass 2.85 m); raise tunnel diffuser to 6.35 m, adjust housing and mount, widen diffusers. Shared anchors update masks and dynamic lights. Strengthen overlapping static road masks (opacity .22, half-length .85 spacing). Candidate visual correction, not verified; check brightness, mounting, streaming, FPS and transitions. No new lights.

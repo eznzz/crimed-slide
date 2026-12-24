@@ -14,8 +14,8 @@ export function surface(x:number,z:number){const p=project(x,z);return sampleAsp
 // Shared visual fixture layout; no effect on physical road surface.
 export const STREET_LIGHT_COLOR=0xffdfad,TUNNEL_FIXTURE_SPACING=16;
 
-export const TUNNEL_FIXTURE_OFFSET=3.2,TUNNEL_FIXTURE_HEIGHT=5.88;
-export const UNDERPASS_FIXTURE_SPACING=8,UNDERPASS_FIXTURE_OFFSET=3.8,UNDERPASS_FIXTURE_HEIGHT=6.14;
+export const TUNNEL_FIXTURE_OFFSET=2.65,TUNNEL_FIXTURE_HEIGHT=6.35;
+export const UNDERPASS_FIXTURE_SPACING=8,UNDERPASS_FIXTURE_OFFSET=2.85,UNDERPASS_FIXTURE_HEIGHT=6.14;
 export function isUnderpassChunk(id:number){const k=((id%12)+12)%12;return k===3||k===4;}
 
 // Shared emitting-surface offsets, measured from diffuser center.

@@ -16,6 +16,7 @@ export class ExpresswayLighting{
  private readonly fixturePools=typeof location==='undefined'||new URLSearchParams(location.search).get('fixturePools')!=='0';
  private readonly forwardScale=coveredForwardScale(typeof location==='undefined'?null:new URLSearchParams(location.search).get('fixtureForward'));
  private readonly tiered=typeof location==='undefined'||new URLSearchParams(location.search).get('fixtureTiers')!=='0';
+ private slots=new WeakMap<T.PointLight,{key:string;gain:number}>();private lastUpdate=0;private lastS=NaN;
  private candidateKey='';private candidates:{s:number;side:number;inside:boolean;covered:boolean;offset:number;height:number;distance:number}[]=[];
  private color=new T.Color();private streetColor=new T.Color(STREET_LIGHT_COLOR);private ambient=new T.Color();
  update(s:number,lights:T.PointLight[],hemisphere:T.HemisphereLight,cinematic=false,v14=false,forward=0,continuous=true){
@@ -51,6 +52,9 @@ export class ExpresswayLighting{
   const first=middle[0],pair=first&&middle.find(c=>c.s===first.s&&c.side!==first.side);
   if(first&&pair)selected=[...near,first,pair];
  }
- lights.forEach((l,i)=>{const c=selected[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*c.offset);l.position.set(p.x,p.y+c.height,p.z);const profile=profiles[zone(c.s)];l.color.copy(continuous?(this.tunnelV2&&c.inside?this.streetColor:profile.lightColor):this.color);l.distance=continuous?(c.inside?(this.tunnelV2?64:100):64):48;l.intensity=(continuous?profile.intensity:mix(a.intensity,b.intensity))*(this.tunnelV2&&c.inside?T.MathUtils.lerp(.75,.42,tunnelBlend(c.s)):1)*(this.fixturePools&&c.covered?.65:1)*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,(continuous?(c.inside?65:42):32)*LIGHT_ACTIVATION_SCALE*activation(c),(continuous?(c.inside?110:80):64)*LIGHT_ACTIVATION_SCALE*activation(c)));});
+ const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-this.lastUpdate)/1000)),reset=!Number.isFinite(this.lastS)||Math.abs(s-this.lastS)>100;this.lastUpdate=now;this.lastS=s;
+ const targets=selected.slice(0,lights.length),identity=(c:typeof candidates[number])=>c.s+':'+c.side+':'+c.height;
+ const remaining=targets.filter(c=>!lights.some(l=>this.slots.get(l)?.key===identity(c)));
+ lights.forEach(l=>{let slot=this.slots.get(l);let c=targets.find(c=>identity(c)===slot?.key);if(!c&&slot&&!reset&&slot.gain>0){const next=Math.max(0,slot.gain-dt/.35);l.intensity*=next/slot.gain;slot.gain=next;return;}if(!c)c=remaining.shift();if(!c){l.intensity=0;this.slots.delete(l);return;}const key=identity(c);if(!slot||slot.key!==key||reset){slot={key,gain:0};this.slots.set(l,slot);}slot.gain=Math.min(1,slot.gain+dt/.6);const p=point(c.s,c.side*c.offset);l.position.set(p.x,p.y+c.height,p.z);const profile=profiles[zone(c.s)];l.color.copy(continuous?(this.tunnelV2&&c.inside?this.streetColor:profile.lightColor):this.color);l.distance=continuous?(c.inside?(this.tunnelV2?64:100):64):48;l.intensity=slot.gain*(continuous?profile.intensity:mix(a.intensity,b.intensity))*(this.tunnelV2&&c.inside?T.MathUtils.lerp(.75,.42,tunnelBlend(c.s)):1)*(this.fixturePools&&c.covered?.65:1)*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,(continuous?(c.inside?65:42):32)*LIGHT_ACTIVATION_SCALE*activation(c),(continuous?(c.inside?110:80):64)*LIGHT_ACTIVATION_SCALE*activation(c)));});
  }
 }
