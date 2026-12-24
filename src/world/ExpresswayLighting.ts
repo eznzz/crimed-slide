@@ -15,6 +15,7 @@ export class ExpresswayLighting{
  private readonly detailed=typeof location==='undefined'||new URLSearchParams(location.search).get('roadDetail')!=='0';
  private readonly fixturePools=typeof location==='undefined'||new URLSearchParams(location.search).get('fixturePools')!=='0';
  private readonly forwardScale=coveredForwardScale(typeof location==='undefined'?null:new URLSearchParams(location.search).get('fixtureForward'));
+ private readonly tiered=typeof location==='undefined'||new URLSearchParams(location.search).get('fixtureTiers')!=='0';
  private candidateKey='';private candidates:{s:number;side:number;inside:boolean;covered:boolean;offset:number;height:number;distance:number}[]=[];
  private color=new T.Color();private streetColor=new T.Color(STREET_LIGHT_COLOR);private ambient=new T.Color();
  update(s:number,lights:T.PointLight[],hemisphere:T.HemisphereLight,cinematic=false,v14=false,forward=0,continuous=true){
@@ -38,6 +39,18 @@ export class ExpresswayLighting{
  const activation=(c:typeof candidates[number])=>continuous&&c.covered&&direction*(c.s-s)>0?this.forwardScale:1;
  const eligible=candidates.filter(c=>c.distance<=(continuous?(c.inside?110:80):64)*LIGHT_ACTIVATION_SCALE*activation(c));
  eligible.sort((a,b)=>(a.distance-(continuous?(forward< -1?-1:1)*(a.s-s)*.48:0))-(b.distance-(continuous?(forward< -1?-1:1)*(b.s-s)*.48:0)));
- lights.forEach((l,i)=>{const c=eligible[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*c.offset);l.position.set(p.x,p.y+c.height,p.z);const profile=profiles[zone(c.s)];l.color.copy(continuous?(this.tunnelV2&&c.inside?this.streetColor:profile.lightColor):this.color);l.distance=continuous?(c.inside?(this.tunnelV2?64:100):64):48;l.intensity=(continuous?profile.intensity:mix(a.intensity,b.intensity))*(this.tunnelV2&&c.inside?T.MathUtils.lerp(.75,.42,tunnelBlend(c.s)):1)*(this.fixturePools&&c.covered?.65:1)*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,(continuous?(c.inside?65:42):32)*LIGHT_ACTIVATION_SCALE*activation(c),(continuous?(c.inside?110:80):64)*LIGHT_ACTIVATION_SCALE*activation(c)));});
+ // Reserve a complete fixture pair for the middle zone only when the
+ // player is in a covered section and static road masks are enabled.
+ const tiered=continuous&&this.fixturePools&&this.forwardScale>1&&this.tiered&&
+ ((this.tunnelV2&&zone(s)===2)||(this.detailed&&isUnderpassChunk(Math.floor(s/CHUNK))));
+ let selected=eligible;
+ if(tiered&&lights.length>=6){
+  const near=eligible.slice(0,lights.length-2),used=new Set(near);
+  const middle=eligible.filter(c=>c.covered&&!used.has(c)&&direction*(c.s-s)>=32&&direction*(c.s-s)<=96);
+  middle.sort((a,b)=>Math.abs(direction*(a.s-s)-48)-Math.abs(direction*(b.s-s)-48));
+  const first=middle[0],pair=first&&middle.find(c=>c.s===first.s&&c.side!==first.side);
+  if(first&&pair)selected=[...near,first,pair];
+ }
+ lights.forEach((l,i)=>{const c=selected[i];if(!c){l.intensity=0;return;}const p=point(c.s,c.side*c.offset);l.position.set(p.x,p.y+c.height,p.z);const profile=profiles[zone(c.s)];l.color.copy(continuous?(this.tunnelV2&&c.inside?this.streetColor:profile.lightColor):this.color);l.distance=continuous?(c.inside?(this.tunnelV2?64:100):64):48;l.intensity=(continuous?profile.intensity:mix(a.intensity,b.intensity))*(this.tunnelV2&&c.inside?T.MathUtils.lerp(.75,.42,tunnelBlend(c.s)):1)*(this.fixturePools&&c.covered?.65:1)*(v14?.8:cinematic?1:1)*(1-T.MathUtils.smoothstep(c.distance,(continuous?(c.inside?65:42):32)*LIGHT_ACTIVATION_SCALE*activation(c),(continuous?(c.inside?110:80):64)*LIGHT_ACTIVATION_SCALE*activation(c)));});
  }
 }
