@@ -2,7 +2,7 @@ import {environmentImpulse,acousticZones} from './SpatialAudio';
 import type {VehiclePhysics} from '../physics/VehiclePhysics';
 import type {SurfaceSample} from '../physics/SurfaceModel';
 import {selectCar,type CarProfile} from '../vehicle/CarCatalog';
-type Layer={file:string;rpm:number;start?:number;end?:number;load?:'on'|'off'};
+type Layer={file:string;rpm:number;start?:number;end?:number;load?:'on'|'off'|'idle';channel?:'engine'|'exhaust'};
 type Voice={spec:Layer;source:AudioBufferSourceNode;gain:GainNode};
 const unit=(v:number)=>Math.max(0,Math.min(1,v));
 export class DrivingAudio {
@@ -25,7 +25,8 @@ export class DrivingAudio {
  const response=await fetch(base+'engine-audio.json');if(!response.ok)throw Error('Missing bank manifest');
  const manifest=await response.json() as {layers:Layer[]};
  if(!Array.isArray(manifest.layers)||!manifest.layers.length)throw Error('Empty bank');
- const decoded=await Promise.all(manifest.layers.map(async spec=>{if(!/^[-\w]+\.wav$/.test(spec.file)||!Number.isFinite(spec.rpm)||spec.rpm<=0)throw Error('Invalid layer');const r=await fetch(base+spec.file);if(!r.ok)throw Error(spec.file);return {spec,buffer:await c.decodeAudioData(await r.arrayBuffer())};}));
+ const cache=new Map<string,Promise<AudioBuffer>>();
+ const decoded=await Promise.all(manifest.layers.map(async spec=>{if(!/^[-\w]+\.wav$/.test(spec.file)||!Number.isFinite(spec.rpm)||spec.rpm<=0)throw Error('Invalid layer');let pending=cache.get(spec.file);if(!pending){pending=fetch(base+spec.file).then(r=>{if(!r.ok)throw Error(spec.file);return r.arrayBuffer();}).then(b=>c.decodeAudioData(b));cache.set(spec.file,pending);}return {spec,buffer:await pending};}));
  for(const {spec,buffer} of decoded){const start=spec.start??0,end=spec.end??buffer.duration;if(start<0||end>buffer.duration+.001||end-start<.05)throw Error('Invalid loop range');}
  this.voices=decoded.map(({spec,buffer})=>{const source=c.createBufferSource(),gain=c.createGain();source.buffer=buffer;source.loop=true;source.loopStart=spec.start??0;source.loopEnd=Math.min(buffer.duration,spec.end??buffer.duration);gain.gain.value=0;source.connect(gain).connect(bus);source.start(c.currentTime,source.loopStart);return {spec,source,gain};});
  }
@@ -36,12 +37,13 @@ export class DrivingAudio {
  update(p:VehiclePhysics,throttle:number,_surface:SurfaceSample,active:boolean,_mode=1,tunnel:boolean|number=false,wall=0,overpass=0){
  const c=this.ctx;if(!c)return;const t=c.currentTime,rpm=Math.max(1,p.drivetrain.rpm),load=unit(throttle);
  this.bus?.gain.setTargetAtTime(active?1:0,t,.05);
- for(const v of this.voices)v.gain.gain.setTargetAtTime(0,t,.035);
- for(const kind of ['on','off','shared'] as const){const group=this.voices.filter(v=>(v.spec.load??'shared')===kind).sort((a,b)=>a.spec.rpm-b.spec.rpm);if(!group.length)continue;
+ const hasIdle=this.voices.some(v=>v.spec.load==='idle');const running=hasIdle?unit((rpm-950)/850):1;
+ for(const channel of ['engine','exhaust','shared'] as const)for(const kind of ['on','off','idle','shared'] as const){const group=this.voices.filter(v=>(v.spec.channel??'shared')===channel&&(v.spec.load??'shared')===kind).sort((a,b)=>a.spec.rpm-b.spec.rpm);if(!group.length)continue;
  const hasBoth=this.voices.some(v=>v.spec.load==='on')&&this.voices.some(v=>v.spec.load==='off');
- const level=kind==='shared'?(.45+.55*load):hasBoth?(kind==='on'?Math.sin(load*Math.PI/2):Math.cos(load*Math.PI/2)):1;
+ const level=kind==='idle'?Math.sqrt(1-running):Math.sqrt(running)*(kind==='shared'?(.45+.55*load):hasBoth?(kind==='on'?Math.sin(load*Math.PI/2):Math.cos(load*Math.PI/2)):1);
+ const channelGain=channel==='engine'?.42:channel==='exhaust'?.55:.65;
  let hi=group.findIndex(v=>v.spec.rpm>=rpm);if(hi<0)hi=group.length-1;const lo=rpm>=group[hi].spec.rpm?hi:Math.max(0,hi-1);const x=lo===hi?0:unit(Math.log(rpm/group[lo].spec.rpm)/Math.log(group[hi].spec.rpm/group[lo].spec.rpm));
- group.forEach((v,i)=>{const w=lo===hi?(i===lo?1:0):i===lo?Math.cos(x*Math.PI/2):i===hi?Math.sin(x*Math.PI/2):0;v.source.playbackRate.setTargetAtTime(Math.max(.4,Math.min(2.5,rpm/v.spec.rpm)),t,.025);v.gain.gain.setTargetAtTime(w*level*.65,t,.035);});
+ group.forEach((v,i)=>{const w=lo===hi?(i===lo?1:0):i===lo?Math.cos(x*Math.PI/2):i===hi?Math.sin(x*Math.PI/2):0;v.source.playbackRate.setTargetAtTime(Math.max(.4,Math.min(2.5,rpm/v.spec.rpm)),t,.025);v.gain.gain.setTargetAtTime(w*level*channelGain,t,.035);});
  }
  const z=unit(Number(tunnel));[z,unit(wall)*(1-z)*acousticZones.wall.wet,unit(overpass)*(1-z)*acousticZones.overpass.wet].forEach((v,i)=>this.sends[i]?.gain.setTargetAtTime(active?v:0,t,.12));
  }
