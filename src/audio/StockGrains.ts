@@ -1,5 +1,5 @@
 // Dedicated stock bank: no repeating AudioBufferSource loops.
-type Grain={offset:number;rpm:number;period:number;rms:number};
+type Grain={offset:number;rpm:number;period:number;span:number;rms:number};
 export class StockGrains {
  private next=0;private rpm=850;private load=0;private active=false;private history:number[]=[];
  private constructor(private ctx:AudioContext,private output:AudioNode,private buffer:AudioBuffer,private grains:Grain[]){
@@ -19,8 +19,10 @@ export class StockGrains {
  }
  if(!best||score<.45)continue;
  let offset=center;for(let j=center;j<center+best;j++)if(x[j]<=0&&x[j+1]>0){offset=j;break;}
- let e=0;for(let j=0;j<best*4;j++)e+=x[offset+j]**2;
- grains.push({offset:offset/sr,rpm:sr/best*30,period:best/sr,rms:Math.sqrt(e/(best*4))});
+ const cycles=Math.max(2,Math.round(.0175*sr/best)),length=cycles*best,span=length/sr;
+ if(span<.015||span>.020||offset+length>x.length)continue;
+ let e=0;for(let j=0;j<length;j++)e+=x[offset+j]**2;
+ grains.push({offset:offset/sr,rpm:sr/best*30,period:best/sr,span,rms:Math.sqrt(e/length)});
  }
  if(!grains.length)throw Error('No usable stock grains');
  return new StockGrains(ctx,output,buffer,grains);
@@ -33,12 +35,12 @@ export class StockGrains {
  const target=Math.max(850,this.rpm);
  const ranked=this.grains.map((g,i)=>({g,i,score:Math.abs(Math.log(g.rpm/target))+ (this.history.includes(i)?.35:0)+Math.random()*.025})).sort((a,b)=>a.score-b.score);
  const {g,i}=ranked[0];this.history.push(i);if(this.history.length>24)this.history.shift();
- const rate=Math.max(.2,Math.min(2.2,target/g.rpm)),period=g.period/rate,duration=Math.max(.015,Math.min(.020,Math.round(.0175/period)*period));
+ const rate=Math.max(.2,Math.min(2.2,target/g.rpm)),duration=g.span/rate;
  const source=c.createBufferSource(),gain=c.createGain();source.buffer=this.buffer;source.playbackRate.value=rate;
  const amp=.22*(.65+.35*this.load)*Math.min(2,.18/Math.max(.03,g.rms));
  const curve=new Float32Array(33);for(let j=0;j<curve.length;j++)curve[j]=amp*.5*(1-Math.cos(2*Math.PI*j/32));
  gain.gain.setValueCurveAtTime(curve,this.next,duration);source.connect(gain).connect(this.output);
- source.onended=()=>{source.disconnect();gain.disconnect();};source.start(this.next,g.offset,duration*rate);this.next+=duration*.5;
+ source.onended=()=>{source.disconnect();gain.disconnect();};source.start(this.next,g.offset,g.span);this.next+=duration*.5;
  }
  }
 }
