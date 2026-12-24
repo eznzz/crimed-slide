@@ -48,15 +48,15 @@ jobs:
             return std::abs(last - 1.0f) < 0.001f ? 0 : 3;
           }
           CPP
-          em++ -std=c++17 -O2 -D__forceinline=inline -Iupstream/include probe.cpp upstream/src/filter.cpp upstream/src/low_pass_filter.cpp -o out/probe.js
-          node out/probe.js
+          em++ -std=c++17 -O2 -D__forceinline=inline -Iupstream/include probe.cpp upstream/src/filter.cpp upstream/src/low_pass_filter.cpp -o out/probe.cjs
+          node out/probe.cjs
           cp upstream/LICENSE out/LICENSE
       - name: Compile and test upstream GasSystem
         shell: bash
         run: |
           source emsdk/emsdk_env.sh
-          em++ -std=c++17 -O2 -Iupstream/include engine-sim/gas-probe.cpp upstream/src/gas_system.cpp -o out/gas-probe.js
-          node out/gas-probe.js
+          em++ -std=c++17 -O2 -Iupstream/include engine-sim/gas-probe.cpp upstream/src/gas_system.cpp -o out/gas-probe.cjs
+          node out/gas-probe.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: engine-sim-acoustic-probe
