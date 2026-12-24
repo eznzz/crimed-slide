@@ -84,3 +84,6 @@ Owner-approved tunnel redesign candidate: default TunnelV2, rollback tunnelV2=0.
 
 ## V19.1 / TUNNEL-02 (VERIFY)
 Shared deterministic Tokyo-inspired lining and concrete albedo 1024², relief 512², exit sign 512×256. Bump maps instead of separate normal/roughness maps; scalar roughness retained. Approx. 14 MiB RGBA texture storage including mipmaps, no external texture downloads. Correct side-facing exit sign plane and dispose shared resources. Procedural materials are not image-generated photographic assets; visual and GPU validation pending.
+
+## V19.2 / TUNNEL-03 (VERIFY)
+Add shared 512² procedural metal albedo, deepened portal collars with inner and outer returns, closed lower shell edges, fan mounting plates and static camera-like housings. Extend tunnel gantry suspension to new crown height; legacy height preserved with tunnelV2=0. No new dynamic lights or external assets. Portal approaches/retaining walls and visual lighting calibration remain pending. Main V19.1 CI/deployment still running at branch creation; visual acceptance not established.

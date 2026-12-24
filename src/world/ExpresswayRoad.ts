@@ -155,7 +155,7 @@ export class ExpresswayRoad{
  const boxGroups=new Map<T.Material,T.Matrix4[]>();const box=(x:number,y:number,z:number,sx:number,sy:number,sz:number,mat:T.Material=this.gantrySteel)=>{const m=new T.Matrix4().makeScale(sx,sy,sz).setPosition(x,y,z);const list=boxGroups.get(mat)??[];list.push(m);boxGroups.set(mat,list);};
  const width=inside?4.8:5.4;box(0,low+h/2,0,width+.08,h+.08,.14);
  const tube=(from:T.Vector3,to:T.Vector3,radius:number)=>{const v=to.clone().sub(from),m=new T.Mesh(new T.CylinderGeometry(radius,radius,v.length(),12),this.gantrySteel);m.position.copy(from).add(to).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());gantry.add(m);};
- if(inside){for(const x of [-1.6,1.6]){tube(new T.Vector3(x,top,0),new T.Vector3(x,5.75,0),.045);box(x,5.75,0,.24,.08,.24);}}
+ if(inside){for(const x of [-1.6,1.6]){tube(new T.Vector3(x,top,0),new T.Vector3(x,this.tunnelV2?7.1:5.75,0),.045);box(x,this.tunnelV2?7.1:5.75,0,.24,.08,.24);}}
  else{const span=w+1.05,beamY=top+.32;for(const side of [-1,1]){const x=side*span;box(x,.18,0,.75,.36,.75,this.concrete);box(x,.39,0,.55,.08,.55);tube(new T.Vector3(x,.43,0),new T.Vector3(x,beamY,0),.18);tube(new T.Vector3(x,beamY-.8,0),new T.Vector3(x-side*.8,beamY,0),.075);}tube(new T.Vector3(-span,beamY,0),new T.Vector3(span,beamY,0),.16);for(const x of [-1.8,1.8])tube(new T.Vector3(x,top,0),new T.Vector3(x,beamY,0),.055);}
  for(const [mat,list] of boxGroups){const mesh=new T.InstancedMesh(this.box,mat,list.length);list.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.computeBoundingSphere();gantry.add(mesh);}
  }
