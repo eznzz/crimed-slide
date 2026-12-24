@@ -334,3 +334,6 @@ First fixture integration pass: neutral procedural 128² diffuser texture, expan
 
 ## V19.8 / TUNNEL-09 (VERIFY)
 Add procedural 128² soft road light mask, one road-conforming additive batch per covered chunk, aligned with fixture rows and spacing. Reduce covered PointLight intensity by 35% with masks enabled; no new dynamic lights. Rollback fixturePools=0. PointLights remain omnidirectional; ceiling spill is reduced, not eliminated. Production artistic atlas and fixture halo remain pending. GPU/visual validation required.
+
+## V19.9 / TUNNEL-10 (VERIFY)
+Procedural 512² neutral housing texture for both covered zones, 128² soft additive downward-facing tunnel halo, shared instanced geometry. No light pool or intensity changes. This is procedural art, not the generated concept atlas; underpass halo and visual matching remain pending. GPU/visual validation required.
