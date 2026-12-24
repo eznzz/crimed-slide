@@ -69,6 +69,36 @@ function spectrum(samples,rate,rpm){
      assert.ok(levels.every(x=>Number.isFinite(x)&&x>0));
      console.log({rate,rpm,loads:[.15,.5,1],exhaustRms:levels,fullVsLightDb:20*Math.log10(levels[2]/levels[0])});
     }
+    // Measure each acoustic source and its relative level before browser gain staging.
+    for(const [rpm,load] of [[850,0],[1500,.2],[3500,.65],[6500,1]]){
+     const channels=[[],[],[],[]];
+     for(let b=0;b<Math.ceil(rate*2/n);b++){
+      assert.equal(m._sr20_render_stems(r,ptr,n,rpm,load,0),n);
+      if(b*n>=rate)for(let j=0;j<4;j++)for(let i=0;i<n;i++)channels[j].push(m.HEAPF32[ptr/4+j*n+i]);
+     }
+     const metrics=channels.map(x=>spectrum(x,rate,rpm));
+     console.log(JSON.stringify({kind:'stem-calibration',rate,rpm,load,channels:['mix','exhaust','intake','mechanical'],metrics,mechanicalVsExhaustDb:20*Math.log10(metrics[3].rms/metrics[1].rms),intakeVsExhaustDb:20*Math.log10(metrics[2].rms/metrics[1].rms)}));
+    }
+    // Paired deterministic render: isolate afterfire from ordinary combustion.
+    const dry=m._sr20_create(rate),wet=m._sr20_create(rate);
+    try{
+     assert.ok(dry&&wet);
+     let baseEnergy=0,basePeak=0,eventPeak=0,eventEnergy=0,count=0;
+     for(let b=0;b<Math.ceil(rate*2.5/n);b++){
+      const eventBlock=Math.ceil(rate*2/n);
+      assert.equal(m._sr20_render_stems(dry,ptr,n,3500,.65,0),n);
+      const baseline=Float32Array.from(m.HEAPF32.subarray(ptr/4+n,ptr/4+2*n));
+      assert.equal(m._sr20_render_stems(wet,ptr,n,3500,.65,b===eventBlock?3:0),n);
+      for(let i=0;i<n;i++){
+       const x=m.HEAPF32[ptr/4+n+i],d=x-baseline[i];
+       assert.ok(Number.isFinite(x)&&Math.abs(x)<=.80001);
+       if(b<eventBlock)assert.equal(d,0);
+       if(b>=eventBlock){baseEnergy+=baseline[i]**2;basePeak=Math.max(basePeak,Math.abs(baseline[i]));eventEnergy+=d*d;eventPeak=Math.max(eventPeak,Math.abs(d));count++;}
+      }
+     }
+     assert.ok(eventEnergy>1e-8&&baseEnergy>1e-8);
+     console.log(JSON.stringify({kind:'afterfire-calibration',rate,baseRms:Math.sqrt(baseEnergy/count),basePeak,eventPeak,eventRms:Math.sqrt(eventEnergy/count),eventVsEnginePeakDb:20*Math.log10(eventPeak/basePeak)}));
+    }finally{if(dry)m._sr20_destroy(dry);if(wet)m._sr20_destroy(wet);}
     // Repeated throttle lifts, acceleration and deceleration without resetting state.
     for(let b=0;b<Math.ceil(rate*6/n);b++){
      const t=b*n/rate, cycle=t%2;
