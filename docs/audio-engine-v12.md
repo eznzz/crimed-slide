@@ -18,3 +18,6 @@ Render idle 813/850, 1500, 3000, 4500, 6000, 7500 RPM at multiple loads, sweeps,
 
 ## Implementation increment V12.0
 Seven continuous linear WASM sources plus independent WebAudio backfire bus. New eight-plane ABI (mix + seven sources); legacy four-plane ABI retained. Initial source-specific bandwidth and static stereo placement; camera-relative propagation and calibration remain pending. Coefficients are experimental.
+
+## V12.1 initial spatial implementation
+Camera-relative equal-power panning, bounded distance attenuation, source directionality and distance-dependent lowpass. Approximate front-engine source layout scaled by vehicle length; not measured mesh coordinates. Backfire follows tailpipe position at emission. Existing tunnel unchanged. No HRTF, explicit interaural delays or new early reflections yet.
