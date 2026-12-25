@@ -7,7 +7,7 @@ Baseline: 2026-12-23, V16.4.4 (9966d99). Current sprint supersedes historical en
 - Status: TODO, WIP, VERIFY (implemented but acceptance pending), BLOCKED, DONE. A passing build alone does not establish visual/audio acceptance.
 - Record commit/test evidence and unresolved limitations when closing tasks. Never mark a task DONE merely because code was written.
 - P0 = regression/stability; P1 = next playable improvements; P2 = subsequent refinement. Priorities are provisional.
-- Preserve approved 240SX v7 audio, original-model default, approved night sky and 1000 PS limit. Do not reintroduce removed vehicles. Keep experimental features reversible.
+- Preserve approved Audio Performance V6 baseline, original-model default, approved night sky and 1000 PS limit. Do not reintroduce removed vehicles. Keep experimental features reversible.
 - For each development session: inspect current main and CI, implement coherent tasks, run available tests, update roadmap and subsystem docs, verify deployment when available. Report blockers rather than inventing results.
 
 ## Current sprint — V16.10
