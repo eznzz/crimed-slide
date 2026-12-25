@@ -17,7 +17,7 @@ export class ExhaustFlame{
  this.root.position.copy(this.body.worldToLocal(p));this.body.add(this.root);}
 
  setWarmupLight(active:boolean){this.root.visible=active;this.planes.visible=false;this.light.intensity=0;}
- fire(row=0){this.row=row;this.duration=row===2?.09:.14;this.life=this.duration;this.root.visible=true;this.planes.visible=true;this.planes.scale.set(.18,.18,.25+Math.random()*.3);}
+ fire(row=0){this.row=row;this.duration=row===2?.09:.14;this.life=this.duration;this.root.visible=true;this.planes.visible=true;this.planes.scale.set(.42,.42,.32+Math.random()*.16);}
  update(dt:number,throttle=0,rpm=0,active=true){dt=Math.max(0,Math.min(.1,dt));this.cooldown-=dt;
  if(!active||this.car==='leaf'){this.previous=0;this.pops=0;this.life=0;this.cooldown=0;}else{
  if(this.previous>.65&&throttle<.2&&rpm>.65){this.pops=1+Math.floor(Math.random()*3);this.cooldown=0;}

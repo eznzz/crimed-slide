@@ -433,3 +433,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Approved next package: Exhaust Backfire V1. Recorded predecoded limiter and throttle-lift pop/bang sprites; RPM/load-driven event timing; synchronized pooled exhaust flame atlas (4 rows x 8 frames), per-vehicle exhaust anchors. Preserve Collision Sample Engine V6.0 and approved world audio. Await source recording and atlas upload; implementation and verification pending.
 
 - Exhaust Flame V1 candidate: silent atlas animation, limiter and throttle-lift events, existing exhaust anchor, electric excluded. Collision audio simplified to fixed gong and quiet tomb, no bank/pitch/synthesis. CI and visual audition pending.
+
+- Exhaust Flame V1.1: increase transverse flame scale .18 to .42 and reduce longitudinal range .25–.55 to .32–.48; visual calibration pending. Handbrake source import directory prepared; rights and recordings pending. Backfire audio remains disabled pending recording.
