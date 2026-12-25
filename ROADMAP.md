@@ -358,3 +358,6 @@ Restore six PointLights and pre-V19.0 selection, color, intensity and attenuatio
 
 ## V19.16 / TUNNEL-17 (VERIFY) — bounded forward light bank
 Keep six PointLights and V19.15 photometry. Stable fixture identities, 350 ms fade-out before relocation, 600 ms fade-in; reset on initial placement or >100 m jump. In covered sections reserve four local slots and one forward pair targeting 48 m (three 16 m fixture intervals), expand forward candidate search threefold. This is not a threefold measured illumination distance: physical cutoff remains 64/100 m. Check near-field gaps, reverse driving, portal transitions and FPS. No new dependencies or audio changes. CI and visual acceptance pending.
+
+### V19.16.1 — 800 m visible fixture target
+Expressway camera far plane 1000 m (other maps unchanged); existing forward streaming covers at least 800 route metres after chunks finish building. Emitting diffuser materials bypass scene fog; GLTF street poles receive small instanced luminous markers at nominal head anchors. No new PointLights, road masks or intensity changes. This is a visibility candidate, not measured 800 m line of sight; curves, occlusion, fog contrast and pixel size require runtime checks. Reverse streaming remains shorter. Verify marker alignment and FPS.
