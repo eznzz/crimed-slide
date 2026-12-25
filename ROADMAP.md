@@ -455,3 +455,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Audio Performance V2: deduplicate identical AudioParam targets, reuse meter arrays, avoid temporary grain-selection arrays, report decoded cache PCM bytes and hit/failure counts. Previous main CI and Alpha successful; V2 validation pending.
 
 - Audio Performance V3: fixed four-slot nearest NPC selection (no full sort), squared-distance rejection, exact traffic parameter deduplication, six reusable exhaust gain nodes and shared linear impact gain. V2 CI/Alpha passed; V3 pending. Persistent disk cache and adaptive voice reduction deferred to profiling.
+
+- Audio Performance V4: persistent Cache Storage for encoded audio, Git blob revision keys, network fallback, per-path obsolete revision cleanup and disk/network counters. Manifest must be refreshed when audio assets change. V4 validation pending.
