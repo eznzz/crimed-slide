@@ -33,3 +33,6 @@ Preserve baseline/v12-coast-approved and tunnel. New per-cylinder exhaust-event 
 
 ## V13.2 independent backfire prototype and diagnostic coverage
 Backfire now uses bipolar pressure pulse, three damped pipe modes (65–85,145–180,290–360 Hz), event-gated low-band turbulence, 1050 Hz output lowpass and .48–.70 s buffer. No recorded playback. Added coast and reference acceleration operating points to diagnostics. V13.1 numerical calibration pending completed V13 render metrics; no claim of matched timbre. Tunnel unchanged.
+
+## V13.2.1 gain staging correction
+Playtest reports excessive level and distortion. V13 raw peak at 813/3000/7500 RPM .116/.539/.769 vs V12 .018/.148/.581. Active motor bus gain reduced from .85–1.50 to .28–.38 before dry/wet split, closed-throttle coast above 1800 RPM retains previous gain. Tunnel transfer, master and backfire unchanged. This is provisional headroom correction, not proof of clipping or natural timbre; final stereo peak and compressor reduction must be measured.
