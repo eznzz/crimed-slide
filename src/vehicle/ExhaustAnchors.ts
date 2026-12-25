@@ -2,7 +2,7 @@ import * as T from 'three';
 function materialsMatch(o:T.Mesh,name:string){return (Array.isArray(o.material)?o.material:[o.material]).some(m=>m.name.toLowerCase()===name);}
 export function stockExhaustCandidate(car:string,node:string,material:string){
  const n=node.toLowerCase(),m=material.toLowerCase();
- return car==='stock-s15'?n==='object_225'&&m==='m_opaque_nickelsmooth_max':car==='stock-m3'?n==='object_122'&&m==='m_opaque_nickelsmooth_max.001':car==='stock-evo6'?n.includes('exhausta_chrome')&&m==='ext_chrome':car==='stock-fd'?n.includes('exhausts6')&&m==='mazdam_opaque_nickelsmooth_max1':car==='stock-brz'?m==='mi_exhaust_dp.358':false;
+ return car==='stock-z432'?n==='object_84'&&m==='vehicle_exterior_mm_ext':car==='stock-s13'?n==='object_256'&&m==='material.004':car==='stock-nsx'?n==='object_141'&&m==='metal':car==='stock-s15'?n==='object_225'&&m==='m_opaque_nickelsmooth_max':car==='stock-m3'?n==='object_122'&&m==='m_opaque_nickelsmooth_max.001':car==='stock-evo6'?n.includes('exhausta_chrome')&&m==='ext_chrome':car==='stock-fd'?n.includes('exhausts6')&&m==='mazdam_opaque_nickelsmooth_max1':car==='stock-brz'?m==='mi_exhaust_dp.358':false;
 }
 export type ExhaustOutlet={position:T.Vector3;diameter:number;direction:T.Vector3};
 // Estimate the terminal plane from the covariance of a thin terminal slice.
@@ -31,6 +31,8 @@ export function exhaustOutlets(body:T.Object3D,car:string):ExhaustOutlet[]{
  if(bounds.isEmpty())return [];
  const length=bounds.max.z-bounds.min.z,low=candidates.filter(v=>v.z>bounds.max.z-Math.min(.65,length*.16)&&v.y<bounds.min.y+.65).sort((a,b)=>a.x-b.x);
  const groups:T.Vector3[][]=[];for(const v of low){const g=groups[groups.length-1];if(!g||v.x-g[g.length-1].x>.045)groups.push([v]);else g.push(v);}
+ // On the audited M3 mesh, split each bank only if a distinct terminal gap exists.
+ if(car==='stock-m3'){for(let i=groups.length-1;i>=0;i--){const g=groups[i],end=g.reduce((z,p)=>Math.max(z,p.z),-Infinity),rim=g.filter(p=>p.z>=end-.035).sort((a,b)=>a.x-b.x);let split=-1,gap=.008;for(let j=1;j<rim.length;j++){const d=rim[j].x-rim[j-1].x;if(d>gap&&rim[j-1].x-rim[0].x>=.025&&rim[rim.length-1].x-rim[j].x>=.025){gap=d;split=j;}}if(split>0){const x=(rim[split-1].x+rim[split].x)/2;groups.splice(i,1,g.filter(p=>p.x<x),g.filter(p=>p.x>=x));}}}
  const result:ExhaustOutlet[]=[];
  for(const g of groups){let end=-Infinity;for(const v of g)end=Math.max(end,v.z);const rim=g.filter(v=>v.z>=end-.035),b=new T.Box3().setFromPoints(rim),size=b.getSize(new T.Vector3());if(rim.length<3||size.x<.025||size.y<.025||size.x>.35||size.y>.35)continue;const direction=fitOutletDirection(rim);const position=b.getCenter(new T.Vector3());position.z=direction.z>.999?end:rim.reduce((sum,p)=>sum+p.z,0)/rim.length;position.addScaledVector(direction,.008);result.push({position,diameter:Math.max(.04,Math.min(.22,(size.x+size.y)/2)),direction});}
  return result.slice(0,4);

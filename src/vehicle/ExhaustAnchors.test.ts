@@ -10,3 +10,5 @@ it('fits a tilted terminal ring and rejects degenerate points',()=>{const n=new 
 it('restricts stock exhaust candidates to audited bindings',()=>{expect(stockExhaustCandidate('stock-brz','Object_10','MI_Exhaust_DP.358')).toBe(true);expect(stockExhaustCandidate('stock-brz','Object_144','MI_Exhaust.277')).toBe(false);expect(stockExhaustCandidate('stock-m3','exhaust','exhaust')).toBe(false);});
 
 it('restricts newly audited nickel exhaust bindings to their exact nodes',()=>{expect(stockExhaustCandidate('stock-s15','Object_225','M_Opaque_NickelSmooth_Max')).toBe(true);expect(stockExhaustCandidate('stock-m3','Object_122','M_Opaque_NickelSmooth_Max.001')).toBe(true);expect(stockExhaustCandidate('stock-m3','Object_124','M_Opaque_NickelRough_Max')).toBe(false);});
+
+it('accepts only exact additional stock exhaust bindings',()=>{expect(stockExhaustCandidate('stock-z432','Object_84','Vehicle_Exterior_mm_ext')).toBe(true);expect(stockExhaustCandidate('stock-s13','Object_256','Material.004')).toBe(true);expect(stockExhaustCandidate('stock-nsx','Object_141','Metal')).toBe(true);expect(stockExhaustCandidate('stock-nsx','Object_142','Metal')).toBe(false);});
