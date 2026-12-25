@@ -33,6 +33,8 @@ struct Renderer {
     double runnerTone[4]={}, pulseGain[4]={1,1,1,1}, pulseTarget[4]={1,1,1,1}, previousPulse[4]={};
     uint32_t pulseRng=0x9e3779b9u;
     double stems[3]={};
+    double eventAge[4]={1,1,1,1},eventPower[4]={},eventWidth[4]={.004,.004,.004,.004};
+    double particleDC=0,particleLow=0,particleMid=0,particleHigh=0,jetLow=0,jetMid=0,jetHigh=0,metalEnvelope=0;
     uint32_t rng=0x5a17c9e3u;
     double turboPhase=0,shaft=0,noiseSlow=0,noiseFast=0,relief=0,lastBoost=0,lastLoad=.2;
     double delay[1024]={};
@@ -70,12 +72,19 @@ struct Renderer {
         delay[cursor]=x;cursor=(cursor+1)%1024;
         const double u=std::clamp((rpm-3900.0)/2200.0,0.0,1.0);
         const double sport=u*u*(3-2*u)*(.35+.65*load);
-        double runnerMix=0;
+        double runnerMix=0,particle=0,activity=0;
         for(int i=0;i<4;i++){
             const double p=engine.exhaustPulse[i];
             runnerDC[i]+=(p-runnerDC[i])*dt/(.025+dt);
             // Acoustic variation only: one bounded gain target per exhaust event.
             if(p>100 && previousPulse[i]<=100){pulseRng^=pulseRng<<13;pulseRng^=pulseRng>>17;pulseRng^=pulseRng<<5;pulseTarget[i]=1+(.06+.13*sport)*(2*double(pulseRng)/4294967295.0-1);pulseRng^=pulseRng<<13;pulseRng^=pulseRng>>17;pulseRng^=pulseRng<<5;widthTarget[i]=1+(.15+.18*sport)*(2*double(pulseRng)/4294967295.0-1);}
+            if(p>100 && previousPulse[i]<=100){eventAge[i]=0;eventPower[i]=std::clamp(p/180000.0,.03,2.0);eventWidth[i]=.0035*widthTarget[i];}
+            eventAge[i]+=dt;
+            const double z=eventAge[i]/eventWidth[i];
+            const double envelope=z<30?z*std::exp(1-z):0;
+            const double energy=std::max(eventPower[i],std::clamp(p/180000.0,0.0,2.0));
+            particle+=energy*pulseGain[i]*envelope;
+            activity+=std::clamp(p/180000.0,0.0,2.0);
             previousPulse[i]=p;
             pulseGain[i]+=(pulseTarget[i]-pulseGain[i])*dt/(.004-.003*sport+dt);
             const double raw=(p-runnerDC[i])/180000.0;
@@ -112,13 +121,23 @@ struct Renderer {
         sportSlow+=(propagated-sportSlow)*dt/(.00085+dt);
         const double rasp=sportFast-sportSlow;
         const double crack=rasp/(1+.35*std::abs(rasp));
-        const double exhaust=sport*(1.15*crack+.35*(runnerMix-radiationSlow))+1.6*(.95*outletLP+(.24+.24*load)*(shaped-outletDC-outletLP)+.30*radiationSlow+.12*(radiationFast-radiationSlow));
+        const double legacyExhaust=sport*(1.15*crack+.35*(runnerMix-radiationSlow))+1.6*(.95*outletLP+(.24+.24*load)*(shaped-outletDC-outletLP)+.30*radiationSlow+.12*(radiationFast-radiationSlow));
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
         const double noise=double(rng)/2147483648.0-1.0;
         noiseSlow+=(noise-noiseSlow)*dt/(.00045+dt);
         noiseFast+=(noise-noiseFast)*dt/(.000035+dt);
         const double air=noiseFast-noiseSlow;
+        particleDC+=(particle-particleDC)*dt/(.025+dt);
+        const double impulse=particle-particleDC;
+        particleLow+=(impulse-particleLow)*dt/(.003+dt);
+        particleMid+=(impulse-particleMid)*dt/(.0007+dt);
+        particleHigh+=(impulse-particleHigh)*dt/(.00012+dt);
+        jetLow+=(noise-jetLow)*dt/(.002+dt);
+        jetMid+=(noise-jetMid)*dt/(.00035+dt);
+        jetHigh+=(noise-jetHigh)*dt/(.000055+dt);
+        const double jet=activity*(.18*jetLow+.09*(jetMid-jetLow)+.025*(jetHigh-jetMid));
+        const double exhaust=(.72+.28*sport)*legacyExhaust+.65*particleLow+.48*(particleMid-particleLow)+(.20+.30*sport)*(particleHigh-particleMid)+jet;
         const double targetShaft=std::clamp(engine.boost/.65,0.0,1.0);
         shaft+=(targetShaft-shaft)*dt/(.18+dt);
         turboPhase=std::fmod(turboPhase+2*pi*(900+4400*shaft)*dt,2*pi);
@@ -126,17 +145,17 @@ struct Renderer {
             relief=std::max(relief,lastBoost);
         relief*=std::exp(-dt/.12);
         lastLoad=targetLoad;lastBoost=engine.boost;
-        const double turbo=.00035*shaft*shaft*std::sin(turboPhase)+.0012*shaft*air;
-        const double intake=.003*load*intakeMode.step(wave)+.0006*load*air;
+        const double turbo=shaft*shaft*(.00008*std::sin(turboPhase)+.0007*(jetMid-jetLow)+.0003*(jetHigh-jetMid));
+        const double intake=load*(.001*particleLow+.0008*activity*(jetMid-jetLow));
         const double blowoff=.006*relief*air;
         // Camshaft/crankshaft orders and valve-train radiation, provisional levels.
         mechanicalPhase=std::fmod(mechanicalPhase+2*pi*rpm/120*dt,2*pi);
         const double valveTick=std::pow(std::max(0.0,std::cos(8*mechanicalPhase)),8);
         mechanicalNoise+=(noise-mechanicalNoise)*dt/(.00018+dt);
-        const double mechanical=.012*std::sin(2*mechanicalPhase)
-            +.009*std::sin(4*mechanicalPhase)
-            +(.013+.019*rpm/8000)*(1-.35*idle)*mechanicalMode.step(valveTick-.137)
-            +.003*(noise-mechanicalNoise)*rpm/8000+.009*metalLow.step(valveTick-.137)+.006*metalHigh.step(valveTick-.137);
+        metalEnvelope+=(particle-metalEnvelope)*dt/(.001+dt);
+        const double mechanical=.035*(particleMid-particleLow)+.018*metalEnvelope*(jetHigh-jetLow)
+            +(.013+.019*rpm/8000)*(1-.35*idle)*mechanicalMode.step(particleHigh-particleMid)
+            +.003*(noise-mechanicalNoise)*rpm/8000+.009*metalLow.step(particleHigh-particleMid)+.006*metalHigh.step(particleHigh-particleMid);
         stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical*(.08+.22*(1-idle)*load);
         const double acoustic=stems[0]+stems[1]+stems[2];
         return static_cast<float>(std::tanh(acoustic)*0.8);
