@@ -6,3 +6,5 @@ Initial World Audio mix (linear gains): master .75, environment .20, tires .35 (
 Traffic V2 supersedes one-shots: strongest-window provisional 650 ms loop with 60 ms seam crossfade, mono downmix, nearest four NPCs within 45 m, continuous gain/pan and release. Source not auditioned; no extra Doppler. Slot IDs persist across frames but may be recycled.
 
 Traffic V3 supersedes V2 loop: original recording plays once per encounter, rate .15–4 follows estimated closest approach and exit; RMS peak is provisional. No independent Doppler or pitch-preserving stretch. Listening pending.
+
+Traffic V4 supersedes V3: procedural triangle/sine motor and filtered broadband noise, four pooled sources, approximate relative radial Doppler, 45 m range, existing mixer/tunnel. Reference WAVs are listening targets, not runtime samples; coefficients provisional, not verified against reference waveforms.

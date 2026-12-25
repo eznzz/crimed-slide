@@ -389,3 +389,5 @@ Initial World Audio mix (linear gains): master .75, environment .20, tires .35 (
 Mask radial color and radial-buffer glow together: zero radial contribution at |uv.x-.5| <= .20 and uv.y >= .52, feather toward side/lower regions. Preserve existing depth bokeh, peripheral speed blur, grain, lighting and render pass count. Verify at speed in Midnight, including tunnel portals. CI and visual acceptance pending.
 
 - Traffic V3 VERIFY: remove repeating traffic loop; one original pass recording per encounter, estimated closest approach and exit from relative position history, adaptive playback rate and continuous spatial gain/pan. Peak estimated from RMS; rate changes pitch; listening and CI pending.
+
+- Traffic V4 experimental: user approved synthetic reference WAV timbre; replace pass-by playback with four continuous motor/noise voices, relative radial Doppler, distance gain and pan. Reference recordings retained; exact timbre match and listening/CI pending.
