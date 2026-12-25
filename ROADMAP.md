@@ -449,3 +449,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Exhaust FX: six pooled subtle smoke sprites, 320ms decay, first-frame opacity ramp and final-quarter fade; audio event and gain unchanged. Visual audition/CI pending.
 
 - Audio performance V1: mission preload overlaps vehicle loading; await decoded recordings before READY, context resume remains gesture-driven, shared per-context promise cache with four concurrent loads and fetch timeout; NPC spatial updates capped at 30Hz. CI and profiling pending.
+
+- Audio balance audition: collision .20 -> .10, exhaust .55 -> .85 to reverse perceived loudness hierarchy. In-game verification pending.

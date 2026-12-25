@@ -48,3 +48,5 @@ Approved exhaust reference is single_shot_low.mp3, replacing all earlier exhaust
 Exhaust visual refinement: smoke only on fire events, pooled sprites, 320ms lifetime, peak opacity coefficient .13; flame first eighth attack and last quarter release. No audio changes.
 
 Audio performance V1: mission-local AudioCache deduplicates fetch/decode, max four concurrent jobs, 15s fetch timeout, failed entries evicted. Mission waits for audio preparation; audio=off skips preload. NPC spatial updates 30Hz, wheel/impact timing unchanged.
+
+Latest audition: collision .10, scrape .007, exhaust .85. Perceived loudness not yet measured.
