@@ -36,3 +36,5 @@ V6.0: recorded-only collision playback, optional impact_light_1..4.wav / impact_
 Collision simplified: fixed-rate gong and quiet tomb loop with contact fade. Exhaust Flame V1 silent until source recording supplied.
 
 Exhaust uses single-shot.mp3 predecoded on unlock, triggered by ExhaustFlame.onFire; world bus gain .35, max six voices. No synthesis.
+
+Exhaust V1.2 supersedes previous MP3: single-shot_low.wav, unity playback rate, same fire callback, first frame preserved, non-overlapping flame events. Existing gain and voice cap retained.

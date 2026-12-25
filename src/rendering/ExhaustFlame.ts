@@ -19,13 +19,13 @@ export class ExhaustFlame{
 
  setWarmupLight(active:boolean){this.root.visible=active;this.planes.visible=false;this.light.intensity=0;}
  fire(row=0){this.row=row;this.duration=row===2?.09:.14;this.life=this.duration;this.root.visible=true;this.planes.visible=true;this.planes.scale.set(.42,.42,.32+Math.random()*.16);this.onFire?.(row);}
- update(dt:number,throttle=0,rpm=0,active=true){dt=Math.max(0,Math.min(.1,dt));this.cooldown-=dt;
+ update(dt:number,throttle=0,rpm=0,active=true){dt=Math.max(0,Math.min(.1,dt));this.cooldown-=dt;this.life=Math.max(0,this.life-dt);
  if(!active||this.car==='leaf'){this.previous=0;this.pops=0;this.life=0;this.cooldown=0;}else{
  if(this.previous>.65&&throttle<.2&&rpm>.65){this.pops=1+Math.floor(Math.random()*3);this.cooldown=0;}
  if(throttle>.3)this.pops=0;
- if(this.cooldown<=0){if(throttle>.8&&rpm>=.985){this.fire(2);this.cooldown=.085+Math.random()*.07;}else if(this.pops>0){this.fire(1);this.pops--;this.cooldown=.10+Math.random()*.15;}}
+ if(this.cooldown<=0&&this.life<=0){if(throttle>.8&&rpm>=.985){this.fire(2);this.cooldown=this.duration+.025+Math.random()*.045;}else if(this.pops>0){this.fire(1);this.pops--;this.cooldown=this.duration+.025+Math.random()*.10;}}
  this.previous=throttle;}
- this.life=Math.max(0,this.life-dt);const k=this.life/this.duration;this.root.visible=k>0;this.planes.visible=k>0;this.light.intensity=k*3;this.material.opacity=Math.min(1,k*3);
+ const k=this.life/this.duration;this.root.visible=k>0;this.planes.visible=k>0;this.light.intensity=k*3;this.material.opacity=Math.min(1,k*3);
  const frame=Math.min(7,Math.floor((1-k)*8));this.atlas.repeat.set(248/2048,248/1024);this.atlas.offset.set((frame*256+4)/2048,((3-this.row)*256+4)/1024);
  }
 }

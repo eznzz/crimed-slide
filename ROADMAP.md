@@ -437,3 +437,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Exhaust Flame V1.1: increase transverse flame scale .18 to .42 and reduce longitudinal range .25–.55 to .32–.48; visual calibration pending. Handbrake source import directory prepared; rights and recordings pending. Backfire audio remains disabled pending recording.
 
 - Exhaust Backfire V1 audio: existing single-shot.mp3 copied to runtime; predecoded once, shared flame event, six voice cap, fixed bus .35 and modest randomized rate. CI and audition pending.
+
+- Exhaust Backfire V1.2: single-shot_low.wav replaces MP3 at unity playback rate; age existing flame before triggering new event, preserve first frame and prevent overlapping flashes with 25ms minimum dark interval. Audio/visual audition and CI pending.
