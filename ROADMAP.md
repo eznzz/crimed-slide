@@ -416,3 +416,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 
 ### Collision Audio V1 — audition candidate
 - [ ] Audition synthesized boom + metalgong impact, tomb granular scrape, provisional collision gain .32. Road tangent speed drives scrape; NPC collision speed proxy; arena impact only. Existing gains preserved. CI and audition pending.
+
+- Collision V1 CI fix: previous silent-impact policy superseded by approved audible collision experiment. CI 51779535708: 90 passed, 1 obsolete policy assertion failed; build skipped. Replacement verifies active routing and packaged WAV headers. Revalidation pending.
