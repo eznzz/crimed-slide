@@ -20,3 +20,5 @@ V3 road: mono source duplicated to both channels, speed from hypot(vx,vz). Traff
 Tire Contact V1: randomized grain duration and non-repeating adjacent window selection; wheelspin speed proxy enables audio near standstill. Approved gains unchanged.
 
 Tire V5: randomized source spans 45–100% of up to 480 ms, recent-window exclusion, playback rate driven by approximate longitudinal/lateral slip speed, 0.78–1.40 before jitter. Gain staging unchanged.
+
+Collision V1: boom + metalgong one-shot; tomb randomized overlapping grains during contact. Road tangent speed and side; NPC approximate scrape; arena impacts only. Collision gain .32 provisional.

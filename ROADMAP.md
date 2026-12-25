@@ -413,3 +413,6 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Tire Contact & Launch V1 candidate: randomized 208–320 ms tire grains (asset length permitting), low-speed wheelspin audio, longitudinal slip smoke and marks, near-limiter handbrake release arms highway kick until slip recovers or throttle drops. Existing launch transient retained; no artificial yaw impulse. Gains unchanged. CI and driving audition pending.
 
 - Tire Contact V2: moving clutch reengages progressively, highway acceleration ramp 350 ms and reduced/ramped kick wheel target; stationary launch unchanged. Tire V5 variable grains up to 480 ms, recent-window exclusion, slip-speed playback rate .78–1.40 plus small variation. Gains unchanged; CI and audition pending.
+
+### Collision Audio V1 — audition candidate
+- [ ] Audition synthesized boom + metalgong impact, tomb granular scrape, provisional collision gain .32. Road tangent speed drives scrape; NPC collision speed proxy; arena impact only. Existing gains preserved. CI and audition pending.
