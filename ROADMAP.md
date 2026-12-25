@@ -87,6 +87,9 @@ User-approved specification; implementation pending completion of V16.x.
 - [ ] EXP-11 TODO: PBR road/concrete materials, dynamic reflections and lighting continuity; validate night readability.
 
 ## P1 — Audio Engine
+
+- AUD-INSTANT-01 VERIFY: instant-only environment/tire import folders created, independent Web Audio road-noise prototype and optional user-supplied ambient/skid loops connected to existing master (branch `audio/instant-road-ambience-reference`). S15 stock candidate preset documented. Source assets not yet uploaded/approved; tests/CI and subjective in-browser acceptance pending. Preserve approved motor and permanent silent collision baseline. See [docs/audio-instant-reference.md](docs/audio-instant-reference.md).
+
 - [ ] AUD-01 VERIFY: v8.0–8.3 synthesis, nine profiles, stems, runners, tire channels and tunnel convolution; listen in browser and check current CI.
 - [ ] AUD-02 TODO: v8.4 independent in-game mixer for engine stems, turbo, tires, road, wind, transmission, effects, NPC and reverb; per-car presets, validated import/export, persistence and reset.
 - [ ] AUD-03 TODO: v8.5 acoustic calibration against authorized references; firing order, rotary pulse model, manifold lengths, load/RPM spectra, exhaust/intake balance and transients; offline renders and listening acceptance.
