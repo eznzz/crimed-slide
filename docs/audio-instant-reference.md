@@ -30,3 +30,5 @@ Collision V3: reduced scrape, impact ducking, boosted low/body and gong onset co
 Collision V4: one composite PCM buffer per impact, speed-dependent modal decay and noise with onset-aligned gong; scrape gains .07/.05, 550ms ducking. Candidate only.
 
 Collision FX V5 uses public/textures/collision-atlas.png, 4x4 UV tiles; audio unchanged.
+
+V6.0: recorded-only collision playback, optional impact_light_1..4.wav / impact_medium_1..4.wav / impact_heavy_1..4.wav under public/audio/collisions. Gong fallback until recordings supplied; tomb remains quiet granular playback. No per-impact PCM creation.
