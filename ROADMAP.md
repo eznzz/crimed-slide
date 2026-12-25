@@ -461,3 +461,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Audio Performance V5: per-NPC control LOD 30/15/10Hz nominal at <25/25–45/45–60m, immediate assignment and promotion, nearest-four scan remains 30Hz. HRTF and gains unchanged. V4 CI/Alpha passed; V5 pending.
 
 - Audio Performance V6: opt-in ?audioPerf=1 console reports every 2s, preparation wall time, cache PCM and disk/network counts, main-thread update/traffic mean/max, assigned NPC LOD and transient voices. DSP CPU not measured. V5 CI/Alpha in progress at implementation; V6 pending.
+
+- Approved audio baseline: Audio Performance V6 at 1efa3eb7319630fffb97b5e1f751d917b081edf4. Remove legacy audio source, import duplicates, experimental recordings, archived audio docs and obsolete WASM deployment steps. Preserve vehicle physics and current runtime recordings. Cleanup CI pending; historical roadmap entries are not active alternatives.

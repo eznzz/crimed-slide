@@ -1,2 +1,0 @@
-# Audio Engine 4.0
-Three filtered, equal-power RPM layers derived from the same existing engine recording, not independent RPM recordings. Reference RPMs are provisional. Continuous procedural combustion and exhaust reinforce pitch. Engine and tire buffers use a 65 ms raised-cosine overlap (limited to one third of the recording). Gain and playback rate are smoothed. Shift and impact recordings use short attack/release envelopes. Existing ambience is unchanged. No physics or camera changes. Browser listening and true RPM-specific recordings remain necessary for final realism.

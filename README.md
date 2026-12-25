@@ -13,7 +13,7 @@ npm test
 npm run build
 ```
 
-Playable alpha: eight player vehicles, Industrial Arena, Mountain Pass and Expressway Run. WASD/arrows to drive, Space handbrake, R reset, C camera, M mute, F2 setup. Experimental audio: `?audioEngine=v8`. [Play alpha](https://eznzz.github.io/crimed-slide/). Asset attribution and license verification remain release gates.
+Playable alpha: eight player vehicles, Industrial Arena, Mountain Pass and Expressway Run. WASD/arrows to drive, Space handbrake, R reset, C camera, M mute, F2 setup. Approved audio baseline: Audio Performance V6 (`?audioPerf=1` for diagnostics). [Play alpha](https://eznzz.github.io/crimed-slide/). Asset attribution and license verification remain release gates.
 
 ## Architecture
 
