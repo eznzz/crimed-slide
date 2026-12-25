@@ -481,3 +481,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Custom Fleet Calibration V11: per-outlet pooled smoke, directional drift and independent origins; opacity scaled by inverse square root of outlet count, single audio event unchanged. V9 CI passed, V10 pending at start. RX7 outlet and actual visual acceptance unresolved.
 
 - V12 calibration acceptance preparation: V10 CI passed (Alpha cancelled), V11 CI pending at start. Custom lamp bounds now body-local under world rotation; R34 packed rear candidates narrowed to audited lamp meshes, front candidate Object_68 added. Synthetic local bounds test. No visual acceptance claimed; RX7 exhaust remains unresolved.
+
+- Stock calibration audit S1: V12 CI and Alpha passed. Add inventory of all 13 stock GLBs (including FD), front/rear lamp and exhaust candidate bounds; upload report in CI. Stock runtime unchanged pending evidence; legacy single exhaust and 12 mirrored rear UV profiles identified. No visual acceptance.
