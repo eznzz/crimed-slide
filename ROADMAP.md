@@ -543,3 +543,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Stock AE86 visual feedback: Savanna OK, AE86 no movement. Fix sequential partition when second side consumes all remaining triangles; prepare two AE86 hinges before CG shift, connect L via PopupHeadlights (source open, -45 degree closed trial). Savanna unchanged. Camera 2876752 CI/Alpha passed. AE86 CI/visual pending.
 
 - AE86 screenshot feedback: source pose is closed, moving internals descend and painted lids stay fixed; front markers at bumper. Correct source pose and positive 45-degree opening; painted lid and optical anchor audit still required. Savanna untouched.
+
+- AE86 lid audit: Object_62 paint is one connected hood component (1184 vertices); do not rotate whole mesh. Log aligned paint vertices near lid for precise partition. Provisional open-pose beam anchor (.495,.68,-1.89) ground-relative, only when AE86 popup binds. CI/visual pending.

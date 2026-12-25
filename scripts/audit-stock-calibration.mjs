@@ -32,7 +32,7 @@ for(const [,id,file,lengthText] of entries){
  }
  console.log('STOCK_POPUP '+JSON.stringify({id,nodes:popup}));
  }
- const popupComponents=[];
+ const popupComponents=[];if(id==='stock-ae86'){const paint=parts.filter(p=>/carpaint/i.test(p.material)&&p.box.clone().applyMatrix4(rotation).min.z<aligned.min.z+length/scale*.25).map(p=>{const points=[],v=new T.Vector3(),arr=[];for(let i=0;i<p.pos.getCount();i++){p.pos.getElement(i,arr);v.fromArray(arr).applyMatrix4(p.matrix).applyMatrix4(rotation).sub(center).multiplyScalar(scale);v.y+=(center.y-aligned.min.y)*scale;if(Math.abs(v.x)>.30&&Math.abs(v.x)<.72&&v.z< -1.65&&v.y>.55)points.push(round(v));}return {node:p.node,material:p.material,points};});console.log('AE86_LID_VERTICES '+JSON.stringify(paint));}
  if(['stock-ae86','stock-fc3s'].includes(id)){
  for(const p of parts){
  if(!/hood|frontkit|light|lamp/i.test(p.node+' '+p.material)&&!(id==='stock-ae86'&&/^Object_(4[5-9]|5[0-9]|6[0-5])$/.test(p.node)))continue;
