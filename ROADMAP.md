@@ -445,3 +445,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Audio audition balance: collision gain .32 -> .20; exhaust bus .35 -> .55. No event or sample changes. In-game audition pending.
 
 - Approved reference exhaust recording: single_shot_low.mp3 only; obsolete exhaust recordings removed from current tree. Existing gain and event synchronization retained. CI/audition pending.
+
+- Exhaust FX: six pooled subtle smoke sprites, 320ms decay, first-frame opacity ramp and final-quarter fade; audio event and gain unchanged. Visual audition/CI pending.

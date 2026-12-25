@@ -44,3 +44,5 @@ Collision V7 supersedes simplified gong: six banks, thresholds 3/8 m/s, no immed
 Latest audition balance: collision .20 (scrape .014), exhaust bus .55; supersedes prior gain values.
 
 Approved exhaust reference is single_shot_low.mp3, replacing all earlier exhaust recordings. Gain .55, unity rate and flame callback unchanged.
+
+Exhaust visual refinement: smoke only on fire events, pooled sprites, 320ms lifetime, peak opacity coefficient .13; flame first eighth attack and last quarter release. No audio changes.
