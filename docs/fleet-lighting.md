@@ -28,3 +28,5 @@ Stock S8–S10 partial: trial exact bindings Z432 Object_84 Vehicle_Exterior_mm_
 Stock S11–S13 partial: FC3S RearKit FCMAT_Details_MAT_237 and STI RearKit sub_1MAT_Details_MAT_069 enabled as trials, not verified emitters. Rear override now takes precedence over stock UV; diagnostic logs distinguish override, stock-uv, geometry and fallback. AE86/R34/Abarth retain legacy exhaust. Existing UV values unchanged.
 
 VeilSide custom rx7 only: mirror exhaust anchor and direction across local X=0, including legacy fallback. Flame, smoke, light and debug marker share corrected anchor. Stock FD unchanged. Fix diagnostic stock scope TS2304. Visual confirmation pending.
+
+Stock S14–S16 partial: trial AE86 Object_44 MAT_Details_Chassis_0000.035 and R34 Object_29 Base_Material1. Abarth remains fallback because merged geometry is ambiguous. Exhaust diagnostic now reports actual count, source and fallback coordinates, plus VeilSide mirror flag. Candidate bindings do not guarantee detected outlets.
