@@ -513,3 +513,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - S38–S40 partial: Alpha source audit found AE86 1 (80.95 mm), Abarth 2 (75.18 mm), but stale AE86 predicate unit test failed (105/106). Update predicate regression and lock both stock counts. All 21 source counts now observed; visual acceptance and CI pending, optics next.
 
 - S41–S43 partial: extend stock optics UV audit to catalog-driven 13 models including FD, front neutral-color candidates and rear red candidates, upload stock-optics report. Heuristic only; no runtime anchor changes. Exhaust regression CI pending at start.
+
+- S44–S46 partial: CI/Alpha 414e1b1 passed; all 13 stock front/rear sides have UV candidates. Trial normalized front anchors for six fixed-headlamp models, preserve popup handling and existing rear profiles; correct diagnostic measured flags. Visual validation and CI pending.

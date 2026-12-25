@@ -48,3 +48,5 @@ S35–S37 partial: trial AE86 Object_43 and Abarth coloured material terminal wi
 S38–S40 partial: observed AE86 one and Abarth two terminal candidates in Alpha test logs; stale predicate assertion caused failure. Update unit and stock count assertions; visual gate remains mandatory for shared-material candidates.
 
 S41–S43 partial: catalog-driven stock optics audit includes FD and front neutral-color candidate sampling; report contains per-side front/rear clusters. Material and color heuristics can miss clear lenses or packed textures; no runtime calibration changes yet.
+
+S44–S46 partial: source UV candidates used for trial front anchors S13/Evo6/S15/R34/STI/M3, holder offset applied as for rear UV. Popup handling retained; no rear changes because dominant sample cells are not necessarily lamp centers. Diagnostics distinguish stock UV and fallback. Visual validation pending.

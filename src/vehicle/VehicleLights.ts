@@ -7,6 +7,15 @@ import {cars} from './CarCatalog';
 let glintTexture:T.DataTexture|undefined;
 function rearGlintTexture(){if(glintTexture)return glintTexture;const n=64,data=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const r=((x+.5)/n*2-1)**2+((y+.5)/n*2-1)**2,i=(y*n+x)*4;data[i]=data[i+1]=data[i+2]=255;data[i+3]=Math.round(255*Math.exp(-5*r)*Math.max(0,1-r));}glintTexture=new T.DataTexture(data,n,n);glintTexture.minFilter=glintTexture.magFilter=T.LinearFilter;glintTexture.needsUpdate=true;return glintTexture;}
 // UV audit candidates in aligned model coordinates divided by catalog length.
+// Source UV audit: non-popup front candidates, normalized by catalog length.
+const stockFrontUV:Record<string,[number,number,number]>={
+ 'stock-s13':[.1486,.1374,-.4530],
+ 'stock-evo6':[.1041,.1354,-.4502],
+ 'stock-s15':[.1080,.1353,-.4542],
+ 'stock-r34':[.1326,.1260,-.4395],
+ 'stock-sti':[.1476,.1338,-.4317],
+ 'stock-m3':[.1034,.1349,-.4443],
+};
 const stockRearUV:Record<string,[number,number,number]>={
  'stock-z432':[.146,.164,.482],
  'stock-ae86':[.151,.169,.475],
@@ -108,7 +117,7 @@ export class VehicleLights{
  const rearList=redAnchors.length?redAnchors:anchors.rear;
  const paired=[-1,1].map(side=>rearList.filter(p=>(p.x-center.x)*side>0).sort((a,b)=>Math.abs(a.x-center.x-side*width*.34)-Math.abs(b.x-center.x-side*width*.34))[0]);
  const pair=paired.filter((p):p is T.Vector3=>!!p);const mean=pair.length?pair.reduce((a,p)=>a.add(new T.Vector3(Math.abs(p.x-center.x),p.y,p.z)),new T.Vector3()).divideScalar(pair.length):new T.Vector3(width*.34,customBounds?customBounds.min.y+(customBounds.max.y-customBounds.min.y)*.45:bounds.min.y-this.body.getWorldPosition(new T.Vector3()).y+(bounds.max.y-bounds.min.y)*.45,rearZ);
- const uv=stockRearUV[this.car],profile=cars.find(c=>c.id===this.car);
+ const uv=stockRearUV[this.car],frontUV=stockFrontUV[this.car],profile=cars.find(c=>c.id===this.car);
  // The aligned holder is translated by the rig's CG offset; transform the
  // ground-relative audit coordinates through that holder, not the body bounds.
  const holder=this.body.children.find(o=>o.name==='player-aligned-import');
@@ -118,10 +127,11 @@ export class VehicleLights{
  // Custom lamps use their own measured side rather than a mirrored average.
  const measured=paired[side<0?0:1];if(!this.car.startsWith('stock-')&&measured)rearAnchor.copy(measured);
  const override=calibrationProfiles[this.car],index=side<0?0:1;const frontOverride=override?.front?.[index],rearOverride=override?.rear?.[index];if(frontOverride)frontAnchor.fromArray(frontOverride.position);if(rearOverride)rearAnchor.fromArray(rearOverride.position);
+ if(!frontOverride&&frontUV&&profile&&holder&&!this.popup){frontAnchor.set(side*frontUV[0]*profile.length,frontUV[1]*profile.length,frontUV[2]*profile.length).add(holder.position);}
  if(!rearOverride&&uv&&profile&&holder){const p=new T.Vector3(side*uv[0]*profile.length,uv[1]*profile.length,uv[2]*profile.length);p.add(holder.position);rearAnchor.copy(p);}
  const lamp=new T.SpotLight(0xffefd8,this.v14?480:950,65,.32,.55,2);lamp.position.copy(frontAnchor);lamp.position.z-=.06;lamp.target.position.set(frontAnchor.x,frontAnchor.y-.49,frontAnchor.z-22);this.body.add(lamp,lamp.target);this.beams.push(lamp);
  const tail=new T.PointLight(0xff1308,this.v14?.65:1.2,2.2,2);tail.position.copy(rearAnchor);tail.position.z+=.025;this.body.add(tail);this.tails.push(tail);
- const material=new T.SpriteMaterial({map:rearGlintTexture(),color:0xff1608,opacity:.75,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});const sprite=new T.Sprite(material);sprite.name='player-rear-glint';sprite.position.copy(rearAnchor);sprite.position.z+=this.car==='stock-s15'?.075:.035;const size=measured?customRearSizes.get(measured):undefined;sprite.scale.set(rearOverride?.size?.[0]??size?.x??.26,rearOverride?.size?.[1]??size?.y??.17,1);if(new URLSearchParams(location.search).get('vehicleCal')==='1')console.info('Lamp calibration',this.car,side,{front:frontAnchor.toArray(),rear:sprite.position.toArray(),size:sprite.scale.toArray(),source:rearOverride?'override':uv&&profile&&holder?'stock-uv':measured&&!this.car.startsWith('stock-')?'geometry':'fallback',frontSource:frontOverride?'override':anchors.front.some(p=>(p.x-center.x)*side>0)?'geometry':'fallback'});this.body.add(sprite);this.glints.push(material);{calibrationMarker(this.body,lamp.position,new T.Vector3(0,0,-1),0x66ccff,!!frontOverride||anchors.front.some(p=>(p.x-center.x)*side>0));calibrationMarker(this.body,sprite.position,new T.Vector3(0,0,1),0xff3020,!!rearOverride||!!measured||!!(uv&&profile&&holder));}
+ const material=new T.SpriteMaterial({map:rearGlintTexture(),color:0xff1608,opacity:.75,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});const sprite=new T.Sprite(material);sprite.name='player-rear-glint';sprite.position.copy(rearAnchor);sprite.position.z+=this.car==='stock-s15'?.075:.035;const size=measured?customRearSizes.get(measured):undefined;sprite.scale.set(rearOverride?.size?.[0]??size?.x??.26,rearOverride?.size?.[1]??size?.y??.17,1);if(new URLSearchParams(location.search).get('vehicleCal')==='1')console.info('Lamp calibration',this.car,side,{front:frontAnchor.toArray(),rear:sprite.position.toArray(),size:sprite.scale.toArray(),source:rearOverride?'override':uv&&profile&&holder?'stock-uv':measured&&!this.car.startsWith('stock-')?'geometry':'fallback',frontSource:frontOverride?'override':frontUV&&profile&&holder&&!this.popup?'stock-uv':anchors.front.some(p=>(p.x-center.x)*side>0)?'geometry':'fallback'});this.body.add(sprite);this.glints.push(material);{calibrationMarker(this.body,lamp.position,new T.Vector3(0,0,-1),0x66ccff,!!frontOverride||!!(frontUV&&profile&&holder&&!this.popup)||anchors.front.some(p=>(p.x-center.x)*side>0));calibrationMarker(this.body,sprite.position,new T.Vector3(0,0,1),0xff3020,!!rearOverride||(!this.car.startsWith('stock-')&&!!measured)||!!(uv&&profile&&holder));}
  }
  }
  update(brake:boolean){if(this.popup?.update())this.applyFront();if(brake===this.brake)return;this.brake=brake;this.applyRear();}
