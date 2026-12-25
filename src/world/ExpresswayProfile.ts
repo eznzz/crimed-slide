@@ -15,7 +15,7 @@ export function surface(x:number,z:number){const p=project(x,z);return sampleAsp
 export const STREET_LIGHT_COLOR=0xffdfad,TUNNEL_FIXTURE_SPACING=16;
 
 export const TUNNEL_FIXTURE_OFFSET=2.65,TUNNEL_FIXTURE_HEIGHT=6.35;
-export const UNDERPASS_FIXTURE_SPACING=24,UNDERPASS_FIXTURE_OFFSET=4.5,UNDERPASS_FIXTURE_HEIGHT=6.14;
+export const UNDERPASS_FIXTURE_SPACING=16,UNDERPASS_FIXTURE_OFFSET=4.5,UNDERPASS_FIXTURE_HEIGHT=6.14;
 export function isUnderpassChunk(id:number){const k=((id%12)+12)%12;return k===3||k===4;}
 
 // Shared emitting-surface offsets, measured from diffuser center.

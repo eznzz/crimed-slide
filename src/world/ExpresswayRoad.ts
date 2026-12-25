@@ -11,7 +11,7 @@ import {ExpresswayDetail,roadDetailTextures} from './ExpresswayDetail';
 import {asphaltMicrostructure} from './AsphaltPBR';
 export class ExpresswayRoad{
  private detail=new ExpresswayDetail();
- private fixturePools=new URLSearchParams(location.search).get('fixturePools')!=='0'?new FixturePools():undefined;
+ private fixturePools=new URLSearchParams(location.search).get('fixturePools')==='1'?new FixturePools():undefined;
  private streetAsset?:T.Group;
  private streetParts:T.Mesh[]=[];
  private streetScale=1;
