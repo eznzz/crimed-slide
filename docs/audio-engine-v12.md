@@ -15,3 +15,6 @@ Gain staging: target normal peaks -12 to -6 dBFS, final ceiling -1 dBFS, zero cl
 - V12.2: automated reference calibration, performance and listening tests; generalize engine profiles.
 ## Acceptance
 Render idle 813/850, 1500, 3000, 4500, 6000, 7500 RPM at multiple loads, sweeps, lift-off, limiter and tunnel. Export individual stems and final stereo mix. Measure RMS, peak/true peak, crest factor, band energy, harmonic orders, autocorrelation, envelope variability, compression reduction, stereo correlation, mono fold-down, backfire audibility and render deadline. Compare with archive audio-import/good Car Sounds.zip (I4 bank_086/sound_002.wav idle). Match operating condition and level before comparison; reference is not playback material. Record results before claiming realism. Listening acceptance by user; no claim of measured fidelity before tests.
+
+## Implementation increment V12.0
+Seven continuous linear WASM sources plus independent WebAudio backfire bus. New eight-plane ABI (mix + seven sources); legacy four-plane ABI retained. Initial source-specific bandwidth and static stereo placement; camera-relative propagation and calibration remain pending. Coefficients are experimental.

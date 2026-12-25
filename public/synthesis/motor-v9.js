@@ -11,18 +11,19 @@ class MotorV9 extends AudioWorkletProcessor {
   this.w=instance.exports;
   this.w._initialize();
   this.handle=this.w.sr20_create(sampleRate);
-  this.ptr=this.w.malloc(4096*4*4);
+  this.ptr=this.w.malloc(4096*8*4);
   if(!this.handle||!this.ptr)throw new Error('SR20DET allocation failed');
-  this.samples=new Float32Array(this.w.memory.buffer,this.ptr,4096*4);
-  this.port.postMessage(this.w.sr20_render_stems?'stems-ready':'ready');
+  this.samples=new Float32Array(this.w.memory.buffer,this.ptr,4096*8);
+  this.port.postMessage(this.w.sr20_render_sources?'sources-ready':this.w.sr20_render_stems?'stems-ready':'ready');
  }
  process(inputs,outputs,p){
   const channels=outputs[0], n=channels[0]?.length||0;
   if(!n)return true;
   const stems=outputs.length===4&&!!this.w.sr20_render_stems;
-  const ok=stems?this.w.sr20_render_stems(this.handle,this.ptr,n,p.rpm[0],p.load[0],p.cut[0]):this.w.sr20_render_control?this.w.sr20_render_control(this.handle,this.ptr,n,p.rpm[0],p.load[0],p.cut[0]):this.w.sr20_render(this.handle,this.ptr,n,p.rpm[0],p.load[0]*(1-p.cut[0]));
+  const sources=outputs.length===8&&!!this.w.sr20_render_sources;
+  const ok=sources?this.w.sr20_render_sources(this.handle,this.ptr,n,p.rpm[0],p.load[0],p.cut[0]):stems?this.w.sr20_render_stems(this.handle,this.ptr,n,p.rpm[0],p.load[0],p.cut[0]):this.w.sr20_render_control?this.w.sr20_render_control(this.handle,this.ptr,n,p.rpm[0],p.load[0],p.cut[0]):this.w.sr20_render(this.handle,this.ptr,n,p.rpm[0],p.load[0]*(1-p.cut[0]));
   for(let i=0;i<outputs.length;i++)for(const ch of outputs[i]){
-   if(ok===n&&(stems||i===0)){for(let j=0;j<n;j++)ch[j]=this.samples[i*n+j];}else ch.fill(0);
+   if(ok===n&&(sources||stems||i===0)){for(let j=0;j<n;j++)ch[j]=this.samples[i*n+j];}else ch.fill(0);
   }
   return true;
  }

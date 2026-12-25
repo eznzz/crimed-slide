@@ -32,7 +32,8 @@ struct Renderer {
     double pulseWidth[4]={1,1,1,1}, widthTarget[4]={1,1,1,1}, runnerTail[4]={};
     double runnerTone[4]={}, pulseGain[4]={1,1,1,1}, pulseTarget[4]={1,1,1,1}, previousPulse[4]={};
     uint32_t pulseRng=0x9e3779b9u;
-    double stems[3]={};
+    double stems[7]={};
+    double blockLow=0,blockMid=0,bodyLow=0,bodyMid=0;
     double eventAge[4]={1,1,1,1},eventPower[4]={},eventWidth[4]={.004,.004,.004,.004};
     double particleDC=0,particleLow=0,particleMid=0,particleHigh=0,jetLow=0,jetMid=0,jetHigh=0,metalEnvelope=0;
     uint32_t rng=0x5a17c9e3u;
@@ -137,7 +138,7 @@ struct Renderer {
         jetMid+=(noise-jetMid)*dt/(.00035+dt);
         jetHigh+=(noise-jetHigh)*dt/(.000055+dt);
         const double jet=activity*(.075*jetLow+.018*(jetMid-jetLow)+.003*(jetHigh-jetMid));
-        const double exhaust=(.72+.28*sport)*legacyExhaust+.65*particleLow+.48*(particleMid-particleLow)+(.20+.30*sport)*(particleHigh-particleMid)+jet;
+        // Radiation paths are assembled below.
         const double targetShaft=std::clamp(engine.boost/.65,0.0,1.0);
         shaft+=(targetShaft-shaft)*dt/(.18+dt);
         turboPhase=std::fmod(turboPhase+2*pi*(900+4400*shaft)*dt,2*pi);
@@ -156,8 +157,19 @@ struct Renderer {
         const double mechanical=.035*(particleMid-particleLow)+.004*metalEnvelope*(jetMid-jetLow)
             +(.013+.019*rpm/8000)*(1-.35*idle)*mechanicalMode.step(particleHigh-particleMid)
             +.0005*(noise-mechanicalNoise)*rpm/8000+.009*metalLow.step(particleHigh-particleMid)+.006*metalHigh.step(particleHigh-particleMid);
-        stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical*(.08+.22*(1-idle)*load)+.18*(particleLow-cycleBody)+.12*(particleMid-particleLow);
-        const double acoustic=stems[0]+stems[1]+stems[2];
+        // Seven continuous radiation paths; backfire is the eighth event bus in WebAudio.
+        blockLow+=(impulse-blockLow)*dt/(.0022+dt);
+        blockMid+=(impulse-blockMid)*dt/(.00045+dt);
+        bodyLow+=(coherent-bodyLow)*dt/(.0045+dt);
+        bodyMid+=(coherent-bodyMid)*dt/(.0011+dt);
+        stems[0]=.65*particleLow+.48*(particleMid-particleLow)+(.20+.30*sport)*(particleHigh-particleMid);
+        stems[1]=.18*(blockLow-cycleBody)+.12*(blockMid-blockLow);
+        stems[2]=.18*legacyExhaust+.10*(runnerMix-radiationSlow);
+        stems[3]=(.54+.28*sport)*legacyExhaust+jet-.10*(runnerMix-radiationSlow);
+        stems[4]=mechanical*(.08+.22*(1-idle)*load);
+        stems[5]=turbo+intake+blowoff;
+        stems[6]=.12*(bodyLow-cycleBody)+.045*(bodyMid-bodyLow);
+        double acoustic=0;for(double stem:stems)acoustic+=stem;
         return static_cast<float>(acoustic*.32);
     }
 };
@@ -188,8 +200,15 @@ int sr20_render_stems(Renderer* r,float* out,int frames,double rpm,double load,d
         const float mix=r->step(rpm,load,cut);
         if(!std::isfinite(mix)){std::fill(out,out+4*frames,0.0f);return 0;}
         out[i]=mix;
-        for(int j=0;j<3;j++)out[(j+1)*frames+i]=static_cast<float>(.32*r->stems[j]);
+        out[frames+i]=float(.32*(r->stems[0]+r->stems[2]+r->stems[3]));out[2*frames+i]=float(.32*r->stems[5]);out[3*frames+i]=float(.32*(r->stems[1]+r->stems[4]+r->stems[6]));
     }
+    return frames;
+}
+int sr20_render_sources(Renderer* r,float* out,int frames,double rpm,double load,double cut){
+    if(!r||!out||frames<1||frames>4096||!std::isfinite(rpm)||!std::isfinite(load)||!std::isfinite(cut))return 0;
+    rpm=std::clamp(rpm,650.0,8000.0);load=std::clamp(load,0.0,1.0);
+    for(int i=0;i<frames;i++){out[i]=r->step(rpm,load,cut);for(int j=0;j<7;j++)out[(j+1)*frames+i]=float(.32*r->stems[j]);}
+    for(int i=0;i<8*frames;i++)if(!std::isfinite(out[i])){std::fill(out,out+8*frames,0.0f);return 0;}
     return frames;
 }
 int sr20_render(Renderer* r,float* out,int frames,double rpm,double load){
