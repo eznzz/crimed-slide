@@ -14,13 +14,12 @@ export class RaceCamera{
  setWangan(enabled:boolean){this.wangan=enabled;}
  setGround(fn?:(x:number,z:number)=>number){this.ground=fn;}
  setLength(length:number){this.length=length;}
- private impactAge=1;private impactStrength=0;
- impact(speed:number){if(!Number.isFinite(speed)||speed<1)return;const strength=T.MathUtils.clamp((speed-1)/14,0,1);if(this.impactAge<.12&&strength<this.impactStrength)return;this.impactAge=0;this.impactStrength=strength;this.kick=Math.min(.35,this.kick+speed*.018);}
+ impact(speed:number){this.kick=Math.min(.35,this.kick+speed*.018);}
  private corridor?:(p:T.Vector3)=>boolean;private probe=new T.Vector3();private safe=new T.Vector3();
  setCorridor(fn?:(p:T.Vector3)=>boolean){this.corridor=fn;}
  private anchor=new T.Vector3();private ray=new T.Raycaster();private direction=new T.Vector3();private obstacles:T.Object3D[]=[];
  setObstacles(objects:T.Object3D[]){this.obstacles=objects;}
- reset(){this.lag.set(0,0,0);this.lagVelocity.set(0,0,0);this.pullback=0;this.speedLens=0;this.shakeTime=0;this.roadTravel=0;this.rpmShake=.25;this.initialized=false;this.offset=0;this.speed=0;this.acceleration=0;this.kick=0;this.impactAge=1;this.impactStrength=0;}
+ reset(){this.lag.set(0,0,0);this.lagVelocity.set(0,0,0);this.pullback=0;this.speedLens=0;this.shakeTime=0;this.roadTravel=0;this.rpmShake=.25;this.initialized=false;this.offset=0;this.speed=0;this.acceleration=0;this.kick=0;}
  update(camera:T.PerspectiveCamera,root:T.Object3D,mode:number,dt:number,vx:number,vz:number,rpmFraction=1){
  const p=CAMERA_PRESETS[mode]??CAMERA_PRESETS[1],speed=Math.hypot(vx,vz);
  root.updateWorldMatrix(true,false);root.getWorldQuaternion(this.q);
@@ -54,7 +53,6 @@ export class RaceCamera{
  if(this.corridor(this.anchor)){for(let i=1;i<=steps;i++){this.probe.copy(this.anchor).addScaledVector(this.direction,i/steps);if(!this.corridor(this.probe))break;this.safe.copy(this.probe);}camera.position.copy(this.safe);}
  }
  camera.position.y=Math.max((this.ground?.(camera.position.x,camera.position.z)??0)+.22,camera.position.y);camera.up.set(0,1,0);camera.lookAt(this.target);if(this.wangan&&(chase||mode===4))camera.rotateX(jitterY*.32);if(hoodShake)camera.rotateZ(hoodShake*.0015*Math.sin(this.shakeTime*23));
- this.impactAge+=safeDt;const age=this.impactAge;if(age<.65){const e=this.impactStrength*Math.exp(-age*8),phase=age*2*Math.PI;camera.rotateX(e*.026*Math.sin(phase*13+.8));camera.rotateY(e*.014*Math.sin(phase*17+1.1));camera.rotateZ(e*.019*Math.sin(phase*11+.5));}
  const fov=this.wangan&&chase?p.fov+26*this.speedLens:p.fov+(chase?Math.min(7,speed*.16):Math.min(5,speed*.12));
  const next=Math.abs(camera.fov-fov)<=.001?fov:T.MathUtils.lerp(camera.fov,fov,this.initialized?(this.wangan&&chase?1-Math.exp(-2.5*safeDt):a):1);
  if(camera.fov!==next){camera.fov=next;camera.updateProjectionMatrix();}

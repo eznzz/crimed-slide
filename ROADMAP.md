@@ -429,5 +429,3 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Collision FX V5 candidate: uploaded 4x4 RGBA atlas, pooled textured sprites, animated impact/scrape, debris/dust. Contact footprint unchanged. CI and visual audition pending.
 
 - Collision Sample Engine V6.0 candidate: removed runtime PCM synthesis and synthetic friction; preloads optional 12 impact recordings, gong fallback, tomb quiet scrape, max four impact events. V5 CI passed; Alpha pending at inspection. Missing impact recordings, contact identity, material routing and profiling remain open. V6 CI/audition pending.
-
-- CollisionFX reference adaptation: bounded damped angular camera jolt in RaceCamera including Wangan; transient collision-bus send into existing convolution, no new PCM at impact. No GTA assets imported. CI and audition pending.
