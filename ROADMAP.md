@@ -384,3 +384,6 @@ Initial World Audio mix (linear gains): master .75, environment .20, tires .35 (
 - World Audio V1 CI maintenance (2026-12-25): retire six legacy SR20 / stock-4cyl archive import, inspection and staging workflows after deletion of their source archives. These workflows are incompatible with the recorded-only architecture; prevent failed push runs and accidental reintroduction of removed engine banks. Main CI and Alpha deployment passed on merge commit 211a1542. Future vehicle recording analysis requires new workflows for `audio-import/vehicles/`.
 
 - Traffic Audio V2 VERIFY: new car-passing-by.wav, provisional RMS-selected crossfaded loop, four nearest NPC slot voices, continuous distance gain and pan relative to player position; no additional Doppler until source review. Listening and loop calibration pending.
+
+## V19.17 (VERIFY) — upper-center bokeh isolation
+Mask radial color and radial-buffer glow together: zero radial contribution at |uv.x-.5| <= .20 and uv.y >= .52, feather toward side/lower regions. Preserve existing depth bokeh, peripheral speed blur, grain, lighting and render pass count. Verify at speed in Midnight, including tunnel portals. CI and visual acceptance pending.
