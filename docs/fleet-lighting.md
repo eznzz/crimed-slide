@@ -62,3 +62,5 @@ S56–S58 partial: mirrored component matching reports left/right bounds and max
 S59–S61 partial: PopupGeometry utility partitions complete triangles in a supplied reference frame, rejects crossing triangles and unsupported multi-material/skinned/morph geometry. Synthetic tests only; no runtime binding. Candidate boxes do not prove moving panel membership.
 
 S62–S64 partial: StockPopupAudit.test.ts reconstructs indexed source primitives with position/normal/UV, aligns catalog length, tests candidate side regions and reports accepted/rejected partitions. This is not optimized runtime validation; no hinge activation.
+
+S65–S67 partial: AE86 source partitions conserve 2082 moving triangles per side across four candidate meshes. FC3S region trials rejected; connected mode selects only whole welded components fully contained in the candidate region. Synthetic regression added; source results pending. No runtime hinge.

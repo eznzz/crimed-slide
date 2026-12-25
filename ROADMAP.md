@@ -527,3 +527,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - S59–S61 partial: CI/Alpha ec3c0c1 passed; mirrored pairs AE86 21 (max 1 mm), FC3S 9 (rounded zero). Add standalone conservative triangle partition utility and synthetic tests; not wired into runtime. Moving lid identification and optimized asset compatibility pending.
 
 - S62–S64 partial: CI 601ed0d passed. Add real indexed source GLB partition audit for AE86/FC3S with candidate regions and triangle conservation assertions; rejection is diagnostic, not failure. Runtime and paint lid identification pending; optimized asset parity not yet tested.
+
+- S65–S67 partial: CI 4a15105 passed; AE86 8/8 region partitions accepted, FC3S 0/8. Add opt-in welded connected-component partition mode, preserve whole components and test FC3S source audit with it. Runtime hinge not enabled; lid membership unresolved.
