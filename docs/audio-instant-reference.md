@@ -56,3 +56,5 @@ Audio Performance V2: exact-target automation deduplication (no quantization), r
 Audio Performance V3: bounded nearest-four NPC selection preserves 60m HRTF range, 30Hz updates and voice limit; reusable exhaust gain pool and shared impact gain preserve original gain values. Buffer sources remain single-use per Web Audio API.
 
 Audio Performance V4: AudioAssetVersions.json maps runtime recordings to Git blob SHA; update this manifest whenever recordings change. PersistentAudioCache uses revisioned same-origin requests, Cache Storage fallback and per-path old revision cleanup. PCM remains mission-local. Browser storage eviction is possible.
+
+Audio Performance V5: trafficUpdateInterval selects nominal control cadence by squared distance; new voices and nearer-tier promotions update immediately. Actual cadence is bounded by the outer 30Hz scan and frame timing. No DSP voice reduction or HRTF downgrade.

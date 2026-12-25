@@ -15,7 +15,8 @@ export function drivingLayersTelemetry(p:VehiclePhysics,surface:SurfaceSample,ac
 export function trafficGain(distance:number){return worldMix.traffic*clamp01(1-distance/45)**2;}
 export type TrafficVisitor=(fn:(id:number,x:number,z:number,speed:number,model:string)=>void)=>void;
 type Candidate={id:number;d2:number;x:number;z:number;speed:number;model:string};
-type Voice={gain:GainNode;pan:PannerNode;motor:OscillatorNode;harmonic:OscillatorNode;noise:AudioBufferSourceNode;filter:BiquadFilterNode;id?:number};
+export function trafficUpdateInterval(distanceSquared:number){return distanceSquared<625?1/30:distanceSquared<2025?1/15:1/10;}
+type Voice={nextUpdate:number;interval:number;gain:GainNode;pan:PannerNode;motor:OscillatorNode;harmonic:OscillatorNode;noise:AudioBufferSourceNode;filter:BiquadFilterNode;id?:number};
 export class DrivingLayers{
  readonly ready:Promise<void>;
  private ambience:GainNode;private wheelAudio:WheelAudio;private voices:Voice[]=[];private nearest:Candidate[]=Array.from({length:4},()=>({id:0,d2:Infinity,x:0,z:0,speed:0,model:''}));private count=0;
@@ -34,13 +35,14 @@ export class DrivingLayers{
  const mg=c.createGain(),hg=c.createGain(),ng=c.createGain();mg.gain.value=.32;hg.gain.value=.08;ng.gain.value=.28;
  motor.connect(mg).connect(gain);harmonic.connect(hg).connect(gain);
  const b=c.createBuffer(1,c.sampleRate*4,c.sampleRate),x=b.getChannelData(0);let seed=12345+i*719;for(let j=0;j<x.length;j++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;x[j]=seed/2147483648-1;}
- noise.buffer=b;noise.loop=true;filter.type='lowpass';filter.frequency.value=1400;filter.Q.value=.5;noise.connect(filter).connect(ng).connect(gain);motor.start();harmonic.start();noise.start();return {gain,pan,motor,harmonic,noise,filter};
+ noise.buffer=b;noise.loop=true;filter.type='lowpass';filter.frequency.value=1400;filter.Q.value=.5;noise.connect(filter).connect(ng).connect(gain);motor.start();harmonic.start();noise.start();return {gain,pan,motor,harmonic,noise,filter,nextUpdate:0,interval:0};
  }
  traffic(visit:TrafficVisitor|undefined,listener:Vector3,right:Vector3){
  const t=this.ctx.currentTime,near=this.nearest;this.count=0;
  visit?.((id,x,z,speed,model)=>{const dx=x-listener.x,dz=z-listener.z,d2=dx*dx+dz*dz;if(d2>=3600)return;let i=0;while(i<this.count&&near[i].d2<=d2)i++;if(i>=near.length)return;const slot=near[Math.min(this.count,near.length-1)];for(let j=Math.min(this.count,near.length-1);j>i;j--)near[j]=near[j-1];near[i]=slot;slot.id=id;slot.d2=d2;slot.x=dx*right.x+dz*right.z;slot.z=dx*(-right.z)+dz*right.x;slot.speed=speed;slot.model=model;this.count=Math.min(this.count+1,near.length);});
- for(const v of this.voices){let keep=false;for(let i=0;i<this.count;i++)if(near[i].id===v.id)keep=true;if(v.id!==undefined&&!keep){targetAudio(v.gain.gain,0,t,.08);v.id=undefined;}}
- for(let i=0;i<this.count;i++){const a=near[i];let v=this.voices.find(v=>v.id===a.id);if(!v){v=this.voices.find(v=>v.id===undefined);if(!v)continue;v.id=a.id;}
+ for(const v of this.voices){let keep=false;for(let i=0;i<this.count;i++)if(near[i].id===v.id)keep=true;if(v.id!==undefined&&!keep){targetAudio(v.gain.gain,0,t,.08);v.id=undefined;v.nextUpdate=0;v.interval=0;}}
+ for(let i=0;i<this.count;i++){const a=near[i];let v=this.voices.find(v=>v.id===a.id);if(!v){v=this.voices.find(v=>v.id===undefined);if(!v)continue;v.id=a.id;v.nextUpdate=0;v.interval=0;}
+ const interval=trafficUpdateInterval(a.d2);if(t+1e-6<v.nextUpdate&&interval>=v.interval)continue;v.interval=interval;v.nextUpdate=t+interval;
  const truck=a.model==='npr'||a.model==='townace',f=(truck?48:72)+Math.max(0,Math.min(45,a.speed))*(truck?1.1:1.6);
  targetAudio(v.motor.frequency,f,t,.2);targetAudio(v.harmonic.frequency,f*2,t,.2);targetAudio(v.filter.frequency,500+Math.min(45,Math.max(0,a.speed))*25,t,.2);
  targetAudio(v.pan.positionX,a.x,t,.04);targetAudio(v.pan.positionY,0,t,.04);targetAudio(v.pan.positionZ,a.z,t,.04);
