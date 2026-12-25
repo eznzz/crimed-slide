@@ -12,3 +12,5 @@ V6–V8 infrastructure: vehicleCal=1 adds cyan front, red rear, orange exhaust m
 V9 audit evidence: 240SX/180SX tail meshes span both sides; S15 lights_lod0 rear, tail material spans front; RWB lights_lod0 rear and comet_lights front; AE86 shared exhaust material requires SK_Exhaust node; RX7 tailight bilateral; R34 EXT_Lights rear candidates; GT3RS Headlight_led also occurs at rear. Custom anchors split by local vertex side and reject wrong-end candidates. Packed materials remain unchanged. RX7 exhaust identification pending.
 
 V10: terminal slice plane fit estimates modest rearward tilt; degenerate, noisy or steep fits retain +Z. This is a geometric estimate, not verified per-car pipe axis. Synthetic test covers a tilted ring. Actual GLB visual validation pending.
+
+V11: smoke emitted at every detected outlet, following its direction with upward drift; six pooled sprites per outlet (max 24 for automatic detection). Single-outlet behavior retained except explicit zero initial opacity. Multi-outlet opacity divided by sqrt(count). No audio changes. Visual validation pending.

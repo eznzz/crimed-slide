@@ -477,3 +477,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Custom Fleet Calibration V9: V5 audit and V6–V8 CI/Alpha passed. Audit-confirmed custom lamp bindings, split bilateral meshes by local vertex side, reject wrong-end lamps (S15 tail material and GT3RS rear headlight LED), restrict AE86 exhaust to SK_Exhaust and RWB exhaust to actual exhaust material. No unverified absolute coordinates. RX7 exhaust unresolved. Visual validation pending.
 
 - Custom Fleet Calibration V10: conservative terminal-plane direction estimator with residual/conditioning guards and synthetic tilted-ring test. Existing +Z fallback retained. V9 CI pending at start; real model outlet directions and RX7 identification remain unverified.
+
+- Custom Fleet Calibration V11: per-outlet pooled smoke, directional drift and independent origins; opacity scaled by inverse square root of outlet count, single audio event unchanged. V9 CI passed, V10 pending at start. RX7 outlet and actual visual acceptance unresolved.
