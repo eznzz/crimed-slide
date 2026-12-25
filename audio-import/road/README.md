@@ -1,0 +1,1 @@
+Optional user road-noise source recordings live here. Current prototype synthesizes rolling tire/asphalt noise via filtered Web Audio noise and does not require an external recording. A future recorded loop can replace it after listening/rights review.
