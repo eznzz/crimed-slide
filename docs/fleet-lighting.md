@@ -52,3 +52,5 @@ S41–S43 partial: catalog-driven stock optics audit includes FD and front neutr
 S44–S46 partial: source UV candidates used for trial front anchors S13/Evo6/S15/R34/STI/M3, holder offset applied as for rear UV. Popup handling retained; no rear changes because dominant sample cells are not necessarily lamp centers. Diagnostics distinguish stock UV and fallback. Visual validation pending.
 
 S47–S49 partial: fixed front trials Z432 (mean adjacent cells), Abarth (upper candidate), BRZ (more forward candidate); FD rear trial uses rear-facing red cluster rather than strongest lateral cluster. FD/NSX animated geometry retained; stock AE86/FC3S lack popup binding and need separate source assembly audit. Visual acceptance pending.
+
+S50–S52 partial: stock calibration report includes popup assembly inventory for AE86/FC3S/NSX/FD. Local TRS and aligned origins are source data, not verified hinge axes. No animation changes until evidence is reviewed.

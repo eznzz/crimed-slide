@@ -517,3 +517,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - S44–S46 partial: CI/Alpha 414e1b1 passed; all 13 stock front/rear sides have UV candidates. Trial normalized front anchors for six fixed-headlamp models, preserve popup handling and existing rear profiles; correct diagnostic measured flags. Visual validation and CI pending.
 
 - S47–S49 partial: previous CI/Alpha passed. Trial fixed front UV anchors Z432/Abarth/BRZ and rear-facing FD red cluster; retain animated FD/NSX and defer stock AE86/FC3S front anchors (source neutral clusters may be bumper lamps). No popup animation changes. CI/visual pending.
+
+- S50–S52 partial: add source popup assembly inventory for stock AE86/FC3S and reference NSX/FD: parent/child hierarchy, local TRS, aligned origin, materials and front bounds. No speculative hinge changes; prior CI/Alpha running at start. Runtime animation and tests pending evidence.

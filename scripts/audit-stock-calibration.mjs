@@ -7,8 +7,8 @@ const entries=[...catalog.matchAll(/id:"(stock-[^"]+)",name:"[^"]+",file:"\.\.\/
 if(entries.length!==13)throw Error('Expected thirteen stock cars, found '+entries.length);
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS),report=[];
 for(const [,id,file,lengthText] of entries){
- const length=Number(lengthText),doc=await io.read('public/vehicles/stock/'+file),root=doc.getRoot(),scene=root.getDefaultScene()??root.listScenes()[0],parts=[],bounds=new T.Box3();
- function visit(node){const matrix=new T.Matrix4().fromArray(node.getWorldMatrix());for(const p of node.getMesh()?.listPrimitives()??[]){const pos=p.getAttribute('POSITION');if(!pos)continue;const box=new T.Box3(),a=[],v=new T.Vector3();for(let i=0;i<pos.getCount();i++){pos.getElement(i,a);box.expandByPoint(v.fromArray(a).applyMatrix4(matrix));}bounds.union(box);parts.push({node:node.getName(),material:p.getMaterial()?.getName()??'',box,vertices:pos.getCount(),pos,matrix});}for(const child of node.listChildren())visit(child);}
+ const length=Number(lengthText),doc=await io.read('public/vehicles/stock/'+file),root=doc.getRoot(),scene=root.getDefaultScene()??root.listScenes()[0],parts=[],nodes=[],bounds=new T.Box3();
+ function visit(node,parent=null){nodes.push({node,parent});const matrix=new T.Matrix4().fromArray(node.getWorldMatrix());for(const p of node.getMesh()?.listPrimitives()??[]){const pos=p.getAttribute('POSITION');if(!pos)continue;const box=new T.Box3(),a=[],v=new T.Vector3();for(let i=0;i<pos.getCount();i++){pos.getElement(i,a);box.expandByPoint(v.fromArray(a).applyMatrix4(matrix));}bounds.union(box);parts.push({node:node.getName(),material:p.getMaterial()?.getName()??'',box,vertices:pos.getCount(),pos,matrix});}for(const child of node.listChildren())visit(child,node);}
  for(const n of scene.listChildren())visit(n);
  if(bounds.isEmpty())throw Error('Empty model '+id);
  const size=bounds.getSize(new T.Vector3()),yaw=(size.x>size.z?Math.PI/2:0)+(['stock-brz','stock-abarth','stock-sti','stock-r34','stock-evo6','stock-fc3s','stock-z432','stock-fd'].includes(id)?Math.PI:0),rotation=new T.Matrix4().makeRotationY(yaw),aligned=bounds.clone().applyMatrix4(rotation),center=aligned.getCenter(new T.Vector3()),scale=length/aligned.getSize(new T.Vector3()).z;
@@ -23,6 +23,15 @@ for(const [,id,file,lengthText] of entries){
  const clusters=[...cells.values()].filter(c=>c.n>=6).map(c=>({n:c.n,min:round(c.box.min),max:round(c.box.max)})).sort((a,b)=>b.max[2]-a.max[2]).slice(0,12);
  if(clusters.length)terminal.push({node:p.node,material:p.material,clusters});
  }
- const entry={id,file,rearLow,terminal,coordinateSpace:'approximate aligned ground-relative; not rig CG coordinates',yaw,scale,candidates};report.push(entry);console.log('STOCK_CALIBRATION '+JSON.stringify(entry));
+ const popup=[];
+ if(['stock-ae86','stock-fc3s','stock-nsx','stock-fd'].includes(id)){
+ for(const {node,parent} of nodes){const matrix=new T.Matrix4().fromArray(node.getWorldMatrix()),origin=new T.Vector3().setFromMatrixPosition(matrix).applyMatrix4(rotation).sub(center);origin.y+=center.y-aligned.min.y;origin.multiplyScalar(scale);
+ const own=parts.filter(p=>p.node===node.getName()),front=own.some(p=>p.box.clone().applyMatrix4(rotation).min.z<center.z-length/scale*.28);
+ if(!/light|lamp|popup|head|bonnet|hood/i.test(node.getName())&&!front)continue;
+ popup.push({node:node.getName(),parent:parent?.getName()??null,children:node.listChildren().map(n=>n.getName()),translation:node.getTranslation(),rotation:node.getRotation(),scale:node.getScale(),origin:round(origin),materials:own.map(p=>p.material),bounds:own.map(p=>{const b=p.box.clone().applyMatrix4(rotation);const min=b.min.clone().sub(center),max=b.max.clone().sub(center);min.y+=center.y-aligned.min.y;max.y+=center.y-aligned.min.y;return {min:round(min.multiplyScalar(scale)),max:round(max.multiplyScalar(scale))};})});
+ }
+ console.log('STOCK_POPUP '+JSON.stringify({id,nodes:popup}));
+ }
+ const entry={id,file,rearLow,terminal,popup,coordinateSpace:'approximate aligned ground-relative; not rig CG coordinates',yaw,scale,candidates};report.push(entry);console.log('STOCK_CALIBRATION '+JSON.stringify(entry));
 }
 await mkdir('artifacts',{recursive:true});await writeFile('artifacts/stock-calibration.json',JSON.stringify(report,null,2));
