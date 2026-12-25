@@ -28,7 +28,7 @@ jobs:
         run: |
           python - <<'PY'
           import pathlib, wave, shutil, json
-          root = pathlib.Path('public/audio/engines/source/str6sr20')
+          root = pathlib.Path('audio-import/source/str6sr20')
           for source, target, count in [('str6sr20','player',8),('str6sr20_npc','npc',4)]:
               out = root / target
               out.mkdir(parents=True, exist_ok=True)
@@ -48,7 +48,7 @@ jobs:
           PY
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add public/audio/engines/source/str6sr20 audio-import/str6sr20/metadata
+          git add audio-import/source/str6sr20 audio-import/str6sr20/metadata
           git diff --cached --quiet && exit 0
           git commit -m 'assets(audio): stage original SR20 recordings and granular metadata'
           git pull --rebase origin main

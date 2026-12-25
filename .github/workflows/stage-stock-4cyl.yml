@@ -14,7 +14,7 @@ jobs:
       - run: |
           python - <<'PY'
           import zipfile,pathlib,json,wave,io
-          out=pathlib.Path('public/audio/engines/source/stock-4cyl/player')
+          out=pathlib.Path('audio-import/source/stock-4cyl/player')
           out.mkdir(parents=True,exist_ok=True)
           with zipfile.ZipFile('audio-import/good Car Sounds.zip') as z:
               for bank,n in [('086',2),('087',3)]:
@@ -38,7 +38,7 @@ jobs:
           PY
           git config user.name github-actions
           git config user.email github-actions@github.com
-          git add public/audio/engines/source/stock-4cyl
+          git add audio-import/source/stock-4cyl
           git diff --cached --quiet || git commit -m "stage(audio): original stock four-cylinder WAV bank"
           git pull --rebase origin main
           git push origin HEAD:main
