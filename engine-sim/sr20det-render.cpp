@@ -68,8 +68,6 @@ struct Renderer {
         const double x=lp/18000.0;
         const double reflected=delay[(cursor+1024-echo)%1024];
         delay[cursor]=x;cursor=(cursor+1)%1024;
-        const double u=std::clamp((rpm-3800.0)/2400.0,0.0,1.0);
-        const double sport=u*u*(3-2*u)*(.25+.75*load);
         const double u=std::clamp((rpm-3900.0)/2200.0,0.0,1.0);
         const double sport=u*u*(3-2*u)*(.35+.65*load);
         double runnerMix=0;
@@ -77,7 +75,7 @@ struct Renderer {
             const double p=engine.exhaustPulse[i];
             runnerDC[i]+=(p-runnerDC[i])*dt/(.025+dt);
             // Acoustic variation only: one bounded gain target per exhaust event.
-            if(p>100 && previousPulse[i]<=100){pulseRng^=pulseRng<<13;pulseRng^=pulseRng>>17;pulseRng^=pulseRng<<5;pulseTarget[i]=1+(.12+.24*sport)*(double(pulseRng)/4294967295.0-.5);pulseRng^=pulseRng<<13;pulseRng^=pulseRng>>17;pulseRng^=pulseRng<<5;widthTarget[i]=1+(.30+.24*sport)*(double(pulseRng)/4294967295.0-.5);}
+            if(p>100 && previousPulse[i]<=100){pulseRng^=pulseRng<<13;pulseRng^=pulseRng>>17;pulseRng^=pulseRng<<5;pulseTarget[i]=1+(.06+.13*sport)*(2*double(pulseRng)/4294967295.0-1);pulseRng^=pulseRng<<13;pulseRng^=pulseRng>>17;pulseRng^=pulseRng<<5;widthTarget[i]=1+(.15+.18*sport)*(2*double(pulseRng)/4294967295.0-1);}
             previousPulse[i]=p;
             pulseGain[i]+=(pulseTarget[i]-pulseGain[i])*dt/(.004-.003*sport+dt);
             const double raw=(p-runnerDC[i])/180000.0;
@@ -110,15 +108,11 @@ struct Renderer {
         const double shaped=propagated/(1+.24*std::abs(propagated))+.12*propagated*std::abs(propagated)/(1+propagated*propagated);
         outletDC+=(shaped-outletDC)*dt/(.045+dt);
         outletLP+=(shaped-outletDC-outletLP)*dt/(.0012-.00075*load+dt);
-        sportFast+=(propagated-sportFast)*dt/(.00012+dt);
-        sportSlow+=(propagated-sportSlow)*dt/(.0011+dt);
-        const double edgePulse=sportFast-sportSlow;
-        const double rasp=edgePulse*(1+.65*std::abs(edgePulse))/(1+.22*std::abs(edgePulse));
         sportFast+=(propagated-sportFast)*dt/(.00009+dt);
         sportSlow+=(propagated-sportSlow)*dt/(.00085+dt);
         const double rasp=sportFast-sportSlow;
         const double crack=rasp/(1+.35*std::abs(rasp));
-        const double exhaust=sport*(1.15*crack+.35*(runnerMix-radiationSlow))+1.6*(.95*outletLP+(.24+.24*load)*(shaped-outletDC-outletLP)+.30*radiationSlow+.12*(radiationFast-radiationSlow))+sport*(1.15*rasp+.35*(propagated-sportFast));
+        const double exhaust=sport*(1.15*crack+.35*(runnerMix-radiationSlow))+1.6*(.95*outletLP+(.24+.24*load)*(shaped-outletDC-outletLP)+.30*radiationSlow+.12*(radiationFast-radiationSlow));
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
         const double noise=double(rng)/2147483648.0-1.0;
