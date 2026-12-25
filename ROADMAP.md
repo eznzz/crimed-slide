@@ -535,3 +535,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - S71–S73 partial: CI/Alpha 15d29b1 passed. Sweep confirms positive X angle raises lamp candidates, negative lowers. Add opt-in static popupTrial URL pose before CG translation, atomic partition rejection and no default changes. Not animation; optimized mesh names may reject; lid and collision unverified.
 
 - Camera inspection: B toggles fixed exterior front view and restores prior camera; C exits inspection and cycles normal presets. Front view uses 48-degree FOV, follows vehicle yaw, no speed shake; synthetic camera test. CI/visual verification pending.
+
+- Camera inspection correction: B is hold-to-view, keyup/blur/hidden restores previous mode; C ignored during hold. Replaces toggle behavior. CI and visual verification pending.
