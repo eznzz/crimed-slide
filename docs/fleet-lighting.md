@@ -58,3 +58,5 @@ S50–S52 partial: stock calibration report includes popup assembly inventory fo
 S53–S55 partial: connected-component audit welds coincident source positions at 10 micrometer aligned quantization, unions triangle connectivity and reports front component bounds. Shared material meshes may contain fixed and moving parts; no runtime changes until component review.
 
 S56–S58 partial: mirrored component matching reports left/right bounds and maximum mirror error, plus a trial rear-edge point (not a verified hinge). AE86 Object_60/61/63 and FC3S frontkit 097/098/100 are candidate assemblies; paint panels and motion clearance remain unresolved.
+
+S59–S61 partial: PopupGeometry utility partitions complete triangles in a supplied reference frame, rejects crossing triangles and unsupported multi-material/skinned/morph geometry. Synthetic tests only; no runtime binding. Candidate boxes do not prove moving panel membership.
