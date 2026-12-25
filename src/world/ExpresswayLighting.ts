@@ -34,15 +34,16 @@ export class ExpresswayLighting{
  }}
  for(const c of candidates)c.distance=Math.hypot(c.s-s,c.offset);
  candidates.sort((a,b)=>(a.distance-(continuous?(forward< -1?-1:1)*(a.s-s)*.48:0))-(b.distance-(continuous?(forward< -1?-1:1)*(b.s-s)*.48:0)));
- // Keep four local slots and one complete forward pair; never add lights.
+ // Keep local slots and reserve one third of the bank for forward pairs.
  const covered=zone(s)===1||zone(s)===2,step=covered?16:40;
  let targets=candidates.slice(0,lights.length);
  if(continuous&&covered&&lights.length>=6){
-  const near=candidates.slice(0,lights.length-2),used=new Set(near);
+  const reserve=2*Math.floor(lights.length/6),near=candidates.slice(0,lights.length-reserve),used=new Set(near);
   const ahead=candidates.filter(c=>!used.has(c)&&direction*(c.s-s)>=step&&direction*(c.s-s)<=step*FORWARD_BANK_SCALE*1.5);
   ahead.sort((a,b)=>Math.abs(direction*(a.s-s)-step*FORWARD_BANK_SCALE)-Math.abs(direction*(b.s-s)-step*FORWARD_BANK_SCALE));
-  const first=ahead[0],pair=first&&ahead.find(c=>c.s===first.s&&c.side!==first.side);
-  if(first&&pair)targets=[...near,first,pair];
+  const far:typeof candidates=[];
+  for(const first of ahead){if(far.length>=reserve)break;if(far.includes(first))continue;const pair=ahead.find(c=>c.s===first.s&&c.side!==first.side&&!far.includes(c));if(pair)far.push(first,pair);}
+  targets=[...near,...far];for(const c of candidates){if(targets.length>=lights.length)break;if(!targets.includes(c))targets.push(c);}
  }
  const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-this.lastUpdate)/1000)),reset=!Number.isFinite(this.lastS)||Math.abs(s-this.lastS)>100;
  this.lastUpdate=now;this.lastS=s;
