@@ -87,9 +87,6 @@ User-approved specification; implementation pending completion of V16.x.
 - [ ] EXP-11 TODO: PBR road/concrete materials, dynamic reflections and lighting continuity; validate night readability.
 
 ## P1 — Audio Engine
-
-- AUD-INSTANT-01 VERIFY: instant-only environment/tire import folders created, independent Web Audio road-noise prototype and optional user-supplied ambient/skid loops connected to existing master (branch `audio/instant-road-ambience-reference`). S15 stock candidate preset documented. Source assets not yet uploaded/approved; tests/CI and subjective in-browser acceptance pending. Preserve approved motor and permanent silent collision baseline. See [docs/audio-instant-reference.md](docs/audio-instant-reference.md).
-
 - [ ] AUD-01 VERIFY: v8.0–8.3 synthesis, nine profiles, stems, runners, tire channels and tunnel convolution; listen in browser and check current CI.
 - [ ] AUD-02 TODO: v8.4 independent in-game mixer for engine stems, turbo, tires, road, wind, transmission, effects, NPC and reverb; per-car presets, validated import/export, persistence and reset.
 - [ ] AUD-03 TODO: v8.5 acoustic calibration against authorized references; firing order, rotary pulse model, manifold lengths, load/RPM spectra, exhaust/intake balance and transients; offline renders and listening acceptance.
@@ -359,6 +356,15 @@ A targeted covered-road photometry candidate reduces underpass ceiling fixture r
 ## V19.15 / TUNNEL-16 (VERIFY) — historical lighting baseline
 Restore six PointLights and pre-V19.0 selection, color, intensity and attenuation from 80a6aaf, adapting anchors to current geometry. Disable additive fixture pools by default (opt-in fixturePools=1). Underpass spacing 16 m, one pier pair per row; geometry otherwise retained. Removes experimental tiering and slot fades; abrupt switching may recur. Audio test exclusion retained. CI and visual acceptance pending; no merge before review.
 
+## V19.16 / TUNNEL-17 (VERIFY) — bounded forward light bank
+Keep six PointLights and V19.15 photometry. Stable fixture identities, 350 ms fade-out before relocation, 600 ms fade-in; reset on initial placement or >100 m jump. In covered sections reserve four local slots and one forward pair targeting 48 m (three 16 m fixture intervals), expand forward candidate search threefold. This is not a threefold measured illumination distance: physical cutoff remains 64/100 m. Check near-field gaps, reverse driving, portal transitions and FPS. No new dependencies or audio changes. CI and visual acceptance pending.
+
+### V19.16.1 — 800 m visible fixture target
+Expressway camera far plane 1000 m (other maps unchanged); existing forward streaming covers at least 800 route metres after chunks finish building. Emitting diffuser materials bypass scene fog; GLTF street poles receive small instanced luminous markers at nominal head anchors. No new PointLights, road masks or intensity changes. This is a visibility candidate, not measured 800 m line of sight; curves, occlusion, fog contrast and pixel size require runtime checks. Reverse streaming remains shorter. Verify marker alignment and FPS.
+
+### V19.16.2 — expanded dynamic bank
+User requested 3x dynamic capacity: 18 PointLights (12 local, 6 forward in covered zones, fallback to nearest when pairs unavailable). Retain per-light photometry and fades, 800 m visible fixture target. Overlap and GPU cost may increase materially; validate exposure and frame times before merge. No new dependencies.
+
 
 ### World Audio V1 — revised scope
 - [ ] Replace legacy audio runtime with a unified recording-based system; no procedural road noise or synthesized engine fallback.
@@ -372,3 +378,5 @@ Restore six PointLights and pre-V19.0 selection, color, intensity and attenuatio
 - World Audio V1: replace tire recording with `Screechingtires.wav`; remove previous source and runtime copies. Listening and loop validation pending.
 
 Initial World Audio mix (linear gains): master .75, environment .20, tires .35 (slip-modulated), traffic .30 per pass-by (recorded envelope), tunnel wet send .30 and dry .75 at full blend; road, engine, collisions and exhaust disabled. Environment loop enabled with .3 s gain time constant; no seam crossfade yet. Listening and level calibration pending.
+
+- AUD-INSTANT-01 VERIFY: supersedes earlier synthetic prototype; merge current main lighting changes into audio branch, preserve recorded-only runtime. CI and listening pending.

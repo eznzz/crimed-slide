@@ -10,11 +10,11 @@ export function roadDetailTextures(){
 export class ExpresswayDetail{
  private marking=roadPaint(true);
  private amberPanel=new T.MeshStandardMaterial({color:0x74716a,roughness:.82,emissive:0x5b3210,emissiveIntensity:.24});
- private amberLamp=new T.MeshBasicMaterial({color:0xffb35b});
+ private amberLamp=new T.MeshBasicMaterial({color:0xffb35b,fog:false});
  private underConcrete=new T.MeshStandardMaterial({color:0x858e89,roughness:.96,emissive:0x304b39,emissiveIntensity:.23});
  private lampHousing=new T.MeshStandardMaterial({map:fixtureHousing(),roughness:.72,metalness:.25});
  private underHalo=fixtureHalo(0xc9f2d4);private underHaloGeometry=new T.PlaneGeometry(1,1);
- private underLamp=new T.MeshBasicMaterial({color:0xc9f2d4,map:fixtureDiffuser()});
+ private underLamp=new T.MeshBasicMaterial({color:0xc9f2d4,map:fixtureDiffuser(),fog:false});
  private chevron= hqTexture('chevron_right');
  private leftSign=this.curveSign(true);private rightSign=this.curveSign(false);
  private curveSign(left:boolean){const map=this.chevron.clone();map.wrapS=map.wrapT=T.ClampToEdgeWrapping;if(left){map.repeat.x=-1;map.offset.x=1;}return new T.MeshStandardMaterial({map,roughness:.78,metalness:0});}
