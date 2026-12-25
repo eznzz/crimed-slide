@@ -1,18 +1,30 @@
 import * as T from 'three';
 export class ExhaustFlame{
- private root=new T.Group();private outer:T.Mesh;private inner:T.Mesh;private light=new T.PointLight(0xff9a32,0,3,2);private life=0;private plume:T.Mesh;private clock=0;private particles:T.Points;private positions=new Float32Array(96*3);private ages=new Float32Array(96);
- constructor(private body:T.Object3D,private car='240sx',private wangan=false){
- const make=(color:number,r:number,len:number)=>{const mesh=new T.Mesh(new T.ConeGeometry(r,len,12),new T.MeshBasicMaterial({color,transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));mesh.rotation.x=Math.PI/2;mesh.position.z=len*.45;this.root.add(mesh);return mesh;};
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(this.positions,3));const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{opacity:{value:0}},vertexShader:'void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(35./max(1.,-p.z),2.,18.);}',fragmentShader:'uniform float opacity;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(mix(vec3(1.,.28,.035),vec3(.55,.75,1.),exp(-r*4.)),exp(-r*r*5.)*opacity*(1.-smoothstep(.75,1.,r)));}'});this.particles=new T.Points(geo,mat);this.particles.frustumCulled=false;this.root.add(this.particles);
- this.outer=make(0xff7620,.105,.65);this.inner=make(0x9acfff,.06,.27);this.plume=make(0x7094d0,.075,.42);this.plume.visible=false;this.root.add(this.light);this.root.visible=false;
+ private root=new T.Group();private light=new T.PointLight(0xff9a32,0,3,2);
+ private atlas=new T.TextureLoader().load(import.meta.env.BASE_URL+'textures/exhaust-flame-atlas.png');
+ private material=new T.MeshBasicMaterial({map:this.atlas,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false});
+ private planes=new T.Group();private life=0;private duration=.12;private row=0;private previous=0;private cooldown=0;private pops=0;
+ constructor(private body:T.Object3D,private car='240sx',_wangan=false){
+ this.atlas.colorSpace=T.SRGBColorSpace;this.atlas.generateMipmaps=false;this.atlas.minFilter=T.LinearFilter;
+ const geo=new T.PlaneGeometry(1,1);geo.translate(.5,0,0);geo.rotateY(-Math.PI/2);
+ for(let i=0;i<2;i++){const mesh=new T.Mesh(geo,this.material);mesh.rotation.z=i*Math.PI/2;this.planes.add(mesh);}
+ this.root.add(this.planes,this.light);this.root.visible=false;
  }
  bind(){this.body.updateWorldMatrix(true,true);const box=new T.Box3().setFromObject(this.body),p=box.getCenter(new T.Vector3());p.x=box.min.x+(box.max.x-box.min.x)*.22;p.y=box.min.y+.18;p.z=box.max.z-.08;{
  const tips=new T.Box3();this.body.traverse(o=>{if(!(o instanceof T.Mesh)||Array.isArray(o.material))return;const m=o.material.name.toLowerCase(),n=o.name.toLowerCase();if(!/^(exh1|exh2|exhw|exhaust|ext_exhaust|ae86mi_exhaust1|exh_hks)$/.test(m))return;if(this.car==='ae86'&&!n.includes('sk_exhaust_'))return;const b=new T.Box3().setFromObject(o,true);if(b.max.z>box.max.z-.65&&b.min.y<box.min.y+.65)tips.union(b);});
  if(!tips.isEmpty()){p.x=(tips.min.x+tips.max.x)/2;p.y=(tips.min.y+tips.max.y)/2;p.z=tips.max.z;}
  }
  this.root.position.copy(this.body.worldToLocal(p));this.body.add(this.root);}
- // Keep the ninth point light in the warmup light topology without emitting light.
- setWarmupLight(active:boolean){this.root.visible=active;this.light.intensity=0;this.outer.visible=false;this.inner.visible=false;this.plume.visible=false;this.particles.visible=false;}
- fire(){this.life=this.wangan?.18:.095;this.root.visible=true;this.root.scale.setScalar(1);for(let i=0;i<96;i++){this.ages[i]=Math.random()*.12;this.positions[i*3]=(Math.random()-.5)*.045;this.positions[i*3+1]=(Math.random()-.5)*.045;this.positions[i*3+2]=Math.random()*.08;}}
- update(dt:number,throttle=0){this.clock+=Math.min(.1,dt);this.life=Math.max(0,this.life-dt);const k=this.life/(this.wangan?.18:.095);const glow=this.wangan?T.MathUtils.smoothstep(throttle,.75,1)*(.35+.15*Math.sin(this.clock*37)):0;this.root.visible=k>0||glow>.01;this.plume.visible=false;(this.plume.material as T.MeshBasicMaterial).opacity=glow*.22;this.plume.scale.y=.7+glow;this.light.intensity=5*k;this.particles.visible=k>0;(this.particles.material as T.ShaderMaterial).uniforms.opacity.value=k*.65;for(let i=0;i<96;i++){this.ages[i]+=dt;this.positions[i*3]+=(Math.random()-.5)*dt*.25;this.positions[i*3+1]+=dt*.12;this.positions[i*3+2]+=dt*(1.4+this.ages[i]*4);}this.particles.geometry.attributes.position.needsUpdate=true;for(const mesh of [this.outer,this.inner]){(mesh.material as T.MeshBasicMaterial).opacity=k*.9;mesh.visible=!this.wangan&&k>0;mesh.scale.y=.45+.55*k;}}
+
+ setWarmupLight(active:boolean){this.root.visible=active;this.planes.visible=false;this.light.intensity=0;}
+ fire(row=0){this.row=row;this.duration=row===2?.09:.14;this.life=this.duration;this.root.visible=true;this.planes.visible=true;this.planes.scale.set(.18,.18,.25+Math.random()*.3);}
+ update(dt:number,throttle=0,rpm=0,active=true){dt=Math.max(0,Math.min(.1,dt));this.cooldown-=dt;
+ if(!active||this.car==='leaf'){this.previous=0;this.pops=0;this.life=0;this.cooldown=0;}else{
+ if(this.previous>.65&&throttle<.2&&rpm>.65){this.pops=1+Math.floor(Math.random()*3);this.cooldown=0;}
+ if(throttle>.3)this.pops=0;
+ if(this.cooldown<=0){if(throttle>.8&&rpm>=.985){this.fire(2);this.cooldown=.085+Math.random()*.07;}else if(this.pops>0){this.fire(1);this.pops--;this.cooldown=.10+Math.random()*.15;}}
+ this.previous=throttle;}
+ this.life=Math.max(0,this.life-dt);const k=this.life/this.duration;this.root.visible=k>0;this.planes.visible=k>0;this.light.intensity=k*3;this.material.opacity=Math.min(1,k*3);
+ const frame=Math.min(7,Math.floor((1-k)*8));this.atlas.repeat.set(248/2048,248/1024);this.atlas.offset.set((frame*256+4)/2048,((3-this.row)*256+4)/1024);
+ }
 }
