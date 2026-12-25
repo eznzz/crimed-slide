@@ -16,6 +16,7 @@ it('reports actual stock outlet extraction on aligned source GLBs',async()=>{
  const raw=new T.Box3().setFromObject(holder,true),size=raw.getSize(new T.Vector3());holder.rotation.y=(size.x>size.z?Math.PI/2:0)+(['stock-brz','stock-abarth','stock-sti','stock-r34','stock-evo6','stock-fc3s','stock-z432','stock-fd'].includes(id)?Math.PI:0);
  const aligned=new T.Box3().setFromObject(holder,true),scale=Number(lengthText)/aligned.getSize(new T.Vector3()).z,center=aligned.getCenter(new T.Vector3());holder.scale.setScalar(scale);holder.position.set(-center.x*scale,-aligned.min.y*scale,-center.z*scale);
  const outlets=exhaustOutlets(body,id);for(const o of outlets){expect(Number.isFinite(o.position.length()+o.diameter)).toBe(true);expect(o.direction.length()).toBeCloseTo(1);expect(o.diameter).toBeGreaterThanOrEqual(.04);}
+ const expected:Record<string,number>={'stock-z432':1,'stock-fc3s':2,'stock-s13':1,'stock-nsx':2,'stock-evo6':1,'stock-s15':1,'stock-fd':1,'stock-r34':1,'stock-sti':1,'stock-m3':4,'stock-brz':2};if(id in expected)expect(outlets.length,id).toBe(expected[id]);
  const entry={id,count:outlets.length,outlets:outlets.map(o=>({position:o.position.toArray(),direction:o.direction.toArray(),diameter:o.diameter}))};report.push(entry);console.info('STOCK_OUTLETS '+JSON.stringify(entry));holder.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose();}});
  }
  await mkdir('artifacts',{recursive:true});await writeFile('artifacts/stock-outlets.json',JSON.stringify(report,null,2));

@@ -32,3 +32,5 @@ VeilSide custom rx7 only: mirror exhaust anchor and direction across local X=0, 
 Stock S14–S16 partial: trial AE86 Object_44 MAT_Details_Chassis_0000.035 and R34 Object_29 Base_Material1. Abarth remains fallback because merged geometry is ambiguous. Exhaust diagnostic now reports actual count, source and fallback coordinates, plus VeilSide mirror flag. Candidate bindings do not guarantee detected outlets.
 
 Stock S17–S19 partial: integration test runs production exhaustOutlets against all 13 aligned source GLBs and logs STOCK_OUTLETS counts/positions/directions/diameters. This is source geometry validation, not optimized runtime or visual validation. Abarth remains fallback; stock UV unchanged.
+
+Stock S20–S22 partial: source audit found FC3S/R34/STI/BRZ four candidates each; restrict to measured lateral regions (2/1/1/2 respectively), normalized by model length. M3 four outlets confirmed in source test. Assert counts for 11 models; AE86 and Abarth unresolved. No UV or audio changes.

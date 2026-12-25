@@ -497,3 +497,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Stock S14–S16 partial: trial exact AE86 Object_44 and R34 Object_29 bindings from terminal audit. Abarth merged coloured geometry remains unresolved; preserve fallback. Runtime exhaust diagnostics report actual count, source, fallback position and RX7 mirror flag. No visual acceptance or lamp coordinate changes.
 
 - Stock S17–S19 partial: S14–S16 CI passed. Add real-source GLB stock outlet extraction integration test with per-car counts and positions. Source alignment approximates runtime; no visual acceptance. Abarth remains fallback pending evidence; stock UV unchanged.
+
+- Stock S20–S22 partial: source GLB audit CI/Alpha passed; M3 four outlets confirmed. FC3S/R34/STI/BRZ false positives filtered with model-specific normalized lateral windows from measured output; count assertions for 11 stock cars. AE86/Abarth zero extraction remain unresolved. Runtime/visual validation pending.

@@ -35,6 +35,9 @@ export function exhaustOutlets(body:T.Object3D,car:string):ExhaustOutlet[]{
  if(car==='stock-m3'){for(let i=groups.length-1;i>=0;i--){const g=groups[i],end=g.reduce((z,p)=>Math.max(z,p.z),-Infinity),rim=g.filter(p=>p.z>=end-.035).sort((a,b)=>a.x-b.x);let split=-1,gap=.008;for(let j=1;j<rim.length;j++){const d=rim[j].x-rim[j-1].x;if(d>gap&&rim[j-1].x-rim[0].x>=.025&&rim[rim.length-1].x-rim[j].x>=.025){gap=d;split=j;}}if(split>0){const x=(rim[split-1].x+rim[split].x)/2;groups.splice(i,1,g.filter(p=>p.x<x),g.filter(p=>p.x>=x));}}}
  const result:ExhaustOutlet[]=[];
  for(const g of groups){let end=-Infinity;for(const v of g)end=Math.max(end,v.z);const rim=g.filter(v=>v.z>=end-.035),b=new T.Box3().setFromPoints(rim),size=b.getSize(new T.Vector3());if(rim.length<3||size.x<.025||size.y<.025||size.x>.35||size.y>.35)continue;const direction=fitOutletDirection(rim);const position=b.getCenter(new T.Vector3());position.z=direction.z>.999?end:rim.reduce((sum,p)=>sum+p.z,0)/rim.length;position.addScaledVector(direction,.008);result.push({position,diameter:Math.max(.04,Math.min(.22,(size.x+size.y)/2)),direction});}
+ // Reject audited false positives from shared rear-kit/underbody primitives.
+ const regions:Record<string,[number,number][]>={'stock-fc3s':[[-.65,-.42],[.42,.65]],'stock-r34':[[-.50,-.28]],'stock-sti':[[-.46,-.26]],'stock-brz':[[-.56,-.36],[.36,.56]]};
+ const windows=regions[car];if(windows){const width=bounds.max.z-bounds.min.z;const nominal:Record<string,number>={'stock-fc3s':4.335,'stock-r34':4.6,'stock-sti':4.465,'stock-brz':4.265};const scale=width/nominal[car],center=(bounds.min.x+bounds.max.x)/2;return windows.flatMap(([lo,hi])=>result.filter(o=>(o.position.x-center)/scale>=lo&&(o.position.x-center)/scale<=hi).sort((a,b)=>b.position.z-a.position.z).slice(0,1));}
  return result.slice(0,4);
 }
 export function exhaustAnchors(body:T.Object3D,car:string){return exhaustOutlets(body,car).map(o=>o.position);}
