@@ -158,7 +158,7 @@ struct Renderer {
             +.0005*(noise-mechanicalNoise)*rpm/8000+.009*metalLow.step(particleHigh-particleMid)+.006*metalHigh.step(particleHigh-particleMid);
         stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical*(.08+.22*(1-idle)*load)+.18*(particleLow-cycleBody)+.12*(particleMid-particleLow);
         const double acoustic=stems[0]+stems[1]+stems[2];
-        return static_cast<float>(std::tanh(acoustic)*0.8);
+        return static_cast<float>(acoustic*.32);
     }
 };
 }
@@ -188,7 +188,7 @@ int sr20_render_stems(Renderer* r,float* out,int frames,double rpm,double load,d
         const float mix=r->step(rpm,load,cut);
         if(!std::isfinite(mix)){std::fill(out,out+4*frames,0.0f);return 0;}
         out[i]=mix;
-        for(int j=0;j<3;j++)out[(j+1)*frames+i]=static_cast<float>(.8*std::tanh(r->stems[j]));
+        for(int j=0;j<3;j++)out[(j+1)*frames+i]=static_cast<float>(.32*r->stems[j]);
     }
     return frames;
 }
