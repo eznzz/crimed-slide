@@ -24,3 +24,6 @@ Camera-relative equal-power panning, bounded distance attenuation, source direct
 
 ## V12.1 ground reflection and stereo metering
 One weak image-source ground path per continuous source, delay from excess geometric path / 343 m/s, band-limited 240–2400 Hz, suppressed inside tunnel. Local road height approximated from car root unless supplied. Stereo analyser reports L/R RMS, correlation and mono RMS. No claim of measured phase compatibility yet.
+
+## V12.2 diagnostic package
+CI renders eight float WAV planes at eight operating points, measures band energy, RMS, peak, crest factor, DC, over-full-scale samples and idle-period correlation; logs source-sum error and average WASM block time. Reference I4 idle read from archive when present. Raw WASM only; browser final mix, backfire, sweeps and spatial acceptance remain pending.

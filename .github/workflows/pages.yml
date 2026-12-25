@@ -43,20 +43,12 @@ jobs:
           em++ -std=c++17 -O3 -DNDEBUG -Iupstream/include engine-sim/sr20det-render.cpp upstream/src/gas_system.cpp --no-entry -sSTANDALONE_WASM=1 -sEXPORTED_FUNCTIONS='["_sr20_create","_sr20_destroy","_sr20_render","_sr20_render_control","_sr20_render_stems","_sr20_render_sources","_malloc","_free"]' -o dist/synthesis/sr20det.wasm
           cp upstream/LICENSE dist/synthesis/engine-sim-LICENSE
           node -e 'const fs=require("fs");const m=new WebAssembly.Module(fs.readFileSync("dist/synthesis/sr20det.wasm"));if(WebAssembly.Module.imports(m).length)throw Error(JSON.stringify(WebAssembly.Module.imports(m)));const w=new WebAssembly.Instance(m,{}).exports;w._initialize();const h=w.sr20_create(48000),p=w.malloc(512);if(!h||!p||w.sr20_render(h,p,128,3000,.8)!==128)throw Error("WASM smoke test failed");w.sr20_destroy(h);w.free(p);'
-      - name: Render diagnostic WAVs
+      - name: Render V12 acoustic sources
+        run: node engine-sim/diagnostics-v12.cjs
+      - name: Measure V12 spectrum and reference
         run: |
-          mkdir -p engine-audio-diagnostics
-          node <<'JS'
-          const fs=require('fs'),w=new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync('dist/synthesis/sr20det.wasm')),{}).exports;
-          w._initialize();const rate=48000,n=128,p=w.malloc(n*4);
-          for(const [rpm,load] of [[850,0],[850,.2],[1500,.3],[3000,.8],[6000,1]]){
-            const h=w.sr20_create(rate),out=Buffer.alloc(44+rate*4);
-            out.write('RIFF');out.writeUInt32LE(out.length-8,4);out.write('WAVEfmt ',8);out.writeUInt32LE(16,16);out.writeUInt16LE(1,20);out.writeUInt16LE(1,22);out.writeUInt32LE(rate,24);out.writeUInt32LE(rate*2,28);out.writeUInt16LE(2,32);out.writeUInt16LE(16,34);out.write('data',36);out.writeUInt32LE(rate*4,40);
-            let k=44,sum=0,peak=0;
-            for(let b=0;b<1125;b++){if(w.sr20_render(h,p,n,rpm,load)!==n)throw Error('render failed');if(b<375)continue;for(const x of new Float32Array(w.memory.buffer,p,n)){if(!Number.isFinite(x))throw Error('nonfinite');sum+=x*x;peak=Math.max(peak,Math.abs(x));out.writeInt16LE(Math.round(Math.max(-1,Math.min(1,x))*32767),k);k+=2;}}
-            fs.writeFileSync('engine-audio-diagnostics/'+rpm+'-'+load+'.wav',out);console.log({rpm,load,rms:Math.sqrt(sum/(rate*2)),peak});w.sr20_destroy(h);
-          }w.free(p);
-          JS
+          python3 -m pip install numpy scipy
+          python3 engine-sim/diagnostics-v12.py
       - uses: actions/upload-artifact@v4
         with:
           name: engine-audio-diagnostics
