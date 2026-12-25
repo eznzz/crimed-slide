@@ -17,5 +17,10 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
       - run: node scripts/audit-stock-rear-optics.mjs
+      - run: node scripts/audit-custom-calibration.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: custom-calibration
+          path: artifacts/custom-calibration.json
       - run: npm test
       - run: npm run build

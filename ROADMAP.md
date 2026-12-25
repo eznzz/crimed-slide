@@ -469,3 +469,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Vehicle Lighting & Exhaust Calibration V1 VERIFY: custom rear glints use independent measured side anchors and lens surface depth; custom exhaust terminal vertex clustering in body-local space with multi-outlet flame planes and existing single audio event. Stock unchanged. Prior audio cleanup CI/Alpha passed. Per-model visual acceptance pending.
 
 - Vehicle Lighting & Exhaust V2–V4 package VERIFY: V1 CI/Alpha passed. Material-group-aware outlet detection, independent terminal depth, diameter-based flame width, distributed flash lights, measured rear glint dimensions and opt-in vehicleCal console diagnostics. Synthetic geometry tests added; actual eight-model audit and axis fitting pending. Audio untouched.
+
+- Custom Fleet Calibration V5 audit: CI enumerates eight original custom GLBs and exports named lamp/exhaust primitive bounds in approximate aligned ground-relative coordinates. Artifact custom-calibration; inspect before approving per-car overrides. V2–V4 CI was still running when started. No audio or runtime changes.
