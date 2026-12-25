@@ -19,7 +19,7 @@ export function drivingLayersTelemetry(p:VehiclePhysics, surface:SurfaceSample, 
   const road = clamp01((speed-r.road.onsetKmh)/(r.road.fullKmh-r.road.onsetKmh))
     * (0.65+0.35*clamp01(surface.roughness)) * (1-0.18*clamp01(surface.wetness));
   const slip = Math.max(0,...Object.values(p.wheels).map(w=>
-    Math.max(Math.abs(w.slip),Math.abs(w.slipAngle)*0.65)));
+    Math.max(Number.isFinite(w.slip)?Math.abs(w.slip):0,Number.isFinite(w.slipAngle)?Math.abs(w.slipAngle)*0.65:0)));
   const skid = clamp01((slip-r.skid.onset)/(r.skid.full-r.skid.onset))
     * clamp01(speed/r.skid.minKmh)
     * (1-0.22*clamp01(surface.wetness));
@@ -58,7 +58,9 @@ export class DrivingLayers {
     try {
       const response=await fetch(url);
       if(!response.ok||this.disposed)return undefined;
-      const decoded=await this.ctx.decodeAudioData(await response.arrayBuffer());
+      const bytes=await response.arrayBuffer();
+      if(this.disposed)return undefined;
+      const decoded=await this.ctx.decodeAudioData(bytes);
       if(this.disposed)return undefined;
       const source=this.ctx.createBufferSource();source.buffer=decoded;source.loop=true;source.connect(gain);source.start();
       return source;
