@@ -1,3 +1,4 @@
+import {worldMix} from './WorldMix';
 import {Vector3,type Camera,type Object3D} from 'three';
 import {tunnelImpulse,acousticZones} from './SpatialAudio';
 import type {VehiclePhysics} from '../physics/VehiclePhysics';
@@ -10,7 +11,7 @@ export class DrivingAudio {
  private ctx?:AudioContext;private master?:GainNode;private meter?:AnalyserNode;private compressor?:DynamicsCompressorNode;private stereoMeters:AnalyserNode[]=[];private tunnelGain?:GainNode;private tunnelSend?:GainNode;private dry?:GainNode;private layers?:DrivingLayers;private active=false;
  private listener=new Vector3();private right=new Vector3();
  unlock(){if(this.ctx){void this.ctx.resume().catch(()=>{});return;}try{
- const c=this.ctx=new AudioContext(),master=this.master=c.createGain();master.gain.value=this.muted?0:.72;
+ const c=this.ctx=new AudioContext(),master=this.master=c.createGain();master.gain.value=this.muted?0:worldMix.master;
  const compressor=this.compressor=c.createDynamicsCompressor();compressor.threshold.value=-8;compressor.knee.value=6;compressor.ratio.value=2;compressor.attack.value=.005;compressor.release.value=.15;const meter=this.meter=c.createAnalyser();meter.fftSize=4096;const limiter=c.createDynamicsCompressor();limiter.threshold.value=-1;limiter.knee.value=0;limiter.ratio.value=20;limiter.attack.value=.001;limiter.release.value=.08;master.connect(compressor).connect(limiter).connect(meter).connect(c.destination);const split=c.createChannelSplitter(2);limiter.connect(split);for(let i=0;i<2;i++){const a=c.createAnalyser();a.fftSize=4096;split.connect(a,i);this.stereoMeters.push(a);}
 
  const world=c.createGain(),dry=this.dry=c.createGain();world.connect(dry).connect(master);
@@ -20,10 +21,10 @@ export class DrivingAudio {
  }catch(e){console.warn('World audio unavailable',e);this.muted=true;}}
  readOutputLevel(){if(!this.meter||!this.ctx)return;const x=new Float32Array(this.meter.fftSize);this.meter.getFloatTimeDomainData(x);let e=0,peak=0;for(const v of x){e+=v*v;peak=Math.max(peak,Math.abs(v));}let stereo:Record<string,number>={};if(this.stereoMeters.length===2){const l=new Float32Array(x.length),r=new Float32Array(x.length);this.stereoMeters[0].getFloatTimeDomainData(l);this.stereoMeters[1].getFloatTimeDomainData(r);let ll=0,rr=0,lr=0,mono=0;for(let i=0;i<l.length;i++){ll+=l[i]*l[i];rr+=r[i]*r[i];lr+=l[i]*r[i];mono+=((l[i]+r[i])*.5)**2;}stereo={leftRms:Math.sqrt(ll/l.length),rightRms:Math.sqrt(rr/l.length),correlation:lr/Math.sqrt(Math.max(1e-20,ll*rr)),monoRms:Math.sqrt(mono/l.length)};}return {...stereo,rms:Math.sqrt(e/x.length),peak,compression:this.compressor?.reduction??0,windowMs:1000*x.length/this.ctx.sampleRate};}
 
- toggle(){this.muted=!this.muted;this.master?.gain.setTargetAtTime(this.muted?0:.72,this.ctx!.currentTime,.035);}
+ toggle(){this.muted=!this.muted;this.master?.gain.setTargetAtTime(this.muted?0:worldMix.master,this.ctx!.currentTime,.035);}
  impact(_speed:number):void{}
  update(p:VehiclePhysics,_throttle:number,surface:SurfaceSample,active:boolean,_mode=1,tunnel:boolean|number=false,_wall=0,_overpass=0){
- this.active=active&&!document.hidden;this.layers?.update(p,surface,this.active);const c=this.ctx;if(!c)return;const z=clamp01(Number(tunnel));this.dry?.gain.setTargetAtTime(1-.48*z,c.currentTime,.12);this.tunnelSend?.gain.setTargetAtTime(this.active?z*acousticZones.tunnel.wet:0,c.currentTime,.12);this.tunnelGain?.gain.setTargetAtTime(1,c.currentTime,.12);}
+ this.active=active&&!document.hidden;this.layers?.update(p,surface,this.active);const c=this.ctx;if(!c)return;const z=clamp01(Number(tunnel));this.dry?.gain.setTargetAtTime(1-(1-worldMix.tunnelDry)*z,c.currentTime,.12);this.tunnelSend?.gain.setTargetAtTime(this.active?z*worldMix.tunnelWet:0,c.currentTime,.12);this.tunnelGain?.gain.setTargetAtTime(1,c.currentTime,.12);}
  updateSpatial(camera:Camera,_car:Object3D){camera.getWorldPosition(this.listener);this.right.setFromMatrixColumn(camera.matrixWorld,0).normalize();}
  updateTraffic(visit?: (fn:(x:number,z:number,yaw:number,width:number,length:number)=>void)=>void){this.layers?.traffic(this.active?visit:undefined,this.listener,this.right);}
 }
