@@ -393,3 +393,7 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Traffic V4 experimental: user approved synthetic reference WAV timbre; replace pass-by playback with four continuous motor/noise voices, relative radial Doppler, distance gain and pan. Reference recordings retained; exact timbre match and listening/CI pending.
 
 - Traffic V5 experiment: model-linked HRTF emitters, source tone driven by NPC absolute speed and vehicle class, remove relative-motion pitch modulation; ambience independent of driving-active gate and raised .20 to .45. Verify listening and CI; actual ambience silence cause not confirmed.
+
+### World Audio V5 — accepted baseline
+- [x] User accepted environment and NPC passing audio; preserve current runtime and mix as baseline (26722fab).
+- [ ] Road & Tire Audio: continuous wheel-contact rolling noise driven by speed, surface and load; continuous slip tone driven by wheel slip, speed and load, with spatial wheel sources. Preserve Screechingtires.wav as reference; audition before acceptance. No changes to accepted ambience or traffic.
