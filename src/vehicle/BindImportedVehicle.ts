@@ -1,6 +1,7 @@
 import {prepareTrafficWheels} from '../world/TrafficWheels';
 import {prepareSpiritRMaterials} from './SpiritRMaterials';
 import {fitWheel} from './FitWheel';
+import {previewStockPopup} from './StockPopupPreview';
 import * as T from 'three';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {alignParkedVehicle} from './AlignParkedVehicle';
@@ -62,6 +63,7 @@ export function bindImportedVehicle(model:T.Group,rig:VehicleRig,car:CarProfile)
     for(const mesh of group.objects){mesh.updateWorldMatrix(true,false);const matrix=inv.clone().multiply(mesh.matrixWorld);mesh.removeFromParent();matrix.decompose(mesh.position,mesh.quaternion,mesh.scale);mesh.matrixAutoUpdate=true;w.spin.add(mesh);}
     radii.set(id,group.radius);mounts.push({id,x:w.steer.position.x,y:w.steer.position.y,z:w.steer.position.z,steer:id.startsWith('F'),driven:['stock-evo6','stock-r34','stock-sti'].includes(car.id)||id.startsWith(isFwd(car.id)?'F':'R')});
   }
+  const trial=typeof location!=='undefined'?new URLSearchParams(location.search).get('popupTrial'):null;if(trial!==null)console.info('STOCK_POPUP_PREVIEW',car.id,previewStockPopup(holder,car.id,Number(trial)));
   holder.position.y-=cgHeight;holder.position.z-=cg;rig.body.add(holder);rig.root.position.y=cgHeight;
   return {mounts,radii,cgHeight,mass:({"stock-z432":1040,"stock-ae86":940,"stock-fc3s":1250,"stock-s13":1150,"stock-nsx":1230,"stock-evo6":1360,"stock-s15":1240,"stock-r34":1560,"stock-sti":1490,"stock-m3":1655,"stock-abarth":1035,"stock-brz":1270} as Record<string,number>)[car.id]??1250,frontWeightFraction:fraction};
  }

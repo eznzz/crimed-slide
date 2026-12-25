@@ -531,3 +531,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - S65–S67 partial: CI 4a15105 passed; AE86 8/8 region partitions accepted, FC3S 0/8. Add opt-in welded connected-component partition mode, preserve whole components and test FC3S source audit with it. Runtime hinge not enabled; lid membership unresolved.
 
 - S68–S70 partial: CI/Alpha 37e2840 passed. FC3S connected partition accepted 6/8 (orange glass rejected), 931 triangles per side. Add experimental aligned X-axis pivot matrix and source pose bounds at +/-15/30/45 degrees; synthetic axis invariance tests. No collision or lid proof; no runtime activation.
+
+- S71–S73 partial: CI/Alpha 15d29b1 passed. Sweep confirms positive X angle raises lamp candidates, negative lowers. Add opt-in static popupTrial URL pose before CG translation, atomic partition rejection and no default changes. Not animation; optimized mesh names may reject; lid and collision unverified.
