@@ -94,6 +94,11 @@ export class VehicleLights{
  if(this.car==='stock-ae86'&&this.popup&&/^object_60(?:_\d+)?-popup-moving$/.test(name)&&mat==='mat_glass.210'){
  const glass=o.material.clone();glass.metalness=0;glass.transparent=true;glass.opacity=Math.min(glass.opacity,.16);glass.depthWrite=false;if(glass instanceof T.MeshPhysicalMaterial)glass.transmission=0;glass.needsUpdate=true;o.material=glass;return;
  }
+ if(this.car==='stock-fc3s'&&/popup-preview$/.test(name)){
+ if(mat==='fcmat_lights_150'){const copy=o.material.clone();copy.emissive.set(0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=this.enabled?(this.v14?1.5:2.5):0;o.material=copy;this.front.push(copy);}
+ if(mat==='light_glass'){const glass=o.material.clone();glass.metalness=0;glass.transparent=true;glass.opacity=Math.min(glass.opacity,.16);glass.depthWrite=false;if(glass instanceof T.MeshPhysicalMaterial)glass.transmission=0;o.material=glass;}
+ return;
+ }
  const nativeMap=stock&&!!o.material.emissiveMap&&/^(mi_light_dp\.083|spmat_lights_055|fcmat_lights_150)$/i.test(mat);
  const lens=stock&&/^(light_glass|glass_light|mi_glass_light\.042|red_glass|orange_glass|red_g|orange_g|clear_g(?:\.\d+)?|headlight_g(?:_in)?(?:\.\d+)?|m_lightglass.*_low)$/.test(mat);
  if(lens&&o.material.transparent){
@@ -152,6 +157,7 @@ export class VehicleLights{
  if(!frontOverride&&frontUV&&profile&&holder&&!this.popup){frontAnchor.set(side*frontUV[0]*profile.length,frontUV[1]*profile.length,frontUV[2]*profile.length).add(holder.position);}
  if(!rearOverride&&uv&&profile&&holder){const p=new T.Vector3(side*uv[0]*profile.length,uv[1]*profile.length,uv[2]*profile.length);p.add(holder.position);rearAnchor.copy(p);}
  if(!frontOverride&&this.car==='stock-ae86'&&this.popup&&holder){frontAnchor.set(side*.495,.68,-1.89).add(holder.position);}
+ if(!frontOverride&&this.car==='stock-fc3s'&&holder){frontAnchor.set(side*.527,.65,-1.84).add(holder.position);}
  const lamp=new T.SpotLight(0xffefd8,this.v14?480:950,65,.32,.55,2);lamp.position.copy(frontAnchor);lamp.position.z-=.06;lamp.target.position.set(frontAnchor.x,frontAnchor.y-.49,frontAnchor.z-22);this.body.add(lamp,lamp.target);this.beams.push(lamp);
  const frontGlint=new T.SpriteMaterial({map:rearGlintTexture(),color:0xffffff,opacity:this.enabled&&(!this.popup||this.popup.ready)?.65:0,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});
  const frontSprite=new T.Sprite(frontGlint);frontSprite.name='player-front-glint';frontSprite.position.copy(frontAnchor);frontSprite.position.z-=.045;frontSprite.scale.set(.18,.13,1);this.body.add(frontSprite);this.frontGlints.push(frontGlint);

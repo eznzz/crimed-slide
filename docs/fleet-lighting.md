@@ -84,3 +84,5 @@ FD rear glint trial: normalized anchor [.137,.188,.4742], size .22×.12 m, moves
 
 ## Fleet white front glints (trial)
 All 21 player cars receive two white additive radial sprites at existing front anchors, offset forward .045 m, size .18×.13 m, opacity .65. Visibility follows headlight enable and popup readiness. Existing anchor accuracy and depth occlusion require per-car visual validation; NPC optics unchanged.
+
+FC3S correction: default static +30-degree popup preview, isolated moving reflector/lens materials and explicit main lamp anchors. Dynamic closure is not implemented in this package; visual validation pending.

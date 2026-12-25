@@ -561,3 +561,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - FD rear screenshot shows red glints on lower bumper. Trial rear anchor normalized x .1493→.137, y .1178→.188, z unchanged; sprite .22×.12 m. Visual acceptance pending; other cars unchanged.
 
 - Fleet front glints: user requested white highlights for every car with working headlights. Two additive depth-tested white sprites per player car, .18×.13 m, opacity .65, using existing front anchors and shared radial texture; gated by L and popup readiness. No changes to beam power, rear optics, hinge angles or audio. Per-car placement pending visual acceptance.
+
+- FC3S regression report: default previously did not invoke opt-in popup preview. Enable measured static +30-degree preview by default, bind separated reflector and lens, explicit main lamp anchor ±.527,.65,-1.84 (aligned metres). L controls emission/beam/glint; dynamic hinge and painted lid separation not yet implemented for FC3S. Visual validation pending.
