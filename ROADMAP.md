@@ -447,3 +447,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Approved reference exhaust recording: single_shot_low.mp3 only; obsolete exhaust recordings removed from current tree. Existing gain and event synchronization retained. CI/audition pending.
 
 - Exhaust FX: six pooled subtle smoke sprites, 320ms decay, first-frame opacity ramp and final-quarter fade; audio event and gain unchanged. Visual audition/CI pending.
+
+- Audio performance V1: mission preload overlaps vehicle loading; await decoded recordings before READY, context resume remains gesture-driven, shared per-context promise cache with four concurrent loads and fetch timeout; NPC spatial updates capped at 30Hz. CI and profiling pending.

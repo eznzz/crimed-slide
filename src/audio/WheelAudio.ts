@@ -1,3 +1,4 @@
+import {loadAudio} from './AudioCache';
 import {worldMix} from './WorldMix';
 import type {VehiclePhysics} from '../physics/VehiclePhysics';
 import type {SurfaceSample} from '../physics/SurfaceModel';
@@ -9,6 +10,7 @@ export function contactAudio(speed:number,slip:number,angle:number,load:number,r
 }
 type WheelVoice={gain:GainNode;next:number;index:number;rate:number;recent:number[]};
 export class WheelAudio{
+ readonly ready:Promise<void>;
  private voices:WheelVoice[]=[];private road:GainNode;private filter:BiquadFilterNode;private sample?:AudioBuffer;private offsets:number[]=[];private grain=.48;
  constructor(private ctx:AudioContext,destination:AudioNode,base:string){
  const c=ctx;this.road=c.createGain();this.road.gain.value=0;this.filter=c.createBiquadFilter();this.filter.type='lowpass';this.filter.Q.value=.5;
@@ -16,9 +18,9 @@ export class WheelAudio{
  const noise=c.createBufferSource();noise.buffer=b;noise.loop=true;noise.connect(this.filter).connect(this.road);
  const stereo=c.createChannelMerger(2);this.road.connect(stereo,0,0);this.road.connect(stereo,0,1);stereo.connect(destination);noise.start();
  for(let i=0;i<4;i++){const gain=c.createGain(),pan=c.createStereoPanner();gain.gain.value=0;pan.pan.value=i%2===0?-.25:.25;gain.connect(pan).connect(destination);this.voices.push({gain,next:0,index:i,rate:1,recent:[]});}
- void this.load(base+'audio/tires/Screechingtires.wav');
+ this.ready=this.load(base+'audio/tires/Screechingtires.wav');
  }
- private async load(url:string){try{const r=await fetch(url);if(!r.ok)throw Error(String(r.status));const b=await this.ctx.decodeAudioData(await r.arrayBuffer());if(b.duration<.04)return;this.grain=Math.min(.48,b.duration*.8);const mono=this.ctx.createBuffer(1,b.length,b.sampleRate),x=mono.getChannelData(0);for(let ch=0;ch<b.numberOfChannels;ch++){const y=b.getChannelData(ch);for(let j=0;j<x.length;j++)x[j]+=y[j]/b.numberOfChannels;}
+ private async load(url:string){try{const b=await loadAudio(this.ctx,url);if(!b||b.duration<.04)return;this.grain=Math.min(.48,b.duration*.8);const mono=this.ctx.createBuffer(1,b.length,b.sampleRate),x=mono.getChannelData(0);for(let ch=0;ch<b.numberOfChannels;ch++){const y=b.getChannelData(ch);for(let j=0;j<x.length;j++)x[j]+=y[j]/b.numberOfChannels;}
  const n=Math.floor(this.grain*b.sampleRate),step=Math.max(1,Math.floor(n/3)),windows:{offset:number;rms:number}[]=[];for(let i=0;i+n<=x.length;i+=step){let e=0;for(let j=i;j<i+n;j++)e+=x[j]*x[j];windows.push({offset:i/b.sampleRate,rms:Math.sqrt(e/n)});}const peak=Math.max(0,...windows.map(w=>w.rms));this.offsets=windows.filter(w=>w.rms>=peak*.55).map(w=>w.offset);this.sample=mono;
  }catch(e){console.warn('Tire sprite unavailable',e);}}
  private schedule(v:WheelVoice,t:number){if(!this.sample||!this.offsets.length)return;if(v.next<t)v.next=t;while(v.next<t+.12){const rate=v.rate*(.97+Math.random()*.06),span=this.grain*(.45+Math.random()*.55),duration=span/rate,hop=duration*.5;const source=this.ctx.createBufferSource(),env=this.ctx.createGain(),start=v.next;source.buffer=this.sample;source.loop=false;source.playbackRate.value=rate;source.connect(env).connect(v.gain);env.gain.setValueAtTime(0,start);env.gain.linearRampToValueAtTime(1,start+hop);env.gain.linearRampToValueAtTime(0,start+duration);source.onended=()=>{source.disconnect();env.disconnect();};const count=this.offsets.length;const choices=this.offsets.map((_,i)=>i).filter(i=>!v.recent.includes(i));const index=choices.length?choices[Math.floor(Math.random()*choices.length)]:(v.index+1)%count;v.index=index;v.recent.push(index);if(v.recent.length>Math.min(4,count-1))v.recent.shift();const offset=this.offsets[index]+Math.random()*Math.max(0,this.grain-span);source.start(start,offset,span);v.next+=hop;}}
