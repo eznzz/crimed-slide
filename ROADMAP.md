@@ -495,3 +495,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - VeilSide RX-7 user correction: mirror exhaust local X and direction X, including fallback, preserving Y/Z and all audio/FX parameters. Fix S11–S13 TS2304 stock diagnostic scope (CI/Alpha failed). New CI and visual acceptance pending.
 
 - Stock S14–S16 partial: trial exact AE86 Object_44 and R34 Object_29 bindings from terminal audit. Abarth merged coloured geometry remains unresolved; preserve fallback. Runtime exhaust diagnostics report actual count, source, fallback position and RX7 mirror flag. No visual acceptance or lamp coordinate changes.
+
+- Stock S17–S19 partial: S14–S16 CI passed. Add real-source GLB stock outlet extraction integration test with per-car counts and positions. Source alignment approximates runtime; no visual acceptance. Abarth remains fallback pending evidence; stock UV unchanged.

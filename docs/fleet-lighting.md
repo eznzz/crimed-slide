@@ -30,3 +30,5 @@ Stock S11–S13 partial: FC3S RearKit FCMAT_Details_MAT_237 and STI RearKit sub_
 VeilSide custom rx7 only: mirror exhaust anchor and direction across local X=0, including legacy fallback. Flame, smoke, light and debug marker share corrected anchor. Stock FD unchanged. Fix diagnostic stock scope TS2304. Visual confirmation pending.
 
 Stock S14–S16 partial: trial AE86 Object_44 MAT_Details_Chassis_0000.035 and R34 Object_29 Base_Material1. Abarth remains fallback because merged geometry is ambiguous. Exhaust diagnostic now reports actual count, source and fallback coordinates, plus VeilSide mirror flag. Candidate bindings do not guarantee detected outlets.
+
+Stock S17–S19 partial: integration test runs production exhaustOutlets against all 13 aligned source GLBs and logs STOCK_OUTLETS counts/positions/directions/diameters. This is source geometry validation, not optimized runtime or visual validation. Abarth remains fallback; stock UV unchanged.
