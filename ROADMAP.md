@@ -547,3 +547,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - AE86 lid audit: Object_62 paint is one connected hood component (1184 vertices); do not rotate whole mesh. Log aligned paint vertices near lid for precise partition. Provisional open-pose beam anchor (.495,.68,-1.89) ground-relative, only when AE86 popup binds. CI/visual pending.
 
 - AE86 lid vertices audit passed CI 51829452840. Object_62 contains paired lid perimeter near x .365–.627, y .643–.751, z -1.977–-1.784; nearby fixed hood vertices overlap simple box. Audit original index connectivity before selecting paint; no speculative cut applied.
+
+- AE86 index audit CI 51829660898 passed; lid clusters at x .3617–.6272 y .6434–.7541 z -1.97995–-1.7844. Trial paint partition selects complete triangles only inside narrow bounds, leaves crossing triangles fixed, attaches both paint pieces to existing hinges. Visual seam/clearance pending; no Savanna change.
