@@ -361,3 +361,6 @@ Keep six PointLights and V19.15 photometry. Stable fixture identities, 350 ms fa
 
 ### V19.16.1 — 800 m visible fixture target
 Expressway camera far plane 1000 m (other maps unchanged); existing forward streaming covers at least 800 route metres after chunks finish building. Emitting diffuser materials bypass scene fog; GLTF street poles receive small instanced luminous markers at nominal head anchors. No new PointLights, road masks or intensity changes. This is a visibility candidate, not measured 800 m line of sight; curves, occlusion, fog contrast and pixel size require runtime checks. Reverse streaming remains shorter. Verify marker alignment and FPS.
+
+### V19.16.2 — expanded dynamic bank
+User requested 3x dynamic capacity: 18 PointLights (12 local, 6 forward in covered zones, fallback to nearest when pairs unavailable). Retain per-light photometry and fades, 800 m visible fixture target. Overlap and GPU cost may increase materially; validate exposure and frame times before merge. No new dependencies.
