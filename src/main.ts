@@ -21,7 +21,7 @@ import { LiveReflection } from './rendering/LiveReflection';
 import { ExhaustFlame } from './rendering/ExhaustFlame';
 import { VehicleLights } from './vehicle/VehicleLights';
 import {PeripheralBlur} from './rendering/PeripheralBlur';
-import { RaceCamera } from './rendering/RaceCamera';
+import { RaceCamera, FRONT_INSPECTION_MODE } from './rendering/RaceCamera';
 import { GeometryShadows } from './rendering/GeometryShadows';
 import { ContactShadows } from './rendering/ContactShadows';
 import { loadPhotographicArena } from './world/PhotographicArena';
@@ -127,7 +127,7 @@ async function boot(){
   window.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat)audio.toggle();});
   window.addEventListener('pointerdown',()=>{if(!silent)audio.unlock();});
   window.addEventListener('keydown',()=>{if(!silent)audio.unlock();});
-  window.addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat){mode=expressway?(mode===3?4:3):(mode+1)%5;chase.reset();}});
+  let previousCameraMode=mode;window.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||(e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,[contenteditable=true]')))return;if(e.code==='KeyB'){e.preventDefault();if(mode===FRONT_INSPECTION_MODE)mode=previousCameraMode;else{previousCameraMode=mode;mode=FRONT_INSPECTION_MODE;}chase.reset();}else if(e.code==='KeyC'){if(mode===FRONT_INSPECTION_MODE)mode=previousCameraMode;mode=expressway?(mode===3?4:3):(mode+1)%5;chase.reset();}});
   const audioReady=silent?Promise.resolve():audio.prepare();
   loading(45,'LOADING DRIVER VEHICLE');
   void cacheReady.then(()=>loadVehicle(modelUrl)).then(async ({scene:model})=>{

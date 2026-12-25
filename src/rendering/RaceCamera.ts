@@ -6,6 +6,7 @@ export const CAMERA_PRESETS=[
  {height:1.6,distance:4.7,lookY:.4,lookZ:-2,fov:60},
  {height:.65,distance:-1.35,lookY:.55,lookZ:-20,fov:75}
 ] as const;
+export const FRONT_INSPECTION_MODE=5;
 export class RaceCamera{
  private free=false;private lag=new T.Vector3();private previous=new T.Vector3();private delta=new T.Vector3();private lagVelocity=new T.Vector3();setFree(enabled:boolean){this.free=enabled;}
  private pullbackEnabled=false;private pullback=0;private speedLens=0;private shakeTime=0;private roadTravel=0;private rpmShake=.25;
@@ -21,6 +22,7 @@ export class RaceCamera{
  setObstacles(objects:T.Object3D[]){this.obstacles=objects;}
  reset(){this.lag.set(0,0,0);this.lagVelocity.set(0,0,0);this.pullback=0;this.speedLens=0;this.shakeTime=0;this.roadTravel=0;this.rpmShake=.25;this.initialized=false;this.offset=0;this.speed=0;this.acceleration=0;this.kick=0;}
  update(camera:T.PerspectiveCamera,root:T.Object3D,mode:number,dt:number,vx:number,vz:number,rpmFraction=1){
+ if(mode===FRONT_INSPECTION_MODE){root.updateWorldMatrix(true,false);camera.position.copy(root.localToWorld(this.desired.set(0,.65,-this.length*1.05)));this.target.copy(root.localToWorld(this.look.set(0,.12,-this.length*.20)));camera.position.y=Math.max((this.ground?.(camera.position.x,camera.position.z)??0)+.22,camera.position.y);camera.up.set(0,1,0);camera.lookAt(this.target);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix();}return;}
  const p=CAMERA_PRESETS[mode]??CAMERA_PRESETS[1],speed=Math.hypot(vx,vz);
  root.updateWorldMatrix(true,false);root.getWorldQuaternion(this.q);
  this.velocity.set(vx,0,vz).applyQuaternion(this.q.invert());
