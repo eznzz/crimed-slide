@@ -451,3 +451,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Audio performance V1: mission preload overlaps vehicle loading; await decoded recordings before READY, context resume remains gesture-driven, shared per-context promise cache with four concurrent loads and fetch timeout; NPC spatial updates capped at 30Hz. CI and profiling pending.
 
 - Audio balance audition: collision .20 -> .10, exhaust .55 -> .85 to reverse perceived loudness hierarchy. In-game verification pending.
+
+- Audio Performance V2: deduplicate identical AudioParam targets, reuse meter arrays, avoid temporary grain-selection arrays, report decoded cache PCM bytes and hit/failure counts. Previous main CI and Alpha successful; V2 validation pending.

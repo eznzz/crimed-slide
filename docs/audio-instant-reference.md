@@ -50,3 +50,5 @@ Exhaust visual refinement: smoke only on fire events, pooled sprites, 320ms life
 Audio performance V1: mission-local AudioCache deduplicates fetch/decode, max four concurrent jobs, 15s fetch timeout, failed entries evicted. Mission waits for audio preparation; audio=off skips preload. NPC spatial updates 30Hz, wheel/impact timing unchanged.
 
 Latest audition: collision .10, scrape .007, exhaust .85. Perceived loudness not yet measured.
+
+Audio Performance V2: exact-target automation deduplication (no quantization), reusable 4096-sample meter arrays, allocation-free grain index selection, Audio cache ready console statistics (recorded decoded PCM only). Gains unchanged.
