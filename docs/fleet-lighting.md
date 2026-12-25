@@ -24,3 +24,5 @@ Stock S2–S4 partial: audited exhaust material/node allowlist for Evo VI chrome
 Stock S5–S7 partial: S15 Object_225 NickelSmooth and M3 Object_122 NickelSmooth.001 added to exact allowlist. Z432 Object_84, S13 Object_256 and NSX Object_141 are candidates only. Terminal vertex-cell audit covers merged underbody geometry; cells are not pipe centers. Seven stock models retain legacy fallback. Existing lamp UV profiles unchanged pending visual evidence.
 
 Stock S8–S10 partial: trial exact bindings Z432 Object_84 Vehicle_Exterior_mm_ext, S13 Object_256 Material.004, NSX Object_141 Metal. M3 bank split only when terminal gap exceeds 8 mm and both spans exceed 25 mm; actual four-outlet result unverified. FC3S/STI merged rear kit candidates not enabled. Existing UV profiles unchanged.
+
+Stock S11–S13 partial: FC3S RearKit FCMAT_Details_MAT_237 and STI RearKit sub_1MAT_Details_MAT_069 enabled as trials, not verified emitters. Rear override now takes precedence over stock UV; diagnostic logs distinguish override, stock-uv, geometry and fallback. AE86/R34/Abarth retain legacy exhaust. Existing UV values unchanged.

@@ -489,3 +489,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Stock S5–S7 partial: previous CI passed. Add exact S15 Object_225 and M3 Object_122 nickel bindings; Z432/S13/NSX remain unverified candidates. Extend audit with rear-low vertex cell distributions for merged underbody primitives. Seven stock models still lack accepted binding; no lamp UV changes or visual acceptance.
 
 - Stock S8–S10 partial: S5–S7 CI passed. Terminal audit supports trial bindings Z432 Object_84, S13 Object_256, NSX Object_141. M3 terminal gap split restricted to audited mesh, not confirmed four outlets. FC3S/STI remain candidates; AE86/R34/Abarth unresolved. Five stock models retain legacy fallback. No lamp UV changes; visual acceptance pending.
+
+- Stock S11–S13 partial: S8–S10 CI passed. Trial FC3S/STI rear-kit exact material bindings; merged geometry may still fall back. Fix rear override precedence over stock UV and report source in diagnostics. AE86/R34/Abarth unresolved; no visual acceptance or verified M3 outlet count.
