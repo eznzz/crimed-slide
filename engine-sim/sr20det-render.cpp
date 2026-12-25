@@ -33,7 +33,8 @@ struct Renderer {
     double runnerTone[4]={}, pulseGain[4]={1,1,1,1}, pulseTarget[4]={1,1,1,1}, previousPulse[4]={};
     uint32_t pulseRng=0x9e3779b9u;
     double stems[7]={};
-    double driveBlend=0,drivePeak=0,driveGain=1;
+    double driveBlend=0,drivePeak=0,driveGain=1,driveSlow=0,driveMid=0,driveFast=0;
+    Resonator driveBody,driveGrowl,driveMetal;
     double blockLow=0,blockMid=0,bodyLow=0,bodyMid=0;
     double eventAge[4]={1,1,1,1},eventPower[4]={},eventWidth[4]={.004,.004,.004,.004};
     double particleDC=0,particleLow=0,particleMid=0,particleHigh=0,jetLow=0,jetMid=0,jetHigh=0,metalEnvelope=0;
@@ -47,6 +48,7 @@ struct Renderer {
     int echo=1;
     explicit Renderer(double sampleRate):rate(sampleRate){
         // Effective pipe lengths 1.65 m, 0.62 m, 0.25 m; hot gas c=440 m/s.
+        driveBody.configure(115,1.0,rate);driveGrowl.configure(390,1.1,rate);driveMetal.configure(1050,1.2,rate);
         pipe.configure(440.0/(4*1.65),2.0,rate);
         mid.configure(440.0/(4*.62),2.8,rate);
         upper.configure(440.0/(4*.25),3.0,rate);
@@ -173,16 +175,25 @@ struct Renderer {
         // Coast-derived radiation for every regime; no independent V13 pulse oscillator.
         const double driveTarget=(targetLoad<.015&&rpm>1800)?0:1;
         driveBlend+=(driveTarget-driveBlend)*dt/(.085+dt);
+        // Load-dependent radiation from actual pressure, not a second pulse train.
         const double edge=propagated-wallLoss;
         const double texture=edge*std::abs(edge)/(1+edge*edge);
-        stems[2]+=driveBlend*(.035+.08*load)*texture;
-        stems[3]+=driveBlend*(.045+.10*load)*texture;
-        stems[1]+=driveBlend*.035*(radiationFast-radiationSlow);
-        stems[4]*=1-.35*driveBlend;
+        driveSlow+=(edge-driveSlow)*dt/(.003+dt);
+        driveMid+=(edge-driveMid)*dt/(.00065+dt);
+        driveFast+=(edge-driveFast)*dt/(.00012+dt);
+        const double low=driveBody.step(edge),growl=driveGrowl.step(driveMid-driveSlow),metal=driveMetal.step(driveFast-driveMid);
+        const double demand=driveBlend*(.22+.78*load);
+        const double high=std::clamp((rpm-2200)/4000,0.0,1.0);
+        stems[0]*=1-.28*demand;
+        stems[3]*=1-.22*demand;
+        stems[2]+=demand*(.12*texture+.26*growl+.12*(driveMid-driveSlow));
+        stems[3]+=demand*(.24*low+.18*growl+.10*texture);
+        stems[1]+=demand*(.16*growl+.10*(radiationFast-radiationSlow));
+        stems[4]=stems[4]*(1-.35*driveBlend)+demand*high*(.18*metal+.12*(driveFast-driveMid));
         stems[5]*=1-.55*driveBlend;
         double bound=0;for(double stem:stems)bound+=std::abs(stem)*.32;
         drivePeak=std::max(bound,drivePeak*std::exp(-dt/.22));
-        const double desired=std::min(1.0,(.12+.10*load)/std::max(1e-9,drivePeak));
+        const double desired=std::min(1.0,(.12+.14*load)/std::max(1e-9,drivePeak));
         driveGain+=(desired-driveGain)*dt/((desired<driveGain?.003:.25)+dt);
         for(double& stem:stems)stem*=1-driveBlend*(1-driveGain);
         double acoustic=0;for(double stem:stems)acoustic+=stem;

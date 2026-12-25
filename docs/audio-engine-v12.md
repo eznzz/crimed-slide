@@ -39,3 +39,6 @@ Playtest reports excessive level and distortion. V13 raw peak at 813/3000/7500 R
 
 ## V14 coast-derived acoustic baseline
 User requests all engine timbre and levels derived from approved coast. Restore renderer from 9f7b2f19 (remove V13 independent excitation); retain its gas pressure, travelling-wave and radiation paths in every regime. Add small pressure-derived nonlinear texture only under drive, reduce secondary mechanical/intake layers, and use shared stem peak-envelope gain with 3 ms attack/250 ms release, blended out in coast. Active browser gain .85–.95, coast original. Backfire peak .30 instead of .82, natural distance attenuation, interval .22–.50 s. These are provisional settings; envelope is not a hard peak limiter. Coast steady-state equivalence and final mix require verification. Tunnel unchanged.
+
+## V14.1 distinct loaded timbre
+Keep V14 coast branch and gain unchanged. Under load excite broad damped modes 115/390/1050 Hz from actual travelling pressure and band differences; reduce dominant fundamental paths, add load-dependent growl and RPM-dependent metallic radiation. No separate periodic excitation. Active gain .85–1.07 and shared envelope target .12–.26; provisional, not hard ceiling. Coast additions fade to zero with existing 85 ms time constant. Backfire and tunnel unchanged. Verify spectrum, output levels and coast equivalence.
