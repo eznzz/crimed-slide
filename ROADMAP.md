@@ -539,3 +539,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Camera inspection correction: B is hold-to-view, keyup/blur/hidden restores previous mode; C ignored during hold. Replaces toggle behavior. CI and visual verification pending.
 
 - Camera B crash correction: keep existing camera mode index for HUD/audio; hold B rotates current camera local position and target by 180 degrees around Y, preserving preset height/distance/FOV. Release restores normal pose. Regression test added; CI pending.
+
+- Stock AE86 visual feedback: Savanna OK, AE86 no movement. Fix sequential partition when second side consumes all remaining triangles; prepare two AE86 hinges before CG shift, connect L via PopupHeadlights (source open, -45 degree closed trial). Savanna unchanged. Camera 2876752 CI/Alpha passed. AE86 CI/visual pending.

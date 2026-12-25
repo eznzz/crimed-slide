@@ -68,3 +68,5 @@ S65–S67 partial: AE86 source partitions conserve 2082 moving triangles per sid
 S68–S70 partial: FC3S source connected partition accepts light, glass and detail candidates (931 triangles per side), rejects orange glass. Trial pivots AE86 (+/-0.495,0.64,-1.77), FC3S (+/-0.55,0.63,-1.70) in aligned ground-relative meters; sweep bounds at +/-15/30/45 degrees are diagnostic only, not clearance validation.
 
 S71–S73 partial: experimental ?popupTrial=30 (degrees clamped +/-45) previews candidate sections only, before CG translation. All required mesh partitions must succeed before replacement. Source pose remains default. This is a static diagnostic, not a complete popup animation; optimized asset compatibility and visual clearance unverified.
+
+Stock AE86 trial: source pose treated as open; -45 degrees closed, 700ms interpolation via L. Two pivots built before CG shift; sequential partition permits empty fixed remainder. Painted lid/clearance and runtime acceptance pending. Savanna unchanged.

@@ -17,7 +17,11 @@ export class PopupHeadlights{
  private static bindOther(body:T.Object3D,car:string):PopupHeadlights|undefined{
   const hinges:Hinge[]=[];
   const nodes:T.Object3D[]=[];
-  if(car==='stock-nsx'){
+  if(car==='stock-ae86'){
+   body.traverse(o=>{if(/^stock-ae86-popup-hinge-(-1|1)$/.test(o.name))nodes.push(o);});
+   if(nodes.length!==2)return;
+   for(const node of nodes){const open=node.quaternion.clone();const closed=open.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/4));hinges.push({node,closed,open});}
+  }else if(car==='stock-nsx'){
    body.traverse(o=>{if(/AnimatedHeadLight[LR]_SetA_(37|49)$/i.test(o.name))nodes.push(o);});
    if(nodes.length!==2)return;
    for(const node of nodes){const open=node.quaternion.clone();const closed=open.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-24.5*Math.PI/180));hinges.push({node,closed,open});}
