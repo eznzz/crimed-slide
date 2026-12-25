@@ -1,3 +1,4 @@
+import {localMeshBounds} from './LocalMeshBounds';
 import {calibrationProfiles,calibrationMarker} from './VehicleCalibration';
 import * as T from 'three';
 import {spiritRLightKind} from './SpiritRMaterials';
@@ -35,11 +36,12 @@ export class VehicleLights{
  constructor(private body:T.Group,private car='240sx',private v14=false){}
  bind(){
  this.popup=PopupHeadlights.bind(this.body,this.car);
- const bounds=new T.Box3().setFromObject(this.body);this.body.updateWorldMatrix(true,false);
- const center=this.body.worldToLocal(bounds.getCenter(new T.Vector3()));
- const frontZ=this.body.worldToLocal(new T.Vector3(bounds.min.x,bounds.min.y,bounds.min.z)).z;
- const rearZ=this.body.worldToLocal(new T.Vector3(bounds.max.x,bounds.max.y,bounds.max.z)).z;
- const width=bounds.max.x-bounds.min.x;
+ const bounds=new T.Box3().setFromObject(this.body);this.body.updateWorldMatrix(true,true);
+ const customBounds=!this.car.startsWith('stock-')?localMeshBounds(this.body):undefined;
+ const center=customBounds?customBounds.getCenter(new T.Vector3()):this.body.worldToLocal(bounds.getCenter(new T.Vector3()));
+ const frontZ=customBounds?customBounds.min.z:this.body.worldToLocal(new T.Vector3(bounds.min.x,bounds.min.y,bounds.min.z)).z;
+ const rearZ=customBounds?customBounds.max.z:this.body.worldToLocal(new T.Vector3(bounds.max.x,bounds.max.y,bounds.max.z)).z;
+ const width=customBounds?customBounds.max.x-customBounds.min.x:bounds.max.x-bounds.min.x;
  const redAnchors:T.Vector3[]=[];const customRearSizes=new Map<T.Vector3,T.Vector2>();
  const anchors={front:[] as T.Vector3[],rear:[] as T.Vector3[]};
  this.body.traverse(o=>{
@@ -84,8 +86,8 @@ export class VehicleLights{
  let rear=(stockLamp&&/red_g$|red_glass|lightglass.*red/.test(mat))||(nativeEnd&&nativeCenter!.z>center.z)||(stock&&/tail.?light|rear.?lamp|brake.?light|stop.?lamp/.test(name+' '+mat))||name.includes('taillights_ok_tail')||mat==='tail'||(this.car==='ae86'&&mat==='ae86mi_light1'&&/sm_light_b/.test(name))||(this.car==='rx7'&&mat==='tailight')||(this.car==='r34'&&/taillights_brake|light_brake_center/.test(name))||(this.car==='gt3rs'&&/^(tailght_emissive|ext_tl_third_brake)$/.test(mat));
  let front=(stockLamp&&/^headlight_g$/.test(mat))||(nativeEnd&&nativeCenter!.z<center.z)||(stock&&/head.?light|head.?lamp|front.?lamp/.test(name+' '+mat))||name.includes('misc_a_240sx_headlight')||mat==='240sx_headlight__spec'||(this.car==='ae86'&&mat==='ae86mi_light1'&&/sk_light_f/.test(name))||(this.car==='rx7'&&/^headlight_[lr]$/.test(mat))||(this.car==='r34'&&/^(lamp_[ab]|lights_high)_/.test(name))||(this.car==='gt3rs'&&/^(headlight_led|frontlight)$/.test(mat));
  // Audit-confirmed mesh/material bindings; packed textures are not made emissive wholesale.
- const custom=!stock;const packedRear=custom&&((this.car==='s15'&&mat==='lights_lod0')||(this.car==='911'&&name.includes('taillights_ok')&&mat==='lights_lod0')||(this.car==='r34'&&mat==='ext_lights'));
- const packedFront=custom&&this.car==='911'&&/wing_[lr]f_ok/.test(name)&&mat==='comet_lights';
+ const custom=!stock;const packedRear=custom&&((this.car==='s15'&&mat==='lights_lod0')||(this.car==='911'&&name.includes('taillights_ok')&&mat==='lights_lod0')||(this.car==='r34'&&mat==='ext_lights'&&/^object_(78|84|88|90|92)$/.test(name)));
+ const packedFront=custom&&((this.car==='911'&&/wing_[lr]f_ok/.test(name)&&mat==='comet_lights')||(this.car==='r34'&&name==='object_68'&&mat==='ext_lights_alfa.001'));
  if(custom&&this.car==='s15'&&mat==='tail')rear=false;
  if(packedRear)rear=true;if(packedFront)front=true;
  if(lens||(!rear&&!front))return;
@@ -105,7 +107,7 @@ export class VehicleLights{
  });
  const rearList=redAnchors.length?redAnchors:anchors.rear;
  const paired=[-1,1].map(side=>rearList.filter(p=>(p.x-center.x)*side>0).sort((a,b)=>Math.abs(a.x-center.x-side*width*.34)-Math.abs(b.x-center.x-side*width*.34))[0]);
- const pair=paired.filter((p):p is T.Vector3=>!!p);const mean=pair.length?pair.reduce((a,p)=>a.add(new T.Vector3(Math.abs(p.x-center.x),p.y,p.z)),new T.Vector3()).divideScalar(pair.length):new T.Vector3(width*.34,bounds.min.y-this.body.getWorldPosition(new T.Vector3()).y+(bounds.max.y-bounds.min.y)*.45,rearZ);
+ const pair=paired.filter((p):p is T.Vector3=>!!p);const mean=pair.length?pair.reduce((a,p)=>a.add(new T.Vector3(Math.abs(p.x-center.x),p.y,p.z)),new T.Vector3()).divideScalar(pair.length):new T.Vector3(width*.34,customBounds?customBounds.min.y+(customBounds.max.y-customBounds.min.y)*.45:bounds.min.y-this.body.getWorldPosition(new T.Vector3()).y+(bounds.max.y-bounds.min.y)*.45,rearZ);
  const uv=stockRearUV[this.car],profile=cars.find(c=>c.id===this.car);
  // The aligned holder is translated by the rig's CG offset; transform the
  // ground-relative audit coordinates through that holder, not the body bounds.
