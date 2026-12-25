@@ -491,3 +491,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Stock S8–S10 partial: S5–S7 CI passed. Terminal audit supports trial bindings Z432 Object_84, S13 Object_256, NSX Object_141. M3 terminal gap split restricted to audited mesh, not confirmed four outlets. FC3S/STI remain candidates; AE86/R34/Abarth unresolved. Five stock models retain legacy fallback. No lamp UV changes; visual acceptance pending.
 
 - Stock S11–S13 partial: S8–S10 CI passed. Trial FC3S/STI rear-kit exact material bindings; merged geometry may still fall back. Fix rear override precedence over stock UV and report source in diagnostics. AE86/R34/Abarth unresolved; no visual acceptance or verified M3 outlet count.
+
+- VeilSide RX-7 user correction: mirror exhaust local X and direction X, including fallback, preserving Y/Z and all audio/FX parameters. Fix S11–S13 TS2304 stock diagnostic scope (CI/Alpha failed). New CI and visual acceptance pending.
