@@ -368,3 +368,5 @@ Restore six PointLights and pre-V19.0 selection, color, intensity and attenuatio
 - Legacy vehicle banks removed from working branch; runtime migration and CI verification pending.
 
 - World Audio V1 initial runtime: recorded ambience/skid loops and bounded NPC pass-by one-shots, shared tunnel send, no active vehicle engine or generated road noise. Pending CI, listening, sprite boundaries and continuous traffic tracking refinement.
+
+- World Audio V1: replace tire recording with `Screechingtires.wav`; remove previous source and runtime copies. Listening and loop validation pending.

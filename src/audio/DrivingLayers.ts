@@ -15,7 +15,7 @@ export class DrivingLayers{
  constructor(private ctx:AudioContext,private destination:AudioNode,base:string){
  this.ambience=ctx.createGain();this.skid=ctx.createGain();for(const g of [this.ambience,this.skid]){g.gain.value=0;g.connect(destination);}
  void this.loop(base+'audio/environment/nightstreet.mp3',this.ambience);
- void this.loop(base+'audio/tires/sound_025.wav',this.skid);
+ void this.loop(base+'audio/tires/Screechingtires.wav',this.skid);
  void this.load(base+'audio/traffic/passing.ogg').then(b=>{this.passing=b;});
  for(let i=0;i<4;i++){const gain=ctx.createGain(),pan=ctx.createStereoPanner();gain.gain.value=0;gain.connect(pan).connect(destination);this.voices.push({gain,pan,until:0});}
  }
