@@ -19,7 +19,7 @@ export class DrivingAudio {
  const world=c.createGain(),dry=this.dry=c.createGain();world.connect(dry).connect(master);
  const conv=c.createConvolver(),wet=this.tunnelGain=c.createGain(),lp=c.createBiquadFilter(),imp=tunnelImpulse(c.sampleRate),buffer=c.createBuffer(2,imp[0].length,c.sampleRate);buffer.getChannelData(0).set(imp[0]);buffer.getChannelData(1).set(imp[1]);conv.normalize=false;conv.buffer=buffer;lp.type='lowpass';lp.frequency.value=acousticZones.tunnel.hz;wet.gain.value=0;const send=this.tunnelSend=c.createGain();send.gain.value=0;world.connect(send).connect(conv).connect(lp).connect(wet).connect(master);
 
- this.exhaustBus=c.createGain();this.exhaustBus.gain.value=.35;this.exhaustBus.connect(world);
+ this.exhaustBus=c.createGain();this.exhaustBus.gain.value=.55;this.exhaustBus.connect(world);
  void fetch(import.meta.env.BASE_URL+'audio/exhaust/single-shot_low.wav').then(r=>{if(!r.ok)throw Error(String(r.status));return r.arrayBuffer();}).then(b=>c.decodeAudioData(b)).then(b=>{this.exhaustBuffer=b;}).catch(e=>console.warn('Exhaust audio unavailable',e));
  this.collisions=new CollisionAudio(c,world,import.meta.env.BASE_URL);this.layers=new DrivingLayers(c,world,import.meta.env.BASE_URL);void c.resume().catch(()=>{});
  }catch(e){console.warn('World audio unavailable',e);this.muted=true;}}
