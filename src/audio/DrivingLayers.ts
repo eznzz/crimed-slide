@@ -1,3 +1,4 @@
+import {targetAudio} from './AudioParamCache';
 import {loadAudio} from './AudioCache';
 import {WheelAudio} from './WheelAudio';
 import {worldMix} from './WorldMix';
@@ -13,10 +14,11 @@ export function drivingLayersTelemetry(p:VehiclePhysics,surface:SurfaceSample,ac
 }
 export function trafficGain(distance:number){return worldMix.traffic*clamp01(1-distance/45)**2;}
 export type TrafficVisitor=(fn:(id:number,x:number,z:number,speed:number,model:string)=>void)=>void;
+type Candidate={id:number;d2:number;x:number;z:number;speed:number;model:string};
 type Voice={gain:GainNode;pan:PannerNode;motor:OscillatorNode;harmonic:OscillatorNode;noise:AudioBufferSourceNode;filter:BiquadFilterNode;id?:number};
 export class DrivingLayers{
  readonly ready:Promise<void>;
- private ambience:GainNode;private wheelAudio:WheelAudio;private voices:Voice[]=[];
+ private ambience:GainNode;private wheelAudio:WheelAudio;private voices:Voice[]=[];private nearest:Candidate[]=Array.from({length:4},()=>({id:0,d2:Infinity,x:0,z:0,speed:0,model:''}));private count=0;
  constructor(private ctx:AudioContext,private destination:AudioNode,base:string){
  this.ambience=ctx.createGain();this.ambience.gain.value=worldMix.environment;this.ambience.connect(destination);this.wheelAudio=new WheelAudio(ctx,destination,base);
  this.ready=Promise.all([this.loop(base+'audio/environment/nightstreet.mp3',this.ambience),this.wheelAudio.ready]).then(()=>{});
@@ -35,14 +37,13 @@ export class DrivingLayers{
  noise.buffer=b;noise.loop=true;filter.type='lowpass';filter.frequency.value=1400;filter.Q.value=.5;noise.connect(filter).connect(ng).connect(gain);motor.start();harmonic.start();noise.start();return {gain,pan,motor,harmonic,noise,filter};
  }
  traffic(visit:TrafficVisitor|undefined,listener:Vector3,right:Vector3){
- const t=this.ctx.currentTime,near:{id:number;d:number;x:number;z:number;speed:number;model:string}[]=[];
- visit?.((id,x,z,speed,model)=>{const dx=x-listener.x,dz=z-listener.z,d=Math.hypot(dx,dz);if(d<60)near.push({id,d,x:dx*right.x+dz*right.z,z:dx*(-right.z)+dz*right.x,speed,model});});
- near.sort((a,b)=>a.d-b.d);const selected=near.slice(0,this.voices.length);
- for(const v of this.voices)if(v.id!==undefined&&!selected.some(a=>a.id===v.id)){v.gain.gain.setTargetAtTime(0,t,.08);v.id=undefined;}
- for(const a of selected){let v=this.voices.find(v=>v.id===a.id);if(!v){v=this.voices.find(v=>v.id===undefined);if(!v)continue;v.id=a.id;}
+ const t=this.ctx.currentTime,near=this.nearest;this.count=0;
+ visit?.((id,x,z,speed,model)=>{const dx=x-listener.x,dz=z-listener.z,d2=dx*dx+dz*dz;if(d2>=3600)return;let i=0;while(i<this.count&&near[i].d2<=d2)i++;if(i>=near.length)return;const slot=near[Math.min(this.count,near.length-1)];for(let j=Math.min(this.count,near.length-1);j>i;j--)near[j]=near[j-1];near[i]=slot;slot.id=id;slot.d2=d2;slot.x=dx*right.x+dz*right.z;slot.z=dx*(-right.z)+dz*right.x;slot.speed=speed;slot.model=model;this.count=Math.min(this.count+1,near.length);});
+ for(const v of this.voices){let keep=false;for(let i=0;i<this.count;i++)if(near[i].id===v.id)keep=true;if(v.id!==undefined&&!keep){targetAudio(v.gain.gain,0,t,.08);v.id=undefined;}}
+ for(let i=0;i<this.count;i++){const a=near[i];let v=this.voices.find(v=>v.id===a.id);if(!v){v=this.voices.find(v=>v.id===undefined);if(!v)continue;v.id=a.id;}
  const truck=a.model==='npr'||a.model==='townace',f=(truck?48:72)+Math.max(0,Math.min(45,a.speed))*(truck?1.1:1.6);
- v.motor.frequency.setTargetAtTime(f,t,.2);v.harmonic.frequency.setTargetAtTime(f*2,t,.2);v.filter.frequency.setTargetAtTime(500+Math.min(45,Math.max(0,a.speed))*25,t,.2);
- v.pan.positionX.setTargetAtTime(a.x,t,.04);v.pan.positionY.setTargetAtTime(0,t,.04);v.pan.positionZ.setTargetAtTime(a.z,t,.04);
- v.gain.gain.setTargetAtTime(worldMix.traffic*clamp01((60-a.d)/15),t,.08);}
+ targetAudio(v.motor.frequency,f,t,.2);targetAudio(v.harmonic.frequency,f*2,t,.2);targetAudio(v.filter.frequency,500+Math.min(45,Math.max(0,a.speed))*25,t,.2);
+ targetAudio(v.pan.positionX,a.x,t,.04);targetAudio(v.pan.positionY,0,t,.04);targetAudio(v.pan.positionZ,a.z,t,.04);
+ targetAudio(v.gain.gain,worldMix.traffic*clamp01((60-Math.sqrt(a.d2))/15),t,.08);}
  }
 }

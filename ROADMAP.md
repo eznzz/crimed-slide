@@ -453,3 +453,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Audio balance audition: collision .20 -> .10, exhaust .55 -> .85 to reverse perceived loudness hierarchy. In-game verification pending.
 
 - Audio Performance V2: deduplicate identical AudioParam targets, reuse meter arrays, avoid temporary grain-selection arrays, report decoded cache PCM bytes and hit/failure counts. Previous main CI and Alpha successful; V2 validation pending.
+
+- Audio Performance V3: fixed four-slot nearest NPC selection (no full sort), squared-distance rejection, exact traffic parameter deduplication, six reusable exhaust gain nodes and shared linear impact gain. V2 CI/Alpha passed; V3 pending. Persistent disk cache and adaptive voice reduction deferred to profiling.

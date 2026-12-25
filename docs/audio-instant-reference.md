@@ -52,3 +52,5 @@ Audio performance V1: mission-local AudioCache deduplicates fetch/decode, max fo
 Latest audition: collision .10, scrape .007, exhaust .85. Perceived loudness not yet measured.
 
 Audio Performance V2: exact-target automation deduplication (no quantization), reusable 4096-sample meter arrays, allocation-free grain index selection, Audio cache ready console statistics (recorded decoded PCM only). Gains unchanged.
+
+Audio Performance V3: bounded nearest-four NPC selection preserves 60m HRTF range, 30Hz updates and voice limit; reusable exhaust gain pool and shared impact gain preserve original gain values. Buffer sources remain single-use per Web Audio API.
