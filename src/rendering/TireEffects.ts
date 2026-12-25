@@ -54,8 +54,9 @@ export class TireEffects {
    wheel.steer.getWorldPosition(this.contact);const x=this.contact.x,z=this.contact.z,y=ground(x,z)+.018;
    const brake=speed>4&&physics.telemetry.acceleration<-3&&Math.abs(w.slip)>.12;
    const drift=speed>3&&Math.abs(w.slipAngle)>.18&&w.load>100;
+   const burnout=w.slip>.16&&w.load>100&&Math.abs(w.omega)>5;
    const width=this.widths.get(id)??.225;
-   if(brake||drift){
+   if(brake||drift||burnout){
     const last=this.previous.get(id);
     if(!last){this.runs.set(id,{distance:0,segments:[],strength:0});this.previous.set(id,new T.Vector3(x,y,z));}
     else{const dx=x-last.x,dz=z-last.z,len=Math.hypot(dx,dz);
@@ -73,9 +74,9 @@ export class TireEffects {
      }
     }
    }else{this.finish(id);this.previous.delete(id);this.edges.delete(id);}
-   const intensity=drift&&id.startsWith('R')?clamp((Math.abs(w.slipAngle)-.15)*3+Math.abs(w.slip)*.6):0;
+   const intensity=Math.max(drift&&id.startsWith('R')?clamp((Math.abs(w.slipAngle)-.15)*3+Math.abs(w.slip)*.6):0,burnout?clamp((w.slip-.12)*2)*clamp(w.load/1500):0);
    let carry=(this.carry.get(id)??0)+intensity*65*dt;
-   while(carry>=1){carry--;const p=this.particles.find(p=>p.life<=0);if(!p)break;p.life=2.2+Math.random()*1.3;p.age=0;p.size=.48+Math.random()*.38;const outward=new T.Vector3(id==='RL'?-1:1,0,1.3).transformDirection(rig.root.matrixWorld);p.vx=q.vx*.12+outward.x*2.2+(Math.random()-.5)*.6;p.vz=q.vz*.12+outward.z*2.2+(Math.random()-.5)*.6;p.sprite.position.set(x+(Math.random()-.5)*width,y+.16,z+(Math.random()-.5)*width);p.sprite.material.rotation=Math.random()*6.28;p.sprite.material.opacity=0;p.sprite.scale.setScalar(p.size);p.sprite.visible=true;}
+   while(carry>=1){carry--;const p=this.particles.find(p=>p.life<=0);if(!p)break;p.life=2.2+Math.random()*1.3;p.age=0;p.size=.48+Math.random()*.38;const outward=new T.Vector3(id.endsWith('L')?-1:1,0,1.3).transformDirection(rig.root.matrixWorld);p.vx=q.vx*.12+outward.x*2.2+(Math.random()-.5)*.6;p.vz=q.vz*.12+outward.z*2.2+(Math.random()-.5)*.6;p.sprite.position.set(x+(Math.random()-.5)*width,y+.16,z+(Math.random()-.5)*width);p.sprite.material.rotation=Math.random()*6.28;p.sprite.material.opacity=0;p.sprite.scale.setScalar(p.size);p.sprite.visible=true;}
    this.carry.set(id,carry);
   }
  }

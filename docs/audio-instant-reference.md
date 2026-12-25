@@ -16,3 +16,5 @@ Road & Tire V1: four wheel voices with stereo left/right pan (not full 3D), roll
 Road & Tire V2: centered road noise at .07, no wheel-load modulation of rolling bed; skid noise shaped by approximate six-band energy analysis of original recording, no pure tone or sample playback. Calibration fallback uses provisional EQ. Listening pending.
 
 V3 road: mono source duplicated to both channels, speed from hypot(vx,vz). Traffic gain .36. Skid: original WAV downmixed, energetic windows up to 180 ms, 50% overlap triangular crossfades, four wheel voices, slip-controlled gain. No full sprite repeats or pitch stretching. Window selection automatic, audition pending.
+
+Tire Contact V1: randomized grain duration and non-repeating adjacent window selection; wheelspin speed proxy enables audio near standstill. Approved gains unchanged.
