@@ -136,7 +136,7 @@ struct Renderer {
         jetLow+=(noise-jetLow)*dt/(.002+dt);
         jetMid+=(noise-jetMid)*dt/(.00035+dt);
         jetHigh+=(noise-jetHigh)*dt/(.000055+dt);
-        const double jet=activity*(.18*jetLow+.09*(jetMid-jetLow)+.025*(jetHigh-jetMid));
+        const double jet=activity*(.075*jetLow+.018*(jetMid-jetLow)+.003*(jetHigh-jetMid));
         const double exhaust=(.72+.28*sport)*legacyExhaust+.65*particleLow+.48*(particleMid-particleLow)+(.20+.30*sport)*(particleHigh-particleMid)+jet;
         const double targetShaft=std::clamp(engine.boost/.65,0.0,1.0);
         shaft+=(targetShaft-shaft)*dt/(.18+dt);
@@ -153,10 +153,10 @@ struct Renderer {
         const double valveTick=std::pow(std::max(0.0,std::cos(8*mechanicalPhase)),8);
         mechanicalNoise+=(noise-mechanicalNoise)*dt/(.00018+dt);
         metalEnvelope+=(particle-metalEnvelope)*dt/(.001+dt);
-        const double mechanical=.035*(particleMid-particleLow)+.018*metalEnvelope*(jetHigh-jetLow)
+        const double mechanical=.035*(particleMid-particleLow)+.004*metalEnvelope*(jetMid-jetLow)
             +(.013+.019*rpm/8000)*(1-.35*idle)*mechanicalMode.step(particleHigh-particleMid)
-            +.003*(noise-mechanicalNoise)*rpm/8000+.009*metalLow.step(particleHigh-particleMid)+.006*metalHigh.step(particleHigh-particleMid);
-        stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical*(.08+.22*(1-idle)*load);
+            +.0005*(noise-mechanicalNoise)*rpm/8000+.009*metalLow.step(particleHigh-particleMid)+.006*metalHigh.step(particleHigh-particleMid);
+        stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical*(.08+.22*(1-idle)*load)+.18*(particleLow-cycleBody)+.12*(particleMid-particleLow);
         const double acoustic=stems[0]+stems[1]+stems[2];
         return static_cast<float>(std::tanh(acoustic)*0.8);
     }
