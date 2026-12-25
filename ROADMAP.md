@@ -382,3 +382,5 @@ Initial World Audio mix (linear gains): master .75, environment .20, tires .35 (
 - AUD-INSTANT-01 VERIFY: supersedes earlier synthetic prototype; merge current main lighting changes into audio branch, preserve recorded-only runtime. CI and listening pending.
 
 - World Audio V1 CI maintenance (2026-12-25): retire six legacy SR20 / stock-4cyl archive import, inspection and staging workflows after deletion of their source archives. These workflows are incompatible with the recorded-only architecture; prevent failed push runs and accidental reintroduction of removed engine banks. Main CI and Alpha deployment passed on merge commit 211a1542. Future vehicle recording analysis requires new workflows for `audio-import/vehicles/`.
+
+- Traffic Audio V2 VERIFY: new car-passing-by.wav, provisional RMS-selected crossfaded loop, four nearest NPC slot voices, continuous distance gain and pan relative to player position; no additional Doppler until source review. Listening and loop calibration pending.

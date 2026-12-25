@@ -4,7 +4,7 @@ import {tunnelImpulse,acousticZones} from './SpatialAudio';
 import type {VehiclePhysics} from '../physics/VehiclePhysics';
 import type {SurfaceSample} from '../physics/SurfaceModel';
 import type {CarProfile} from '../vehicle/CarCatalog';
-import {DrivingLayers,clamp01} from './DrivingLayers';
+import {DrivingLayers,clamp01,type TrafficVisitor} from './DrivingLayers';
 export class DrivingAudio {
  constructor(_profile?:CarProfile){}
  muted=false; onBackfire?:()=>void;
@@ -25,6 +25,6 @@ export class DrivingAudio {
  impact(_speed:number):void{}
  update(p:VehiclePhysics,_throttle:number,surface:SurfaceSample,active:boolean,_mode=1,tunnel:boolean|number=false,_wall=0,_overpass=0){
  this.active=active&&!document.hidden;this.layers?.update(p,surface,this.active);const c=this.ctx;if(!c)return;const z=clamp01(Number(tunnel));this.dry?.gain.setTargetAtTime(1-(1-worldMix.tunnelDry)*z,c.currentTime,.12);this.tunnelSend?.gain.setTargetAtTime(this.active?z*worldMix.tunnelWet:0,c.currentTime,.12);this.tunnelGain?.gain.setTargetAtTime(1,c.currentTime,.12);}
- updateSpatial(camera:Camera,_car:Object3D){camera.getWorldPosition(this.listener);this.right.setFromMatrixColumn(camera.matrixWorld,0).normalize();}
- updateTraffic(visit?: (fn:(x:number,z:number,yaw:number,width:number,length:number)=>void)=>void){this.layers?.traffic(this.active?visit:undefined,this.listener,this.right);}
+ updateSpatial(camera:Camera,_car:Object3D){_car.getWorldPosition(this.listener);this.right.setFromMatrixColumn(camera.matrixWorld,0).normalize();}
+ updateTraffic(visit?: TrafficVisitor){this.layers?.traffic(this.active?visit:undefined,this.listener,this.right);}
 }

@@ -2,3 +2,5 @@
 Recorded ambience and skid loops; traffic pass-by one-shots triggered on approach, maximum four voices. Shared dry/tunnel mixer. Engines and generated road noise disabled. Original pass-by pitch retained pending listening; continuous spatial tracking, loop boundaries and calibration pending. No approved reference vehicle yet.
 
 Initial World Audio mix (linear gains): master .75, environment .20, tires .35 (slip-modulated), traffic .30 per pass-by (recorded envelope), tunnel wet send .30 and dry .75 at full blend; road, engine, collisions and exhaust disabled. Environment loop enabled with .3 s gain time constant; no seam crossfade yet. Listening and level calibration pending.
+
+Traffic V2 supersedes one-shots: strongest-window provisional 650 ms loop with 60 ms seam crossfade, mono downmix, nearest four NPCs within 45 m, continuous gain/pan and release. Source not auditioned; no extra Doppler. Slot IDs persist across frames but may be recycled.
