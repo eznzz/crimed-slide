@@ -40,7 +40,7 @@ export class TunnelV2{
  private red=new T.MeshStandardMaterial({color:0x8e2524,roughness:.65,emissive:0x4a0808,emissiveIntensity:.3});
  private housingMap=fixtureHousing();private housing=new T.MeshStandardMaterial({map:this.housingMap,roughness:.72,metalness:.25});
  private halo=fixtureHalo(STREET_LIGHT_COLOR);private haloGeometry=new T.PlaneGeometry(1,1);
- private ledMap=fixtureDiffuser();private led=new T.MeshBasicMaterial({color:STREET_LIGHT_COLOR,map:this.ledMap});
+ private ledMap=fixtureDiffuser();private led=new T.MeshBasicMaterial({color:STREET_LIGHT_COLOR,map:this.ledMap,fog:false});
  private green=new T.MeshBasicMaterial({color:0x69c6a2});
  private box=new T.BoxGeometry(1,1,1);
  private fan=new T.CylinderGeometry(.56,.56,2.6,16,1,true);
