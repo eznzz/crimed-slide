@@ -425,3 +425,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Collision V3 candidate: scrape layers reduced ~7–8 dB and ducked on impact; stronger bass/body, gong onset and peak compensation; streak sparks from oriented collision-box support point, not road station center. Actual mesh contact height remains approximate. CI/audition pending.
 
 - Collision V4 candidate: procedural per-impact composite PCM buffer with aligned gong, minimal dynamic scrape and 550ms ducking; procedural RGBA spark and contact flash textures. Removed floating tunnel halo planes while retaining physical LEDs and lighting. Full atlas, streak orientation, debris/dust and exact mesh contact deferred. CI and audition pending.
+
+- Collision FX V5 candidate: uploaded 4x4 RGBA atlas, pooled textured sprites, animated impact/scrape, debris/dust. Contact footprint unchanged. CI and visual audition pending.

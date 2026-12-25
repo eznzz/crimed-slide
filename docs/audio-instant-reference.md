@@ -28,3 +28,5 @@ Collision V2: triangle body resonance, filtered noise transient, damped gong and
 Collision V3: reduced scrape, impact ducking, boosted low/body and gong onset compensation. Road FX origin uses oriented vehicle collision footprint; height remains approximate. Line streaks replace square points.
 
 Collision V4: one composite PCM buffer per impact, speed-dependent modal decay and noise with onset-aligned gong; scrape gains .07/.05, 550ms ducking. Candidate only.
+
+Collision FX V5 uses public/textures/collision-atlas.png, 4x4 UV tiles; audio unchanged.
