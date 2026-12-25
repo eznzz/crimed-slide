@@ -439,3 +439,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Exhaust Backfire V1 audio: existing single-shot.mp3 copied to runtime; predecoded once, shared flame event, six voice cap, fixed bus .35 and modest randomized rate. CI and audition pending.
 
 - Exhaust Backfire V1.2: single-shot_low.wav replaces MP3 at unity playback rate; age existing flame before triggering new event, preserve first frame and prevent overlapping flashes with 25ms minimum dark interval. Audio/visual audition and CI pending.
+
+- Collision Audio V7: 18 recorded impacts, three per direction/severity, fixed rate, 4 voices, 250ms gate, recorded scrape, old assets fallback. Road direction uses local normal projection; NPC/arena default frontal. LFE excluded. CI/audition pending; asset redistribution rights must be verified before public release.

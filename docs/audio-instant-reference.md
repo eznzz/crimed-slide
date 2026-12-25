@@ -38,3 +38,5 @@ Collision simplified: fixed-rate gong and quiet tomb loop with contact fade. Exh
 Exhaust uses single-shot.mp3 predecoded on unlock, triggered by ExhaustFlame.onFire; world bus gain .35, max six voices. No synthesis.
 
 Exhaust V1.2 supersedes previous MP3: single-shot_low.wav, unity playback rate, same fire callback, first frame preserved, non-overlapping flame events. Existing gain and voice cap retained.
+
+Collision V7 supersedes simplified gong: six banks, thresholds 3/8 m/s, no immediate repeat per bank, gain .32, scrape .0224, no synthesis or LFE. NPC/arena direction unavailable, frontal fallback. Original assets retained.
