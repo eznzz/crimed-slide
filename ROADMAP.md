@@ -485,3 +485,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Stock calibration audit S1: V12 CI and Alpha passed. Add inventory of all 13 stock GLBs (including FD), front/rear lamp and exhaust candidate bounds; upload report in CI. Stock runtime unchanged pending evidence; legacy single exhaust and 12 mirrored rear UV profiles identified. No visual acceptance.
 
 - Stock S2–S4 partial: S1 CI/Alpha passed. Enable audited stock exhaust candidates for Evo VI, FD, BRZ; preserve legacy fallback on other stock cars. Enable stock diagnostic markers, retain existing rear UV profiles. Extend stock audit to unnamed rear-low meshes. Actual outlet count and visual alignment pending.
+
+- Stock S5–S7 partial: previous CI passed. Add exact S15 Object_225 and M3 Object_122 nickel bindings; Z432/S13/NSX remain unverified candidates. Extend audit with rear-low vertex cell distributions for merged underbody primitives. Seven stock models still lack accepted binding; no lamp UV changes or visual acceptance.

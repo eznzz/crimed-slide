@@ -2,7 +2,7 @@ import * as T from 'three';
 function materialsMatch(o:T.Mesh,name:string){return (Array.isArray(o.material)?o.material:[o.material]).some(m=>m.name.toLowerCase()===name);}
 export function stockExhaustCandidate(car:string,node:string,material:string){
  const n=node.toLowerCase(),m=material.toLowerCase();
- return car==='stock-evo6'?n.includes('exhausta_chrome')&&m==='ext_chrome':car==='stock-fd'?n.includes('exhausts6')&&m==='mazdam_opaque_nickelsmooth_max1':car==='stock-brz'?m==='mi_exhaust_dp.358':false;
+ return car==='stock-s15'?n==='object_225'&&m==='m_opaque_nickelsmooth_max':car==='stock-m3'?n==='object_122'&&m==='m_opaque_nickelsmooth_max.001':car==='stock-evo6'?n.includes('exhausta_chrome')&&m==='ext_chrome':car==='stock-fd'?n.includes('exhausts6')&&m==='mazdam_opaque_nickelsmooth_max1':car==='stock-brz'?m==='mi_exhaust_dp.358':false;
 }
 export type ExhaustOutlet={position:T.Vector3;diameter:number;direction:T.Vector3};
 // Estimate the terminal plane from the covariance of a thin terminal slice.
