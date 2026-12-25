@@ -58,6 +58,7 @@ export class VehicleLights{
  const width=customBounds?customBounds.max.x-customBounds.min.x:bounds.max.x-bounds.min.x;
  const redAnchors:T.Vector3[]=[];const customRearSizes=new Map<T.Vector3,T.Vector2>();
  const anchors={front:[] as T.Vector3[],rear:[] as T.Vector3[]};
+ const visibleFront:T.Mesh[]=[];
  this.body.traverse(o=>{
  if(!(o instanceof T.Mesh)||Array.isArray(o.material)||!(o.material instanceof T.MeshStandardMaterial))return;
  const name=o.name.toLowerCase(),mat=o.material.name.toLowerCase();
@@ -72,7 +73,7 @@ export class VehicleLights{
  a.z=this.body.worldToLocal(new T.Vector3(box.min.x,box.min.y,kind==='rear'?box.max.z:box.min.z)).z;
  anchors[kind].push(a);if(kind==='rear')redAnchors.push(a);
  copy.emissive.set(kind==='rear'?0xff0803:0xfff0d8);copy.emissiveIntensity=kind==='rear'?(this.v14?.85:1.8):(this.v14?1.5:2.5);
- if(kind==='rear'){copy.opacity=.45;copy.roughness=.18;this.rear.push(copy);}else{copy.opacity=.65;this.front.push(copy);}
+ if(kind==='rear'){copy.opacity=.45;copy.roughness=.18;this.rear.push(copy);}else{copy.opacity=.65;this.front.push(copy);visibleFront.push(o);}
  }
  o.material=copy;return;
  }
@@ -83,19 +84,19 @@ export class VehicleLights{
  vec4 nsxTex = texture2D(emissiveMap, vEmissiveMapUv);
  float nsxMask = 1.0-smoothstep(0.12,0.42,dot(nsxTex.rgb,vec3(0.2126,0.7152,0.0722)));
  totalEmissiveRadiance *= nsxMask;
- #endif`);};copy.customProgramCacheKey=()=> 'nsx-dark-projector-mask-v1';}copy.emissiveIntensity=this.enabled?(this.v14?1.5:2.5):0;o.material=copy;this.front.push(copy);const b=new T.Box3().setFromObject(o);if(!b.isEmpty())anchors.front.push(this.body.worldToLocal(b.getCenter(new T.Vector3())));}
+ #endif`);};copy.customProgramCacheKey=()=> 'nsx-dark-projector-mask-v1';}copy.emissiveIntensity=this.enabled?(this.v14?1.5:2.5):0;o.material=copy;this.front.push(copy);visibleFront.push(o);const b=new T.Box3().setFromObject(o);if(!b.isEmpty())anchors.front.push(this.body.worldToLocal(b.getCenter(new T.Vector3())));}
  return;
  }
  }
  // AE86 popup reflector is separated from bumper lamps and painted lids.
  if(this.car==='stock-ae86'&&this.popup&&/^object_63(?:_\d+)?-popup-moving$/.test(name)&&mat==='mat_lights.191'){
- const copy=o.material.clone();copy.emissive.set(0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=this.enabled?(this.v14?1.5:2.5):0;o.material=copy;this.front.push(copy);return;
+ const copy=o.material.clone();copy.emissive.set(0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=this.enabled?(this.v14?1.5:2.5):0;o.material=copy;this.front.push(copy);visibleFront.push(o);return;
  }
  if(this.car==='stock-ae86'&&this.popup&&/^object_60(?:_\d+)?-popup-moving$/.test(name)&&mat==='mat_glass.210'){
  const glass=o.material.clone();glass.metalness=0;glass.transparent=true;glass.opacity=Math.min(glass.opacity,.16);glass.depthWrite=false;if(glass instanceof T.MeshPhysicalMaterial)glass.transmission=0;glass.needsUpdate=true;o.material=glass;return;
  }
  if(this.car==='stock-fc3s'&&/popup-preview$/.test(name)){
- if(mat==='fcmat_lights_150'){const copy=o.material.clone();copy.emissive.set(0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=this.enabled?(this.v14?1.5:2.5):0;o.material=copy;this.front.push(copy);}
+ if(mat==='fcmat_lights_150'){const copy=o.material.clone();copy.emissive.set(0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=this.enabled?(this.v14?1.5:2.5):0;o.material=copy;this.front.push(copy);visibleFront.push(o);}
  if(mat==='light_glass'){const glass=o.material.clone();glass.metalness=0;glass.transparent=true;glass.opacity=Math.min(glass.opacity,.16);glass.depthWrite=false;if(glass instanceof T.MeshPhysicalMaterial)glass.transmission=0;o.material=glass;}
  return;
  }
@@ -139,7 +140,7 @@ export class VehicleLights{
  if(packedRear||packedFront)return;
  if(stock&&rear){if(nativeMap){const original=o.material.clone();original.emissiveIntensity=0;o.material=original;}return;}
  const copy=o.material.clone();copy.emissive.set(nativeMap?0xffffff:rear?0xff0803:0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=rear?(this.v14?.85:1.8):(this.v14?1.5:2.5);o.material=copy;
- (rear?this.rear:this.front).push(copy);
+ (rear?this.rear:this.front).push(copy);if(!rear)visibleFront.push(o);
  });
  const rearList=redAnchors.length?redAnchors:anchors.rear;
  const paired=[-1,1].map(side=>rearList.filter(p=>(p.x-center.x)*side>0).sort((a,b)=>Math.abs(a.x-center.x-side*width*.34)-Math.abs(b.x-center.x-side*width*.34))[0]);
@@ -159,8 +160,15 @@ export class VehicleLights{
  if(!frontOverride&&this.car==='stock-ae86'&&this.popup&&holder){frontAnchor.set(side*.495,.68,-1.89).add(holder.position);}
  if(!frontOverride&&this.car==='stock-fc3s'&&holder){frontAnchor.set(side*.527,.65,-1.84).add(holder.position);}
  const lamp=new T.SpotLight(0xffefd8,this.v14?480:950,65,.32,.55,2);lamp.position.copy(frontAnchor);lamp.position.z-=.06;lamp.target.position.set(frontAnchor.x,frontAnchor.y-.49,frontAnchor.z-22);this.body.add(lamp,lamp.target);this.beams.push(lamp);
+ // Visible glints are independent of road beam anchors. Only explicitly
+ // bound emissive front meshes qualify; never fall back to bumper/body bounds.
+ const glintBox=new T.Box3(),glintV=new T.Vector3(),glintTransform=new T.Matrix4();
+ for(const mesh of visibleFront){glintTransform.copy(this.body.matrixWorld).invert().multiply(mesh.matrixWorld);const pos=mesh.geometry.getAttribute('position');for(let i=0;i<pos.count;i++){glintV.fromBufferAttribute(pos,i).applyMatrix4(glintTransform);if((glintV.x-center.x)*side>width*.12&&glintV.z<center.z-Math.abs(rearZ-frontZ)*.25)glintBox.expandByPoint(glintV);}}
+ if(!glintBox.isEmpty()){
+ const glintAnchor=glintBox.getCenter(new T.Vector3());glintAnchor.z=glintBox.min.z-.015;
  const frontGlint=new T.SpriteMaterial({map:rearGlintTexture(),color:0xffffff,opacity:this.enabled&&(!this.popup||this.popup.ready)?.65:0,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});
- const frontSprite=new T.Sprite(frontGlint);frontSprite.name='player-front-glint';frontSprite.position.copy(frontAnchor);frontSprite.position.z-=.045;frontSprite.scale.set(.18,.13,1);this.body.add(frontSprite);this.frontGlints.push(frontGlint);
+ const frontSprite=new T.Sprite(frontGlint);frontSprite.name='player-front-glint';frontSprite.position.copy(glintAnchor);frontSprite.scale.set(.18,.13,1);this.body.add(frontSprite);this.frontGlints.push(frontGlint);}
+
  const tail=new T.PointLight(0xff1308,this.v14?.65:1.2,2.2,2);tail.position.copy(rearAnchor);tail.position.z+=.025;this.body.add(tail);this.tails.push(tail);
  const material=new T.SpriteMaterial({map:rearGlintTexture(),color:0xff1608,opacity:.75,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});const sprite=new T.Sprite(material);sprite.name='player-rear-glint';sprite.position.copy(rearAnchor);sprite.position.z+=this.car==='stock-s15'?.075:.035;const size=measured?customRearSizes.get(measured):undefined;sprite.scale.set(rearOverride?.size?.[0]??size?.x??(this.car==='stock-fd'?.22:.26),rearOverride?.size?.[1]??size?.y??(this.car==='stock-fd'?.12:.17),1);if(new URLSearchParams(location.search).get('vehicleCal')==='1')console.info('Lamp calibration',this.car,side,{front:frontAnchor.toArray(),rear:sprite.position.toArray(),size:sprite.scale.toArray(),source:rearOverride?'override':uv&&profile&&holder?'stock-uv':measured&&!this.car.startsWith('stock-')?'geometry':'fallback',frontSource:frontOverride?'override':frontUV&&profile&&holder&&!this.popup?'stock-uv':anchors.front.some(p=>(p.x-center.x)*side>0)?'geometry':'fallback'});this.body.add(sprite);this.glints.push(material);{calibrationMarker(this.body,lamp.position,new T.Vector3(0,0,-1),0x66ccff,!!frontOverride||!!(frontUV&&profile&&holder&&!this.popup)||anchors.front.some(p=>(p.x-center.x)*side>0));calibrationMarker(this.body,sprite.position,new T.Vector3(0,0,1),0xff3020,!!rearOverride||(!this.car.startsWith('stock-')&&!!measured)||!!(uv&&profile&&holder));}
  }
