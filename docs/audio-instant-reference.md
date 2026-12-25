@@ -8,3 +8,5 @@ Traffic V2 supersedes one-shots: strongest-window provisional 650 ms loop with 6
 Traffic V3 supersedes V2 loop: original recording plays once per encounter, rate .15–4 follows estimated closest approach and exit; RMS peak is provisional. No independent Doppler or pitch-preserving stretch. Listening pending.
 
 Traffic V4 supersedes V3: procedural triangle/sine motor and filtered broadband noise, four pooled sources, approximate relative radial Doppler, 45 m range, existing mixer/tunnel. Reference WAVs are listening targets, not runtime samples; coefficients provisional, not verified against reference waveforms.
+
+V5: model-linked HRTF emitters in listener-relative coordinates, speed-driven source tone, two provisional vehicle classes, no artificial Doppler. Ambient gain .45 independent of driving-active gate; master mute still applies. Listening pending.

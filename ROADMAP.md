@@ -391,3 +391,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Traffic V3 VERIFY: remove repeating traffic loop; one original pass recording per encounter, estimated closest approach and exit from relative position history, adaptive playback rate and continuous spatial gain/pan. Peak estimated from RMS; rate changes pitch; listening and CI pending.
 
 - Traffic V4 experimental: user approved synthetic reference WAV timbre; replace pass-by playback with four continuous motor/noise voices, relative radial Doppler, distance gain and pan. Reference recordings retained; exact timbre match and listening/CI pending.
+
+- Traffic V5 experiment: model-linked HRTF emitters, source tone driven by NPC absolute speed and vehicle class, remove relative-motion pitch modulation; ambience independent of driving-active gate and raised .20 to .45. Verify listening and CI; actual ambience silence cause not confirmed.
