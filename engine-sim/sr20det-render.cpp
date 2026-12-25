@@ -33,6 +33,9 @@ struct Renderer {
     double runnerTone[4]={}, pulseGain[4]={1,1,1,1}, pulseTarget[4]={1,1,1,1}, previousPulse[4]={};
     uint32_t pulseRng=0x9e3779b9u;
     double stems[7]={};
+    double v13Blend=0,v13DC=0,v13Slow=0,v13MetalDC=0;
+    double v13Age[4]={1,1,1,1},v13Power[4]={},v13Width[4]={.001,.001,.001,.001};
+    Resonator v13Bass,v13Chest,v13Shell,v13Edge;
     double blockLow=0,blockMid=0,bodyLow=0,bodyMid=0;
     double eventAge[4]={1,1,1,1},eventPower[4]={},eventWidth[4]={.004,.004,.004,.004};
     double particleDC=0,particleLow=0,particleMid=0,particleHigh=0,jetLow=0,jetMid=0,jetHigh=0,metalEnvelope=0;
@@ -46,6 +49,7 @@ struct Renderer {
     int echo=1;
     explicit Renderer(double sampleRate):rate(sampleRate){
         // Effective pipe lengths 1.65 m, 0.62 m, 0.25 m; hot gas c=440 m/s.
+        v13Bass.configure(105,1.3,rate);v13Chest.configure(330,1.5,rate);v13Shell.configure(760,1.7,rate);v13Edge.configure(1450,1.5,rate);
         pipe.configure(440.0/(4*1.65),2.0,rate);
         mid.configure(440.0/(4*.62),2.8,rate);
         upper.configure(440.0/(4*.25),3.0,rate);
@@ -73,13 +77,16 @@ struct Renderer {
         delay[cursor]=x;cursor=(cursor+1)%1024;
         const double u=std::clamp((rpm-3900.0)/2200.0,0.0,1.0);
         const double sport=u*u*(3-2*u)*(.35+.65*load);
-        double runnerMix=0,particle=0,activity=0;
+        double runnerMix=0,particle=0,activity=0,burst=0,structure=0,turbulence=0;
+        const double active=(targetLoad<.015&&rpm>1800)?0:1;v13Blend+=(active-v13Blend)*dt/(.045+dt);
         for(int i=0;i<4;i++){
             const double p=engine.exhaustPulse[i];
             runnerDC[i]+=(p-runnerDC[i])*dt/(.025+dt);
             // Acoustic variation only: one bounded gain target per exhaust event.
             if(p>100 && previousPulse[i]<=100){pulseRng^=pulseRng<<13;pulseRng^=pulseRng>>17;pulseRng^=pulseRng<<5;pulseTarget[i]=1+(.06+.13*sport)*(2*double(pulseRng)/4294967295.0-1);pulseRng^=pulseRng<<13;pulseRng^=pulseRng>>17;pulseRng^=pulseRng<<5;widthTarget[i]=1+(.15+.18*sport)*(2*double(pulseRng)/4294967295.0-1);}
-            if(p>100 && previousPulse[i]<=100){eventAge[i]=0;eventPower[i]=std::clamp(p/180000.0,.03,2.0);eventWidth[i]=.0035*widthTarget[i];}
+            if(p>100 && previousPulse[i]<=100){eventAge[i]=0;eventPower[i]=std::clamp(p/180000.0,.03,2.0);eventWidth[i]=.0035*widthTarget[i];v13Age[i]=0;v13Power[i]=(.13+.9*load)*pulseTarget[i];v13Width[i]=(.0014-.0009*load)*widthTarget[i];}
+            v13Age[i]+=dt;const double q=v13Age[i]/v13Width[i];
+            if(q<40){const double front=q*std::exp(1-q),tail=(q/3)*std::exp(1-q/3);burst+=v13Power[i]*(front-.65*tail);structure+=v13Power[i]*(front-.45*(q/1.8)*std::exp(1-q/1.8));turbulence+=v13Power[i]*tail;}
             eventAge[i]+=dt;
             const double z=eventAge[i]/eventWidth[i];
             const double envelope=z<30?z*std::exp(1-z):0;
@@ -169,6 +176,21 @@ struct Renderer {
         stems[4]=mechanical*(.08+.22*(1-idle)*load);
         stems[5]=turbo+intake+blowoff;
         stems[6]=.12*(bodyLow-cycleBody)+.045*(bodyMid-bodyLow);
+        // V13: independent event excitation, not a filtered copy of collector pressure.
+        v13DC+=(burst-v13DC)*dt/(.025+dt);const double pulse=burst-v13DC;
+        v13Slow+=(pulse-v13Slow)*dt/(.003+dt);
+        v13MetalDC+=(structure-v13MetalDC)*dt/(.001+dt);
+        const double impact=structure-v13MetalDC;
+        const double bass=v13Bass.step(pulse),chest=v13Chest.step(pulse-v13Slow),shell=v13Shell.step(impact),edge=v13Edge.step(impact);
+        const double gain=.55+.65*load,blend=v13Blend;
+        // Reduce dominant legacy pressure only in active combustion regimes.
+        stems[0]*=1-.65*blend;stems[2]*=1-.70*blend;stems[3]*=1-.70*blend;
+        stems[0]+=blend*gain*(.50*pulse+.65*bass);
+        stems[1]+=blend*gain*(.48*chest+.32*shell);
+        stems[2]+=blend*gain*(.50*(pulse-v13Slow)+.40*chest);
+        stems[3]+=blend*gain*(.65*bass+.55*pulse+.32*chest+.12*turbulence*(jetMid-jetLow));
+        stems[4]+=blend*gain*(.30*shell+.17*edge+.12*impact);
+        stems[6]+=blend*gain*.18*bass;
         double acoustic=0;for(double stem:stems)acoustic+=stem;
         return static_cast<float>(acoustic*.32);
     }

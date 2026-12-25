@@ -27,3 +27,6 @@ One weak image-source ground path per continuous source, delay from excess geome
 
 ## V12.2 diagnostic package
 CI renders eight float WAV planes at eight operating points, measures band energy, RMS, peak, crest factor, DC, over-full-scale samples and idle-period correlation; logs source-sum error and average WASM block time. Reference I4 idle read from archive when present. Raw WASM only; browser final mix, backfire, sweeps and spatial acceptance remain pending.
+
+## V13.0 primary excitation prototype
+Preserve baseline/v12-coast-approved and tunnel. New per-cylinder exhaust-event bipolar pressure excitation, separate structural transient and event-gated turbulence; damped modes 105/330/760/1450 Hz. Reduce legacy narrowband pressure in active regimes only; smoothly return to legacy coast above 1800 RPM with closed throttle. Coefficients and modal frequencies are experimental, not measured SR20 transfer functions. Existing diagnostic workflow must measure before acceptance. Backfire redesign remains separate.
