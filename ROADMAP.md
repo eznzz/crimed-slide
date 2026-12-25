@@ -467,3 +467,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Audio Reference V1.0 cleanup CI 51796290967: npm test passed; build failed TS2307 SpatialAudio legacy Synthesis import. Inline identical clamp helper without restoring legacy module. Revalidation pending.
 
 - Vehicle Lighting & Exhaust Calibration V1 VERIFY: custom rear glints use independent measured side anchors and lens surface depth; custom exhaust terminal vertex clustering in body-local space with multi-outlet flame planes and existing single audio event. Stock unchanged. Prior audio cleanup CI/Alpha passed. Per-model visual acceptance pending.
+
+- Vehicle Lighting & Exhaust V2–V4 package VERIFY: V1 CI/Alpha passed. Material-group-aware outlet detection, independent terminal depth, diameter-based flame width, distributed flash lights, measured rear glint dimensions and opt-in vehicleCal console diagnostics. Synthetic geometry tests added; actual eight-model audit and axis fitting pending. Audio untouched.

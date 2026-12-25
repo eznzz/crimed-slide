@@ -1,4 +1,4 @@
-import {exhaustAnchors} from '../vehicle/ExhaustAnchors';
+import {exhaustOutlets} from '../vehicle/ExhaustAnchors';
 import * as T from 'three';
 export class ExhaustFlame{
  onFire?:(row:number)=>void;
@@ -6,7 +6,7 @@ export class ExhaustFlame{
  private atlas=new T.TextureLoader().load(import.meta.env.BASE_URL+'textures/exhaust-flame-atlas.png');
  private material=new T.MeshBasicMaterial({map:this.atlas,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false});
  private smoke=new T.Group();private puffs:{sprite:T.Sprite;age:number}[]=[];private smokeIndex=0;
- private extraPlanes:T.Group[]=[];private planes=new T.Group();private life=0;private duration=.12;private row=0;private previous=0;private cooldown=0;private pops=0;
+ private extraPlanes:T.Group[]=[];private outletScales:number[]=[1];private extraLights:T.PointLight[]=[];private planes=new T.Group();private life=0;private duration=.12;private row=0;private previous=0;private cooldown=0;private pops=0;
  constructor(private body:T.Object3D,private car='240sx',_wangan=false){
  this.atlas.colorSpace=T.SRGBColorSpace;this.atlas.generateMipmaps=false;this.atlas.minFilter=T.LinearFilter;
  const geo=new T.PlaneGeometry(1,1);geo.translate(.5,0,0);geo.rotateY(-Math.PI/2);
@@ -19,18 +19,18 @@ export class ExhaustFlame{
  if(!tips.isEmpty()){p.x=(tips.min.x+tips.max.x)/2;p.y=(tips.min.y+tips.max.y)/2;p.z=tips.max.z;}
  }
  this.root.position.copy(this.body.worldToLocal(p));
- if(!this.car.startsWith('stock-')){const outlets=exhaustAnchors(this.body,this.car);if(outlets.length){this.root.position.copy(outlets[0]);for(const outlet of outlets.slice(1)){const clone=this.planes.clone();clone.position.copy(outlet).sub(outlets[0]);this.root.add(clone);this.extraPlanes.push(clone);}}}
+ if(!this.car.startsWith('stock-')){const outlets=exhaustOutlets(this.body,this.car);if(outlets.length){this.root.position.copy(outlets[0].position);this.outletScales=outlets.map(o=>T.MathUtils.clamp(o.diameter/.10,.65,1.35));for(const outlet of outlets.slice(1)){const clone=this.planes.clone();clone.position.copy(outlet.position).sub(outlets[0].position);this.root.add(clone);this.extraPlanes.push(clone);const light=this.light.clone();light.position.copy(clone.position);this.root.add(light);this.extraLights.push(light);}}if(new URLSearchParams(location.search).get('vehicleCal')==='1')console.info('Exhaust calibration',this.car,outlets.map(o=>({position:o.position.toArray(),diameter:o.diameter,direction:o.direction.toArray()})));}
  this.body.add(this.root);}
 
- setWarmupLight(active:boolean){this.root.visible=active;this.planes.visible=false;for(const p of this.extraPlanes)p.visible=false;this.light.intensity=0;}
- fire(row=0){this.row=row;this.duration=row===2?.09:.14;this.life=this.duration;this.root.visible=true;this.planes.visible=true;this.planes.scale.set(.42,.42,.32+Math.random()*.16);for(const p of this.extraPlanes){p.visible=true;p.scale.copy(this.planes.scale);}const puff=this.puffs[this.smokeIndex++%this.puffs.length];if(puff){puff.age=0;puff.sprite.position.set(0,0,.06);puff.sprite.scale.setScalar(.10);puff.sprite.visible=true;}this.onFire?.(row);}
+ setWarmupLight(active:boolean){this.root.visible=active;this.planes.visible=false;for(const p of this.extraPlanes)p.visible=false;this.light.intensity=0;for(const l of this.extraLights)l.intensity=0;}
+ fire(row=0){this.row=row;this.duration=row===2?.09:.14;this.life=this.duration;this.root.visible=true;this.planes.visible=true;this.planes.scale.set(.42,.42,.32+Math.random()*.16);for(let i=0;i<this.extraPlanes.length;i++){const p=this.extraPlanes[i];p.visible=true;p.scale.copy(this.planes.scale);p.scale.x*=this.outletScales[i+1];p.scale.y*=this.outletScales[i+1];}this.planes.scale.x*=this.outletScales[0];this.planes.scale.y*=this.outletScales[0];const puff=this.puffs[this.smokeIndex++%this.puffs.length];if(puff){puff.age=0;puff.sprite.position.set(0,0,.06);puff.sprite.scale.setScalar(.10);puff.sprite.visible=true;}this.onFire?.(row);}
  update(dt:number,throttle=0,rpm=0,active=true){dt=Math.max(0,Math.min(.1,dt));this.cooldown-=dt;for(const p of this.puffs){p.age=active&&this.car!=='leaf'?p.age+dt:1;const t=p.age/.32;p.sprite.visible=t<1;if(t<1){p.sprite.position.set(0,.10*t,.06+.36*t);p.sprite.scale.setScalar(.10+.20*t);p.sprite.material.opacity=.13*Math.min(1,t*8)*(1-t)*(1-t);}}this.life=Math.max(0,this.life-dt);
  if(!active||this.car==='leaf'){this.previous=0;this.pops=0;this.life=0;this.cooldown=0;}else{
  if(this.previous>.65&&throttle<.2&&rpm>.65){this.pops=1+Math.floor(Math.random()*3);this.cooldown=0;}
  if(throttle>.3)this.pops=0;
  if(this.cooldown<=0&&this.life<=0){if(throttle>.8&&rpm>=.985){this.fire(2);this.cooldown=this.duration+.025+Math.random()*.045;}else if(this.pops>0){this.fire(1);this.pops--;this.cooldown=this.duration+.025+Math.random()*.10;}}
  this.previous=throttle;}
- const k=this.life/this.duration;const progress=1-k,attack=T.MathUtils.smoothstep(progress,0,.125),release=1-T.MathUtils.smoothstep(progress,.75,1),envelope=(.35+.65*attack)*release;this.root.visible=k>0||this.puffs.some(p=>p.sprite.visible);this.planes.visible=k>0;for(const p of this.extraPlanes)p.visible=k>0;this.light.intensity=k>0?envelope*k*3:0;this.material.opacity=k>0?envelope:0;
+ const k=this.life/this.duration;const progress=1-k,attack=T.MathUtils.smoothstep(progress,0,.125),release=1-T.MathUtils.smoothstep(progress,.75,1),envelope=(.35+.65*attack)*release;this.root.visible=k>0||this.puffs.some(p=>p.sprite.visible);this.planes.visible=k>0;for(const p of this.extraPlanes)p.visible=k>0;this.light.intensity=k>0?envelope*k*3/(1+this.extraLights.length):0;for(const l of this.extraLights)l.intensity=this.light.intensity;this.material.opacity=k>0?envelope:0;
  const frame=Math.min(7,Math.floor((1-k)*8));this.atlas.repeat.set(248/2048,248/1024);this.atlas.offset.set((frame*256+4)/2048,((3-this.row)*256+4)/1024);
  }
 }
