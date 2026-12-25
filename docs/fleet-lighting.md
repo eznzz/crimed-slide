@@ -38,3 +38,5 @@ Stock S20–S22 partial: source audit found FC3S/R34/STI/BRZ four candidates eac
 S23–S25 partial: stock count assertions 11/11 passed. Custom source GLB integration audit added; reports raw extraction before runtime VeilSide mirror. AE86/Abarth stock unresolved; no new coordinates invented.
 
 S26–S28 partial: six custom counts locked; GT3 RS trial terminal-gap splitting, custom rear-low and terminal vertex inventory added for unnamed RX7 geometry. No new guessed anchors; mirror retained. CI pending.
+
+S29–S31 partial: GT3 RS two tips confirmed by source audit. VeilSide Object_108/material positive-X candidate from terminal audit; exact binding trial, mirror legacy fallback only. Source test asserts one positive-X outlet. Visual right-side confirmation still required.

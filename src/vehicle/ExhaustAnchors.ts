@@ -25,6 +25,7 @@ export function exhaustOutlets(body:T.Object3D,car:string):ExhaustOutlet[]{
  const named=(name:string)=>/^(exh1|exh2|exhw|exhaust|ext_exhaust|ae86mi_exhaust1|exh_hks)$/.test(name.toLowerCase());const node=/exhaust|muffler|tailpipe/.test(o.name.toLowerCase());if(car==='ae86'&&!/sk_exhaust_/i.test(o.name))return;
  const add=(start:number,count:number)=>{const index=o.geometry.index;for(let i=start;i<Math.min(start+count,index?.count??p.count);i++){v.fromBufferAttribute(p,index?index.getX(i):i).applyMatrix4(m);if(Number.isFinite(v.x+v.y+v.z))candidates.push(v.clone());}};
  if(car==='911'&&!materialsMatch(o,'exhaust'))return;
+ if(car==='rx7'){if(o.name.toLowerCase()==='object_108'&&materialsMatch(o,'material'))add(0,o.geometry.index?.count??p.count);return;}
  if(car.startsWith('stock-')){if(Array.isArray(o.material)){for(const g of o.geometry.groups)if(stockExhaustCandidate(car,o.name,o.material[g.materialIndex??0]?.name??''))add(g.start,g.count);}else if(stockExhaustCandidate(car,o.name,o.material.name))add(0,o.geometry.index?.count??p.count);return;}
  if(Array.isArray(o.material)){for(const g of o.geometry.groups)if(named(o.material[g.materialIndex??0]?.name??'')||node)add(g.start,g.count);}else if(named(o.material.name)||node)add(0,o.geometry.index?.count??p.count);
  });

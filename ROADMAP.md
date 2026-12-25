@@ -503,3 +503,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - S23–S25 partial: S20–S22 CI/Alpha passed, all 11 stock count assertions passed. Add custom source GLB extraction integration audit for eight cars. AE86/Abarth stock remain unresolved; no guessed anchors. VeilSide mirror preserved, visual validation pending.
 
 - S26–S28 partial: custom audit CI/Alpha passed. Six custom count assertions added; GT3 RS terminal-gap split trial (not yet confirmed). Extend custom terminal audit to identify unnamed VeilSide exhaust; preserve right-side fallback. Stock AE86/Abarth and optics remain open.
+
+- S29–S31 partial: S26–S28 CI/Alpha passed; GT3 RS two tips confirmed (78.5 mm). VeilSide Object_108/material audited at positive X, trial exact binding; mirror fallback only to avoid double mirror of measured right-side geometry. Assert GT3 RS and RX7 counts/right side. AE86/Abarth stock and optics open. CI/visual pending.
