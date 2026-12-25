@@ -78,7 +78,11 @@ export class VehicleLights{
  if(this.popup&&this.car==='stock-nsx'){
  let moving=false;for(let n:T.Object3D|null=o;n;n=n.parent){if(/AnimatedHeadLight[LR]_SetA_(37|49)$/i.test(n.name)){moving=true;break;}}
  if(moving||/animatedheadlight/i.test(name)){
- if(/light_seta_d/i.test(mat)){const copy=o.material.clone();copy.emissive.set(0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=this.enabled?(this.v14?1.5:2.5):0;o.material=copy;this.front.push(copy);const b=new T.Box3().setFromObject(o);if(!b.isEmpty())anchors.front.push(this.body.worldToLocal(b.getCenter(new T.Vector3())));}
+ if(/light_seta_d/i.test(mat)){const copy=o.material.clone();copy.emissive.set(0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;if(copy.emissiveMap){copy.emissiveMap=copy.emissiveMap.clone();copy.emissiveMap.needsUpdate=true;copy.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#ifdef USE_EMISSIVEMAP
+ vec4 nsxTex = texture2D(emissiveMap, vEmissiveMapUv);
+ float nsxMask = 1.0-smoothstep(0.12,0.42,dot(nsxTex.rgb,vec3(0.2126,0.7152,0.0722)));
+ totalEmissiveRadiance *= nsxMask;
+ #endif`);};copy.customProgramCacheKey=()=> 'nsx-dark-projector-mask-v1';}copy.emissiveIntensity=this.enabled?(this.v14?1.5:2.5):0;o.material=copy;this.front.push(copy);const b=new T.Box3().setFromObject(o);if(!b.isEmpty())anchors.front.push(this.body.worldToLocal(b.getCenter(new T.Vector3())));}
  return;
  }
  }
