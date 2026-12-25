@@ -24,12 +24,12 @@ export class VehiclePhysics {
  readonly suspension=new Suspension(this.setup);
  wheels=Object.fromEntries(wheelMounts().map(w=>[w.id,{omega:0,angle:0,slip:0,slipAngle:0,load:0}])) as Record<WheelId,{omega:number;angle:number;slip:number;slipAngle:number;load:number}>;
  private arenaSteering=false;setArenaSteering(enabled:boolean){this.arenaSteering=enabled;}
- private launchCharge=0;private launchTime=0;private kickActive=false;
+ private launchCharge=0;private launchTime=0;private kickActive=false;private movingKick=false;private kickAge=0;
  private softSteering=false;setSoftSteering(enabled:boolean){this.softSteering=enabled;}
  private highwayTuning=false;setHighwayTuning(enabled:boolean){this.highwayTuning=enabled;this.drivetrain.setHighwayTuning(enabled);}
  reversing=false;
  private steer=0;private ax=0;private lateral=0;private highwayInput=0;
- reset(preservePose=false){this.launchCharge=0;this.launchTime=0;this.kickActive=false;this.reversing=false;const {x,z,yaw}=this.state;this.suspension.reset();this.drivetrain.reset();this.state=preservePose?{...initial(),x,z,yaw}:initial();this.previous={...this.state};this.steer=this.ax=this.lateral=this.highwayInput=0;for(const w of Object.values(this.wheels)){w.omega=w.angle=w.slip=w.slipAngle=w.load=0;}}
+ reset(preservePose=false){this.launchCharge=0;this.launchTime=0;this.kickActive=false;this.movingKick=false;this.kickAge=0;this.reversing=false;const {x,z,yaw}=this.state;this.suspension.reset();this.drivetrain.reset();this.state=preservePose?{...initial(),x,z,yaw}:initial();this.previous={...this.state};this.steer=this.ax=this.lateral=this.highwayInput=0;for(const w of Object.values(this.wheels)){w.omega=w.angle=w.slip=w.slipAngle=w.load=0;}}
  recover(x:number,z:number,yaw:number){this.reset();Object.assign(this.state,{x,z,yaw});this.previous={...this.state};}
  // Approximate solid perimeter; oriented footprint, no parked-car contacts.
  resolveArenaBoundary(){
@@ -54,8 +54,9 @@ export class VehiclePhysics {
   }
   const movingSpeed=Math.hypot(this.state.vx,this.state.vz);
   if(input.handbrake>.5){this.kickActive=false;this.launchCharge=input.throttle>.9?clamp((this.drivetrain.rpmFraction-.85)/.13,0,1):0;this.launchTime=0;}
-  if(this.launchCharge>0&&input.handbrake<.2){if(input.throttle>.9){this.kickActive=true;this.launchTime=.65*this.launchCharge;this.drivetrain.prepareLaunch(movingSpeed<.5);}this.launchCharge=0;}
+  if(this.launchCharge>0&&input.handbrake<.2){if(input.throttle>.9){this.kickActive=true;this.movingKick=movingSpeed>=.5;this.kickAge=0;this.launchTime=.65*this.launchCharge;this.drivetrain.prepareLaunch(movingSpeed<.5);}this.launchCharge=0;}
   if(input.throttle<.5)this.kickActive=false;
+  if(this.kickActive)this.kickAge+=dt;
   this.launchTime=input.throttle>.5?Math.max(0,this.launchTime-dt):0;
   if(this.reversing|| (input.brake>.05&&input.throttle<.05&&Math.hypot(this.state.vx,this.state.vz)<.35)){
    this.reversing=true;this.stepReverse(dt,input,surface,gripScale);return;
@@ -153,7 +154,7 @@ export class VehiclePhysics {
   const wheelSpeed=driven.reduce((sum,m)=>sum+Math.max(0,this.wheels[m.id].omega*(this.radii.get(m.id)??s.wheelRadius)),0)/Math.max(1,driven.length);const launchBlend=Math.max(1-smooth(speed/14),this.kickActive?1:0,clamp(this.launchTime/.65,0,1));const force=this.drivetrain.stepHighway(dt,throttle,Math.max(u,u+(wheelSpeed-u)*launchBlend),radius,topLoad,this.mass,hand);
   const available=Math.sqrt(Math.max(0,(9.81*grip)**2-(u*q.yawRate)**2));
   const limiter=1-smooth((u-(top-1.5))/1.5);
-  const launchSlip=clamp((wheelSpeed-u)/Math.max(3,wheelSpeed),0,1)*launchBlend;const drive=Math.min(force/this.mass,available,7.8)*(1-.25*launchSlip)*limiter*(1-brake)*(1-hand);
+  const launchSlip=clamp((wheelSpeed-u)/Math.max(3,wheelSpeed),0,1)*launchBlend;const drive=Math.min(force/this.mass,available,7.8)*(this.kickActive&&this.movingKick?smooth(this.kickAge/.35):1)*(1-.25*launchSlip)*limiter*(1-brake)*(1-hand);
   const serviceBrake=brake*16*this.setup.brake*grip*(.75+.25*clamp(available/(9.81*grip),0,1));
   const parkingBrake=Math.max(0,-handForce/this.mass)*hand;
   const slideAngle=Math.atan2(Math.abs(v),Math.max(.5,Math.abs(u)));
@@ -171,7 +172,7 @@ export class VehiclePhysics {
   if(heightAt){q.vx-=9.81*(heightAt(q.x+.5,q.z)-heightAt(q.x-.5,q.z))*dt;q.vz-=9.81*(heightAt(q.x,q.z+.5)-heightAt(q.x,q.z-.5))*dt;}
   q.x+=q.vx*dt;q.z+=q.vz*dt;
   this.suspension.step(dt,this.ax,this.lateral);
-  for(const m of this.mounts){const w=this.wheels[m.id],radius=this.radii.get(m.id)??s.wheelRadius;const rollingOmega=(u+q.yawRate*m.x)/radius;if(hand===0||m.steer){if(m.driven&&hand===0&&launchBlend>.01){const excess=Math.max(0,force/Math.max(1,driven.length)-this.suspension.loads[m.id]*grip);const target=rollingOmega+Math.max(Math.min(35,excess*.025),45*clamp(this.launchTime/.65,0,1)*Math.max(.25,1-speed/top))*launchBlend*throttle*(1-brake);w.omega+=(target-w.omega)*(1-Math.exp(-dt*12));w.slip=(w.omega*radius-rollingOmega*radius)/Math.max(3,Math.abs(w.omega*radius),Math.abs(rollingOmega*radius));}else{w.omega=rollingOmega;w.slip=0;}}w.angle-=w.omega*dt;const delta=m.steer?this.steer:0,wu=u+q.yawRate*m.x,wv=v+q.yawRate*m.z;w.slipAngle=Math.atan2(wu*Math.sin(delta)+wv*Math.cos(delta),Math.max(1,Math.abs(wu*Math.cos(delta)-wv*Math.sin(delta))));w.load=this.suspension.loads[m.id];}
+  for(const m of this.mounts){const w=this.wheels[m.id],radius=this.radii.get(m.id)??s.wheelRadius;const rollingOmega=(u+q.yawRate*m.x)/radius;if(hand===0||m.steer){if(m.driven&&hand===0&&launchBlend>.01){const excess=Math.max(0,force/Math.max(1,driven.length)-this.suspension.loads[m.id]*grip);const target=rollingOmega+Math.max(Math.min(35,excess*.025),(this.movingKick&&this.kickActive?24*smooth(this.kickAge/.25):45)*clamp(this.launchTime/.65,0,1)*Math.max(.25,1-speed/top))*launchBlend*throttle*(1-brake);w.omega+=(target-w.omega)*(1-Math.exp(-dt*12));w.slip=(w.omega*radius-rollingOmega*radius)/Math.max(3,Math.abs(w.omega*radius),Math.abs(rollingOmega*radius));}else{w.omega=rollingOmega;w.slip=0;}}w.angle-=w.omega*dt;const delta=m.steer?this.steer:0,wu=u+q.yawRate*m.x,wv=v+q.yawRate*m.z;w.slipAngle=Math.atan2(wu*Math.sin(delta)+wv*Math.cos(delta),Math.max(1,Math.abs(wu*Math.cos(delta)-wv*Math.sin(delta))));w.load=this.suspension.loads[m.id];}
   if(this.kickActive&&this.launchTime<=0&&driven.every(m=>Math.abs(this.wheels[m.id].slip)<.10))this.kickActive=false;
   this.telemetry.speedKmh=Math.hypot(q.vx,q.vz)*3.6;this.telemetry.acceleration=this.ax;this.telemetry.dragN=drag;this.telemetry.rollingN=rolling;this.telemetry.downforceN=0;
  }

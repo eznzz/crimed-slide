@@ -18,3 +18,5 @@ Road & Tire V2: centered road noise at .07, no wheel-load modulation of rolling 
 V3 road: mono source duplicated to both channels, speed from hypot(vx,vz). Traffic gain .36. Skid: original WAV downmixed, energetic windows up to 180 ms, 50% overlap triangular crossfades, four wheel voices, slip-controlled gain. No full sprite repeats or pitch stretching. Window selection automatic, audition pending.
 
 Tire Contact V1: randomized grain duration and non-repeating adjacent window selection; wheelspin speed proxy enables audio near standstill. Approved gains unchanged.
+
+Tire V5: randomized source spans 45–100% of up to 480 ms, recent-window exclusion, playback rate driven by approximate longitudinal/lateral slip speed, 0.78–1.40 before jitter. Gain staging unchanged.
