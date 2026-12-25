@@ -511,3 +511,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - S35–S37 partial: prior CI/Alpha passed; unresolved audit identified AE86 Object_43 asymmetric terminal patch and Abarth coloured material symmetric patches. Trial pre-group normalized terminal windows, not confirmed pipe topology. Keep visual gate and 19/21 confirmed count until CI. Optics pending.
 
 - S38–S40 partial: Alpha source audit found AE86 1 (80.95 mm), Abarth 2 (75.18 mm), but stale AE86 predicate unit test failed (105/106). Update predicate regression and lock both stock counts. All 21 source counts now observed; visual acceptance and CI pending, optics next.
+
+- S41–S43 partial: extend stock optics UV audit to catalog-driven 13 models including FD, front neutral-color candidates and rear red candidates, upload stock-optics report. Heuristic only; no runtime anchor changes. Exhaust regression CI pending at start.
