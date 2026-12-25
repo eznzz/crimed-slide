@@ -545,3 +545,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - AE86 screenshot feedback: source pose is closed, moving internals descend and painted lids stay fixed; front markers at bumper. Correct source pose and positive 45-degree opening; painted lid and optical anchor audit still required. Savanna untouched.
 
 - AE86 lid audit: Object_62 paint is one connected hood component (1184 vertices); do not rotate whole mesh. Log aligned paint vertices near lid for precise partition. Provisional open-pose beam anchor (.495,.68,-1.89) ground-relative, only when AE86 popup binds. CI/visual pending.
+
+- AE86 lid vertices audit passed CI 51829452840. Object_62 contains paired lid perimeter near x .365–.627, y .643–.751, z -1.977–-1.784; nearby fixed hood vertices overlap simple box. Audit original index connectivity before selecting paint; no speculative cut applied.
