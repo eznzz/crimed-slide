@@ -44,6 +44,13 @@ for(const [,id,file,lengthText] of entries){
  const groups=new Map();for(let i=0;i<count;i++){const k=find(i),g=groups.get(k)??{n:0,box:new T.Box3()};g.n++;g.box.expandByPoint(points[i]);groups.set(k,g);}
  for(const g of groups.values()){if(g.n<6||g.box.min.z> -length*.30||g.box.max.y<.35)continue;popupComponents.push({node:p.node,material:p.material,vertices:g.n,min:round(g.box.min),max:round(g.box.max)});}
  }
+ // Pair mirrored compact lamp components, without treating a bounding box as a proven hinge.
+ const pairs=[];
+ for(const r of popupComponents.filter(c=>c.min[0]>.25&&c.max[0]<.8&&c.min[1]>.45&&c.max[2]<-1.6)){
+ const l=popupComponents.filter(c=>c.node===r.node&&c.material===r.material&&c.max[0]<-.25).map(c=>({c,error:Math.max(Math.abs(c.min[0]+r.max[0]),Math.abs(c.max[0]+r.min[0]),...([1,2].flatMap(k=>[Math.abs(c.min[k]-r.min[k]),Math.abs(c.max[k]-r.max[k])])))})).sort((a,b)=>a.error-b.error)[0];
+ if(l&&l.error<.025)pairs.push({left:l.c,right:r,mirrorError:l.error,trialRearEdge:[r.min[0]+(r.max[0]-r.min[0])/2,r.max[1],r.max[2]]});
+ }
+ console.log('STOCK_POPUP_PAIRS '+JSON.stringify({id,pairs}));
  console.log('STOCK_POPUP_COMPONENTS '+JSON.stringify({id,components:popupComponents}));
  }
  const entry={id,file,rearLow,terminal,popup,popupComponents,coordinateSpace:'approximate aligned ground-relative; not rig CG coordinates',yaw,scale,candidates};report.push(entry);console.log('STOCK_CALIBRATION '+JSON.stringify(entry));

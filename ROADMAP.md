@@ -521,3 +521,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - S50–S52 partial: add source popup assembly inventory for stock AE86/FC3S and reference NSX/FD: parent/child hierarchy, local TRS, aligned origin, materials and front bounds. No speculative hinge changes; prior CI/Alpha running at start. Runtime animation and tests pending evidence.
 
 - S53–S55 partial: popup hierarchy CI passed; AE86 Object_63 and FC3S frontkit materials share origins and span both sides. Add welded triangle connected-component inventory to isolate candidate moving pieces. No whole-mesh rotation or speculative hinge. Runtime animation/tests pending component evidence.
+
+- S56–S58 partial: CI/Alpha 048af59 passed; AE86 85 and FC3S 48 front components. Add mirrored compact component pairing with 25 mm tolerance and trial rear-edge pivot candidates for inspection only. No runtime hinge until moving body panels and closed/open state are identified.
