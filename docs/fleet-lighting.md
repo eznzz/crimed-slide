@@ -40,3 +40,5 @@ S23–S25 partial: stock count assertions 11/11 passed. Custom source GLB integr
 S26–S28 partial: six custom counts locked; GT3 RS trial terminal-gap splitting, custom rear-low and terminal vertex inventory added for unnamed RX7 geometry. No new guessed anchors; mirror retained. CI pending.
 
 S29–S31 partial: GT3 RS two tips confirmed by source audit. VeilSide Object_108/material positive-X candidate from terminal audit; exact binding trial, mirror legacy fallback only. Source test asserts one positive-X outlet. Visual right-side confirmation still required.
+
+S32–S34 partial: VeilSide source outlet +0.5451 X, 0.3215 ground-relative Y, 2.2202 Z, diameter 0.1137 m confirmed. Abarth base-material trial restricted to lateral regions; targeted terminal slice inventory for unresolved AE86/Abarth. Visual acceptance pending.
