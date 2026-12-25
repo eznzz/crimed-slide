@@ -75,3 +75,5 @@ AE86 geometry and beam zones visually accepted by user. Dedicated moving reflect
 
 ## Approved stock AE86 optics baseline
 User confirmed all works after bafa4d7: geometry and lids, +45-degree opening, L animation, road beam zones, visible front emission. Preserve these settings; no further changes without regression evidence or explicit request. Savanna retains its earlier visual acceptance.
+
+S89–S91 trial: NSX moving reflector emission explicit, rear sprite normalized Y .193→.183; FD opening 60→45 degrees. User accepted NSX geometry; new settings pending visual review.

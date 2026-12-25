@@ -11,7 +11,7 @@ export class PopupHeadlights{
   if(sides.some(s=>s.length!==5))return;
   const hinges:Hinge[]=[];
   for(const side of sides){const origin=side[0].position;if(side.some(n=>n.parent!==side[0].parent||n.position.distanceTo(origin)>1e-5))return;}
-  for(const side of sides)for(const node of side){const closed=node.quaternion.clone();const open=closed.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/3));hinges.push({node,closed,open});}
+  for(const side of sides)for(const node of side){const closed=node.quaternion.clone();const open=closed.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/4));hinges.push({node,closed,open});}
   const rig=new PopupHeadlights(hinges);rig.apply();body.updateWorldMatrix(true,true);return rig;
  }
  private static bindOther(body:T.Object3D,car:string):PopupHeadlights|undefined{

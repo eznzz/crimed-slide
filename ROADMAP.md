@@ -553,3 +553,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - AE86 user visual acceptance: popup geometry correct, beam zones correct, visible front emission missing. Bind only moving Object_63 MAT_Lights.191 emissive and moving Object_60 MAT_Glass.210 transparent lens; preserve beam anchors, hinges, Savanna. CI/visual pending.
 
 - Stock AE86 visual acceptance complete (user confirmed all works): popup lids, direction, animation, beam zones and visible reflector emission. Preserve implementation at bafa4d7 as approved optics baseline; Savanna prior visual acceptance retained. Documentation only.
+
+- S89–S91: user accepted NSX popup geometry, reported missing front emission and high rear sprites; bind moving Light_SetA_D explicitly, lower rear anchor 0.0443 m. FD user reported excessive opening: trial 60→45 degrees, closed pose unchanged. AE86/Savanna untouched. Visual acceptance pending.

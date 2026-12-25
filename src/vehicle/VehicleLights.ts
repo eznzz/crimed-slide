@@ -24,7 +24,7 @@ const stockRearUV:Record<string,[number,number,number]>={
  'stock-ae86':[.151,.169,.475],
  'stock-fc3s':[.135,.164,.468],
  'stock-s13':[.150,.152,.463],
- 'stock-nsx':[.133,.193,.472],
+ 'stock-nsx':[.133,.183,.472],
  'stock-evo6':[.149,.225,.463],
  'stock-s15':[.1034,.1771,.4801],
  'stock-r34':[.149,.180,.465],
@@ -75,7 +75,13 @@ export class VehicleLights{
  }
  o.material=copy;return;
  }
- if(this.popup&&this.car==='stock-nsx'&&/animatedheadlight/i.test(name)&&!/light_seta_d/i.test(mat))return;
+ if(this.popup&&this.car==='stock-nsx'){
+ let moving=false;for(let n:T.Object3D|null=o;n;n=n.parent){if(/AnimatedHeadLight[LR]_SetA_(37|49)$/i.test(n.name)){moving=true;break;}}
+ if(moving||/animatedheadlight/i.test(name)){
+ if(/light_seta_d/i.test(mat)){const copy=o.material.clone();copy.emissive.set(0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=this.enabled?(this.v14?1.5:2.5):0;o.material=copy;this.front.push(copy);const b=new T.Box3().setFromObject(o);if(!b.isEmpty())anchors.front.push(this.body.worldToLocal(b.getCenter(new T.Vector3())));}
+ return;
+ }
+ }
  // AE86 popup reflector is separated from bumper lamps and painted lids.
  if(this.car==='stock-ae86'&&this.popup&&/^object_63(?:_\d+)?-popup-moving$/.test(name)&&mat==='mat_lights.191'){
  const copy=o.material.clone();copy.emissive.set(0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=this.enabled?(this.v14?1.5:2.5):0;o.material=copy;this.front.push(copy);return;
