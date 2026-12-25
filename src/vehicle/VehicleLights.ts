@@ -36,6 +36,7 @@ const stockRearUV:Record<string,[number,number,number]>={
 };
 export class VehicleLights{
  private glints:T.SpriteMaterial[]=[];
+ private frontGlints:T.SpriteMaterial[]=[];
  private tails:T.PointLight[]=[];
  private rear:T.MeshStandardMaterial[]=[];
  private front:T.MeshStandardMaterial[]=[];
@@ -44,7 +45,7 @@ export class VehicleLights{
  private popup?:PopupHeadlights;
  private beams:T.SpotLight[]=[];
  toggle(){this.enabled=!this.enabled;this.popup?.setEnabled(this.enabled);this.applyFront();this.applyRear();}
- private applyFront(){const on=this.enabled&&(!this.popup||this.popup.ready);for(const l of this.beams)l.intensity=on?(this.v14?480:950):0;for(const m of this.front)m.emissiveIntensity=on?(this.v14?1.5:2.5):0;}
+ private applyFront(){const on=this.enabled&&(!this.popup||this.popup.ready);for(const m of this.frontGlints)m.opacity=on?.65:0;for(const l of this.beams)l.intensity=on?(this.v14?480:950):0;for(const m of this.front)m.emissiveIntensity=on?(this.v14?1.5:2.5):0;}
  private applyRear(){const factor=this.brake?2:1;for(const m of this.glints){m.color.set(0xff1608).multiplyScalar(this.brake?2.8:1);m.opacity=this.brake?1:this.enabled?.75:0;}for(const l of this.tails)l.intensity=this.brake||this.enabled?(this.v14?.65:1.2)*factor:0;for(const m of this.rear)m.emissiveIntensity=this.brake?(this.v14?2.2:5):this.enabled?(this.v14?.85:1.8):0;}
  constructor(private body:T.Group,private car='240sx',private v14=false){}
  bind(){
@@ -152,6 +153,8 @@ export class VehicleLights{
  if(!rearOverride&&uv&&profile&&holder){const p=new T.Vector3(side*uv[0]*profile.length,uv[1]*profile.length,uv[2]*profile.length);p.add(holder.position);rearAnchor.copy(p);}
  if(!frontOverride&&this.car==='stock-ae86'&&this.popup&&holder){frontAnchor.set(side*.495,.68,-1.89).add(holder.position);}
  const lamp=new T.SpotLight(0xffefd8,this.v14?480:950,65,.32,.55,2);lamp.position.copy(frontAnchor);lamp.position.z-=.06;lamp.target.position.set(frontAnchor.x,frontAnchor.y-.49,frontAnchor.z-22);this.body.add(lamp,lamp.target);this.beams.push(lamp);
+ const frontGlint=new T.SpriteMaterial({map:rearGlintTexture(),color:0xffffff,opacity:this.enabled&&(!this.popup||this.popup.ready)?.65:0,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});
+ const frontSprite=new T.Sprite(frontGlint);frontSprite.name='player-front-glint';frontSprite.position.copy(frontAnchor);frontSprite.position.z-=.045;frontSprite.scale.set(.18,.13,1);this.body.add(frontSprite);this.frontGlints.push(frontGlint);
  const tail=new T.PointLight(0xff1308,this.v14?.65:1.2,2.2,2);tail.position.copy(rearAnchor);tail.position.z+=.025;this.body.add(tail);this.tails.push(tail);
  const material=new T.SpriteMaterial({map:rearGlintTexture(),color:0xff1608,opacity:.75,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});const sprite=new T.Sprite(material);sprite.name='player-rear-glint';sprite.position.copy(rearAnchor);sprite.position.z+=this.car==='stock-s15'?.075:.035;const size=measured?customRearSizes.get(measured):undefined;sprite.scale.set(rearOverride?.size?.[0]??size?.x??(this.car==='stock-fd'?.22:.26),rearOverride?.size?.[1]??size?.y??(this.car==='stock-fd'?.12:.17),1);if(new URLSearchParams(location.search).get('vehicleCal')==='1')console.info('Lamp calibration',this.car,side,{front:frontAnchor.toArray(),rear:sprite.position.toArray(),size:sprite.scale.toArray(),source:rearOverride?'override':uv&&profile&&holder?'stock-uv':measured&&!this.car.startsWith('stock-')?'geometry':'fallback',frontSource:frontOverride?'override':frontUV&&profile&&holder&&!this.popup?'stock-uv':anchors.front.some(p=>(p.x-center.x)*side>0)?'geometry':'fallback'});this.body.add(sprite);this.glints.push(material);{calibrationMarker(this.body,lamp.position,new T.Vector3(0,0,-1),0x66ccff,!!frontOverride||!!(frontUV&&profile&&holder&&!this.popup)||anchors.front.some(p=>(p.x-center.x)*side>0));calibrationMarker(this.body,sprite.position,new T.Vector3(0,0,1),0xff3020,!!rearOverride||(!this.car.startsWith('stock-')&&!!measured)||!!(uv&&profile&&holder));}
  }

@@ -559,3 +559,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - S92–S94: NSX screenshot shows bright rectangular backing and dark circular projectors; trial inverse luminance emissive mask on moving Light_SetA_D only. FD opening trial 45→30 degrees. Shader runtime and visual mask require browser acceptance; preserve closed poses and rear settings.
 
 - FD rear screenshot shows red glints on lower bumper. Trial rear anchor normalized x .1493→.137, y .1178→.188, z unchanged; sprite .22×.12 m. Visual acceptance pending; other cars unchanged.
+
+- Fleet front glints: user requested white highlights for every car with working headlights. Two additive depth-tested white sprites per player car, .18×.13 m, opacity .65, using existing front anchors and shared radial texture; gated by L and popup readiness. No changes to beam power, rear optics, hinge angles or audio. Per-car placement pending visual acceptance.

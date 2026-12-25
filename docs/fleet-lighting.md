@@ -81,3 +81,6 @@ S89–S91 trial: NSX moving reflector emission explicit, rear sprite normalized 
 S92–S94: NSX projector inverse-luminance emissive mask trial; FD opening 30 degrees. Visual acceptance pending.
 
 FD rear glint trial: normalized anchor [.137,.188,.4742], size .22×.12 m, moves from bumper toward circular lamps; screenshot-based estimate pending visual verification.
+
+## Fleet white front glints (trial)
+All 21 player cars receive two white additive radial sprites at existing front anchors, offset forward .045 m, size .18×.13 m, opacity .65. Visibility follows headlight enable and popup readiness. Existing anchor accuracy and depth occlusion require per-car visual validation; NPC optics unchanged.
