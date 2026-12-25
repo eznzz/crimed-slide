@@ -70,3 +70,5 @@ S68–S70 partial: FC3S source connected partition accepts light, glass and deta
 S71–S73 partial: experimental ?popupTrial=30 (degrees clamped +/-45) previews candidate sections only, before CG translation. All required mesh partitions must succeed before replacement. Source pose remains default. This is a static diagnostic, not a complete popup animation; optimized asset compatibility and visual clearance unverified.
 
 Stock AE86 trial: source pose treated as open; -45 degrees closed, 700ms interpolation via L. Two pivots built before CG shift; sequential partition permits empty fixed remainder. Painted lid/clearance and runtime acceptance pending. Savanna unchanged.
+
+AE86 geometry and beam zones visually accepted by user. Dedicated moving reflector/lens material binding added; front emission acceptance pending.

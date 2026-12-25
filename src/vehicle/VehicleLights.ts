@@ -76,6 +76,13 @@ export class VehicleLights{
  o.material=copy;return;
  }
  if(this.popup&&this.car==='stock-nsx'&&/animatedheadlight/i.test(name)&&!/light_seta_d/i.test(mat))return;
+ // AE86 popup reflector is separated from bumper lamps and painted lids.
+ if(this.car==='stock-ae86'&&this.popup&&/^object_63(?:_\d+)?-popup-moving$/.test(name)&&mat==='mat_lights.191'){
+ const copy=o.material.clone();copy.emissive.set(0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=this.enabled?(this.v14?1.5:2.5):0;o.material=copy;this.front.push(copy);return;
+ }
+ if(this.car==='stock-ae86'&&this.popup&&/^object_60(?:_\d+)?-popup-moving$/.test(name)&&mat==='mat_glass.210'){
+ const glass=o.material.clone();glass.metalness=0;glass.transparent=true;glass.opacity=Math.min(glass.opacity,.16);glass.depthWrite=false;if(glass instanceof T.MeshPhysicalMaterial)glass.transmission=0;glass.needsUpdate=true;o.material=glass;return;
+ }
  const nativeMap=stock&&!!o.material.emissiveMap&&/^(mi_light_dp\.083|spmat_lights_055|fcmat_lights_150)$/i.test(mat);
  const lens=stock&&/^(light_glass|glass_light|mi_glass_light\.042|red_glass|orange_glass|red_g|orange_g|clear_g(?:\.\d+)?|headlight_g(?:_in)?(?:\.\d+)?|m_lightglass.*_low)$/.test(mat);
  if(lens&&o.material.transparent){

@@ -549,3 +549,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - AE86 lid vertices audit passed CI 51829452840. Object_62 contains paired lid perimeter near x .365–.627, y .643–.751, z -1.977–-1.784; nearby fixed hood vertices overlap simple box. Audit original index connectivity before selecting paint; no speculative cut applied.
 
 - AE86 index audit CI 51829660898 passed; lid clusters at x .3617–.6272 y .6434–.7541 z -1.97995–-1.7844. Trial paint partition selects complete triangles only inside narrow bounds, leaves crossing triangles fixed, attaches both paint pieces to existing hinges. Visual seam/clearance pending; no Savanna change.
+
+- AE86 user visual acceptance: popup geometry correct, beam zones correct, visible front emission missing. Bind only moving Object_63 MAT_Lights.191 emissive and moving Object_60 MAT_Glass.210 transparent lens; preserve beam anchors, hinges, Savanna. CI/visual pending.
