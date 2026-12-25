@@ -1,5 +1,9 @@
 import * as T from 'three';
 function materialsMatch(o:T.Mesh,name:string){return (Array.isArray(o.material)?o.material:[o.material]).some(m=>m.name.toLowerCase()===name);}
+export function stockExhaustCandidate(car:string,node:string,material:string){
+ const n=node.toLowerCase(),m=material.toLowerCase();
+ return car==='stock-evo6'?n.includes('exhausta_chrome')&&m==='ext_chrome':car==='stock-fd'?n.includes('exhausts6')&&m==='mazdam_opaque_nickelsmooth_max1':car==='stock-brz'?m==='mi_exhaust_dp.358':false;
+}
 export type ExhaustOutlet={position:T.Vector3;diameter:number;direction:T.Vector3};
 // Estimate the terminal plane from the covariance of a thin terminal slice.
 // Reject poorly constrained fits and keep the conservative rear axis.
@@ -21,6 +25,7 @@ export function exhaustOutlets(body:T.Object3D,car:string):ExhaustOutlet[]{
  const named=(name:string)=>/^(exh1|exh2|exhw|exhaust|ext_exhaust|ae86mi_exhaust1|exh_hks)$/.test(name.toLowerCase());const node=/exhaust|muffler|tailpipe/.test(o.name.toLowerCase());if(car==='ae86'&&!/sk_exhaust_/i.test(o.name))return;
  const add=(start:number,count:number)=>{const index=o.geometry.index;for(let i=start;i<Math.min(start+count,index?.count??p.count);i++){v.fromBufferAttribute(p,index?index.getX(i):i).applyMatrix4(m);if(Number.isFinite(v.x+v.y+v.z))candidates.push(v.clone());}};
  if(car==='911'&&!materialsMatch(o,'exhaust'))return;
+ if(car.startsWith('stock-')){if(Array.isArray(o.material)){for(const g of o.geometry.groups)if(stockExhaustCandidate(car,o.name,o.material[g.materialIndex??0]?.name??''))add(g.start,g.count);}else if(stockExhaustCandidate(car,o.name,o.material.name))add(0,o.geometry.index?.count??p.count);return;}
  if(Array.isArray(o.material)){for(const g of o.geometry.groups)if(named(o.material[g.materialIndex??0]?.name??'')||node)add(g.start,g.count);}else if(named(o.material.name)||node)add(0,o.geometry.index?.count??p.count);
  });
  if(bounds.isEmpty())return [];

@@ -483,3 +483,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - V12 calibration acceptance preparation: V10 CI passed (Alpha cancelled), V11 CI pending at start. Custom lamp bounds now body-local under world rotation; R34 packed rear candidates narrowed to audited lamp meshes, front candidate Object_68 added. Synthetic local bounds test. No visual acceptance claimed; RX7 exhaust remains unresolved.
 
 - Stock calibration audit S1: V12 CI and Alpha passed. Add inventory of all 13 stock GLBs (including FD), front/rear lamp and exhaust candidate bounds; upload report in CI. Stock runtime unchanged pending evidence; legacy single exhaust and 12 mirrored rear UV profiles identified. No visual acceptance.
+
+- Stock S2–S4 partial: S1 CI/Alpha passed. Enable audited stock exhaust candidates for Evo VI, FD, BRZ; preserve legacy fallback on other stock cars. Enable stock diagnostic markers, retain existing rear UV profiles. Extend stock audit to unnamed rear-low meshes. Actual outlet count and visual alignment pending.
