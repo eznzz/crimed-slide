@@ -60,3 +60,5 @@ S53–S55 partial: connected-component audit welds coincident source positions a
 S56–S58 partial: mirrored component matching reports left/right bounds and maximum mirror error, plus a trial rear-edge point (not a verified hinge). AE86 Object_60/61/63 and FC3S frontkit 097/098/100 are candidate assemblies; paint panels and motion clearance remain unresolved.
 
 S59–S61 partial: PopupGeometry utility partitions complete triangles in a supplied reference frame, rejects crossing triangles and unsupported multi-material/skinned/morph geometry. Synthetic tests only; no runtime binding. Candidate boxes do not prove moving panel membership.
+
+S62–S64 partial: StockPopupAudit.test.ts reconstructs indexed source primitives with position/normal/UV, aligns catalog length, tests candidate side regions and reports accepted/rejected partitions. This is not optimized runtime validation; no hinge activation.

@@ -525,3 +525,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - S56–S58 partial: CI/Alpha 048af59 passed; AE86 85 and FC3S 48 front components. Add mirrored compact component pairing with 25 mm tolerance and trial rear-edge pivot candidates for inspection only. No runtime hinge until moving body panels and closed/open state are identified.
 
 - S59–S61 partial: CI/Alpha ec3c0c1 passed; mirrored pairs AE86 21 (max 1 mm), FC3S 9 (rounded zero). Add standalone conservative triangle partition utility and synthetic tests; not wired into runtime. Moving lid identification and optimized asset compatibility pending.
+
+- S62–S64 partial: CI 601ed0d passed. Add real indexed source GLB partition audit for AE86/FC3S with candidate regions and triangle conservation assertions; rejection is diagnostic, not failure. Runtime and paint lid identification pending; optimized asset parity not yet tested.
