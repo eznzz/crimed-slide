@@ -44,3 +44,5 @@ S29–S31 partial: GT3 RS two tips confirmed by source audit. VeilSide Object_10
 S32–S34 partial: VeilSide source outlet +0.5451 X, 0.3215 ground-relative Y, 2.2202 Z, diameter 0.1137 m confirmed. Abarth base-material trial restricted to lateral regions; targeted terminal slice inventory for unresolved AE86/Abarth. Visual acceptance pending.
 
 S35–S37 partial: trial AE86 Object_43 and Abarth coloured material terminal windows based on logged vertex patches. Shared material patches may be bumper geometry; visual validation mandatory. No claim of final calibration.
+
+S38–S40 partial: observed AE86 one and Abarth two terminal candidates in Alpha test logs; stale predicate assertion caused failure. Update unit and stock count assertions; visual gate remains mandatory for shared-material candidates.
