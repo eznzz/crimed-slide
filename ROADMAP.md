@@ -380,3 +380,5 @@ User requested 3x dynamic capacity: 18 PointLights (12 local, 6 forward in cover
 Initial World Audio mix (linear gains): master .75, environment .20, tires .35 (slip-modulated), traffic .30 per pass-by (recorded envelope), tunnel wet send .30 and dry .75 at full blend; road, engine, collisions and exhaust disabled. Environment loop enabled with .3 s gain time constant; no seam crossfade yet. Listening and level calibration pending.
 
 - AUD-INSTANT-01 VERIFY: supersedes earlier synthetic prototype; merge current main lighting changes into audio branch, preserve recorded-only runtime. CI and listening pending.
+
+- World Audio V1 CI maintenance (2026-12-25): retire six legacy SR20 / stock-4cyl archive import, inspection and staging workflows after deletion of their source archives. These workflows are incompatible with the recorded-only architecture; prevent failed push runs and accidental reintroduction of removed engine banks. Main CI and Alpha deployment passed on merge commit 211a1542. Future vehicle recording analysis requires new workflows for `audio-import/vehicles/`.
