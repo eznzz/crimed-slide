@@ -30,7 +30,7 @@ export class ExpresswayRoad{
   }catch(e){console.warn('Street light model unavailable; retaining fallback',e);}
  }
  private replaceStreetLights(id:number,g:T.Group){
-  if(tunnel(id*CHUNK+1)||!this.streetParts.length)return;
+  if(tunnel(id*CHUNK+1)||(this.detailed&&isUnderpassChunk(id))||!this.streetParts.length)return;
   const old=g.getObjectByName('legacy-street-lights');if(!old)return;
   const group=new T.Group(),d=new T.Object3D(),m=new T.Matrix4(),base=new T.Matrix4().makeTranslation(0,-this.streetBase,0);
   for(const part of this.streetParts){
