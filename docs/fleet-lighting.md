@@ -42,3 +42,5 @@ S26–S28 partial: six custom counts locked; GT3 RS trial terminal-gap splitting
 S29–S31 partial: GT3 RS two tips confirmed by source audit. VeilSide Object_108/material positive-X candidate from terminal audit; exact binding trial, mirror legacy fallback only. Source test asserts one positive-X outlet. Visual right-side confirmation still required.
 
 S32–S34 partial: VeilSide source outlet +0.5451 X, 0.3215 ground-relative Y, 2.2202 Z, diameter 0.1137 m confirmed. Abarth base-material trial restricted to lateral regions; targeted terminal slice inventory for unresolved AE86/Abarth. Visual acceptance pending.
+
+S35–S37 partial: trial AE86 Object_43 and Abarth coloured material terminal windows based on logged vertex patches. Shared material patches may be bumper geometry; visual validation mandatory. No claim of final calibration.

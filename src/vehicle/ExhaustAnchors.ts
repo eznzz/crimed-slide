@@ -2,7 +2,7 @@ import * as T from 'three';
 function materialsMatch(o:T.Mesh,name:string){return (Array.isArray(o.material)?o.material:[o.material]).some(m=>m.name.toLowerCase()===name);}
 export function stockExhaustCandidate(car:string,node:string,material:string){
  const n=node.toLowerCase(),m=material.toLowerCase();
- return car==='stock-abarth'?m==='abarth_500_2014base_material1'&&n.includes('_base_geo_loda_'):car==='stock-ae86'?n==='object_44'&&m==='mat_details_chassis_0000.035':car==='stock-r34'?n==='object_29'&&m==='r1nissan_skylinegtrr34tnr0_2002base_material1':car==='stock-fc3s'?n.includes('sm_rearkit_')&&m==='fcmat_details_mat_237':car==='stock-sti'?n.includes('sm_rearkit_')&&m==='sub_1mat_details_mat_069':car==='stock-z432'?n==='object_84'&&m==='vehicle_exterior_mm_ext':car==='stock-s13'?n==='object_256'&&m==='material.004':car==='stock-nsx'?n==='object_141'&&m==='metal':car==='stock-s15'?n==='object_225'&&m==='m_opaque_nickelsmooth_max':car==='stock-m3'?n==='object_122'&&m==='m_opaque_nickelsmooth_max.001':car==='stock-evo6'?n.includes('exhausta_chrome')&&m==='ext_chrome':car==='stock-fd'?n.includes('exhausts6')&&m==='mazdam_opaque_nickelsmooth_max1':car==='stock-brz'?m==='mi_exhaust_dp.358':false;
+ return car==='stock-abarth'?m==='abarth_500_2014coloured_material1'&&n.includes('_coloured_geo_loda_'):car==='stock-ae86'?n==='object_43'&&m==='mat_details_mat.394':car==='stock-r34'?n==='object_29'&&m==='r1nissan_skylinegtrr34tnr0_2002base_material1':car==='stock-fc3s'?n.includes('sm_rearkit_')&&m==='fcmat_details_mat_237':car==='stock-sti'?n.includes('sm_rearkit_')&&m==='sub_1mat_details_mat_069':car==='stock-z432'?n==='object_84'&&m==='vehicle_exterior_mm_ext':car==='stock-s13'?n==='object_256'&&m==='material.004':car==='stock-nsx'?n==='object_141'&&m==='metal':car==='stock-s15'?n==='object_225'&&m==='m_opaque_nickelsmooth_max':car==='stock-m3'?n==='object_122'&&m==='m_opaque_nickelsmooth_max.001':car==='stock-evo6'?n.includes('exhausta_chrome')&&m==='ext_chrome':car==='stock-fd'?n.includes('exhausts6')&&m==='mazdam_opaque_nickelsmooth_max1':car==='stock-brz'?m==='mi_exhaust_dp.358':false;
 }
 export type ExhaustOutlet={position:T.Vector3;diameter:number;direction:T.Vector3};
 // Estimate the terminal plane from the covariance of a thin terminal slice.
@@ -30,7 +30,10 @@ export function exhaustOutlets(body:T.Object3D,car:string):ExhaustOutlet[]{
  if(Array.isArray(o.material)){for(const g of o.geometry.groups)if(named(o.material[g.materialIndex??0]?.name??'')||node)add(g.start,g.count);}else if(named(o.material.name)||node)add(0,o.geometry.index?.count??p.count);
  });
  if(bounds.isEmpty())return [];
- const length=bounds.max.z-bounds.min.z,low=candidates.filter(v=>v.z>bounds.max.z-Math.min(.65,length*.16)&&v.y<bounds.min.y+.65).sort((a,b)=>a.x-b.x);
+ const length=bounds.max.z-bounds.min.z,centerX=(bounds.min.x+bounds.max.x)/2;
+ // Narrow audited terminal regions before grouping shared body materials.
+ const terminalRegion=(v:T.Vector3)=>{const x=(v.x-centerX)/length,y=(v.y-bounds.min.y)/length,z=(bounds.max.z-v.z)/length;if(car==='stock-ae86')return x>-.116&&x<-.092&&y>.075&&y<.094&&z<.028;if(car==='stock-abarth')return Math.abs(x)>.109&&Math.abs(x)<.132&&y>.069&&y<.089&&z<.022;return true;};
+ const low=candidates.filter(v=>terminalRegion(v)&&v.z>bounds.max.z-Math.min(.65,length*.16)&&v.y<bounds.min.y+.65).sort((a,b)=>a.x-b.x);
  const groups:T.Vector3[][]=[];for(const v of low){const g=groups[groups.length-1];if(!g||v.x-g[g.length-1].x>.045)groups.push([v]);else g.push(v);}
  // On the audited M3 mesh, split each bank only if a distinct terminal gap exists.
  if(car==='stock-m3'||car==='gt3rs'){for(let i=groups.length-1;i>=0;i--){const g=groups[i],end=g.reduce((z,p)=>Math.max(z,p.z),-Infinity),rim=g.filter(p=>p.z>=end-.035).sort((a,b)=>a.x-b.x);let split=-1,gap=.008;for(let j=1;j<rim.length;j++){const d=rim[j].x-rim[j-1].x;if(d>gap&&rim[j-1].x-rim[0].x>=.025&&rim[rim.length-1].x-rim[j].x>=.025){gap=d;split=j;}}if(split>0){const x=(rim[split-1].x+rim[split].x)/2;groups.splice(i,1,g.filter(p=>p.x<x),g.filter(p=>p.x>=x));}}}
