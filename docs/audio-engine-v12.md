@@ -30,3 +30,6 @@ CI renders eight float WAV planes at eight operating points, measures band energ
 
 ## V13.0 primary excitation prototype
 Preserve baseline/v12-coast-approved and tunnel. New per-cylinder exhaust-event bipolar pressure excitation, separate structural transient and event-gated turbulence; damped modes 105/330/760/1450 Hz. Reduce legacy narrowband pressure in active regimes only; smoothly return to legacy coast above 1800 RPM with closed throttle. Coefficients and modal frequencies are experimental, not measured SR20 transfer functions. Existing diagnostic workflow must measure before acceptance. Backfire redesign remains separate.
+
+## V13.2 independent backfire prototype and diagnostic coverage
+Backfire now uses bipolar pressure pulse, three damped pipe modes (65–85,145–180,290–360 Hz), event-gated low-band turbulence, 1050 Hz output lowpass and .48–.70 s buffer. No recorded playback. Added coast and reference acceleration operating points to diagnostics. V13.1 numerical calibration pending completed V13 render metrics; no claim of matched timbre. Tunnel unchanged.
