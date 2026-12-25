@@ -1,6 +1,8 @@
 import {describe,it,expect} from 'vitest';
 import * as T from 'three';
-import {exhaustOutlets} from './ExhaustAnchors';
+import {exhaustOutlets,fitOutletDirection} from './ExhaustAnchors';
 function fixture(){const body=new T.Group();body.add(new T.Mesh(new T.BoxGeometry(1.8,1,4),new T.MeshBasicMaterial()));return body;}
 function pipe(body:T.Group,x:number,z:number){const mat=new T.MeshBasicMaterial();mat.name='exhaust';const m=new T.Mesh(new T.CylinderGeometry(.05,.05,.2,16),mat);m.rotation.x=Math.PI/2;m.position.set(x,-.35,z);body.add(m);}
 describe('exhaust calibration',()=>{it('separates staggered outlets in local space',()=>{const b=fixture();pipe(b,-.25,1.95);pipe(b,.25,1.83);b.rotation.y=1.2;b.position.set(12,3,7);const o=exhaustOutlets(b,'240sx');expect(o).toHaveLength(2);expect(o[0].position.x).toBeCloseTo(-.25);expect(o[1].position.x).toBeCloseTo(.25);expect(o[0].position.z).toBeGreaterThan(o[1].position.z);expect(o[0].diameter).toBeCloseTo(.1);});it('does not invent outlets on unnamed body geometry',()=>{expect(exhaustOutlets(fixture(),'240sx')).toEqual([]);});});
+
+it('fits a tilted terminal ring and rejects degenerate points',()=>{const n=new T.Vector3(.2,.1,1).normalize(),q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),n);const ring=Array.from({length:32},(_,i)=>new T.Vector3(.05*Math.cos(i*Math.PI/16),.05*Math.sin(i*Math.PI/16),0).applyQuaternion(q));expect(fitOutletDirection(ring).dot(n)).toBeGreaterThan(.999);expect(fitOutletDirection([new T.Vector3()]).z).toBe(1);});

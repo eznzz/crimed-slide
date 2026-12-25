@@ -1,6 +1,20 @@
 import * as T from 'three';
 function materialsMatch(o:T.Mesh,name:string){return (Array.isArray(o.material)?o.material:[o.material]).some(m=>m.name.toLowerCase()===name);}
 export type ExhaustOutlet={position:T.Vector3;diameter:number;direction:T.Vector3};
+// Estimate the terminal plane from the covariance of a thin terminal slice.
+// Reject poorly constrained fits and keep the conservative rear axis.
+export function fitOutletDirection(points:T.Vector3[]):T.Vector3{
+ const fallback=new T.Vector3(0,0,1);if(points.length<8)return fallback;
+ const mean=points.reduce((s,p)=>s.add(p),new T.Vector3()).divideScalar(points.length);
+ let xx=0,xy=0,yy=0,xz=0,yz=0;
+ for(const p of points){const x=p.x-mean.x,y=p.y-mean.y,z=p.z-mean.z;xx+=x*x;xy+=x*y;yy+=y*y;xz+=x*z;yz+=y*z;}
+ const det=xx*yy-xy*xy;if(det<1e-10||det<.1*xx*yy)return fallback;
+ const a=(yy*xz-xy*yz)/det,b=(xx*yz-xy*xz)/det;
+ const direction=new T.Vector3(-a,-b,1).normalize();
+ let error=0;for(const p of points)error+=Math.pow(p.z-mean.z-a*(p.x-mean.x)-b*(p.y-mean.y),2);
+ if(direction.z<.85||Math.sqrt(error/points.length)>.009)return fallback;
+ return direction;
+}
 export function exhaustOutlets(body:T.Object3D,car:string):ExhaustOutlet[]{
  body.updateWorldMatrix(true,true);const inverse=body.matrixWorld.clone().invert(),bounds=new T.Box3(),candidates:T.Vector3[]=[];
  body.traverse(o=>{if(!(o instanceof T.Mesh))return;for(let p:T.Object3D|null=o;p;p=p.parent)if(p.name==='calibration-debug')return;const p=o.geometry.getAttribute('position');if(!p)return;const m=new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld),v=new T.Vector3();if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();if(o.geometry.boundingBox)bounds.union(o.geometry.boundingBox.clone().applyMatrix4(m));
@@ -13,7 +27,7 @@ export function exhaustOutlets(body:T.Object3D,car:string):ExhaustOutlet[]{
  const length=bounds.max.z-bounds.min.z,low=candidates.filter(v=>v.z>bounds.max.z-Math.min(.65,length*.16)&&v.y<bounds.min.y+.65).sort((a,b)=>a.x-b.x);
  const groups:T.Vector3[][]=[];for(const v of low){const g=groups[groups.length-1];if(!g||v.x-g[g.length-1].x>.045)groups.push([v]);else g.push(v);}
  const result:ExhaustOutlet[]=[];
- for(const g of groups){let end=-Infinity;for(const v of g)end=Math.max(end,v.z);const rim=g.filter(v=>v.z>=end-.035),b=new T.Box3().setFromPoints(rim),size=b.getSize(new T.Vector3());if(rim.length<3||size.x<.025||size.y<.025||size.x>.35||size.y>.35)continue;const position=b.getCenter(new T.Vector3());position.z=end+.008;result.push({position,diameter:Math.max(.04,Math.min(.22,(size.x+size.y)/2)),direction:new T.Vector3(0,0,1)});}
+ for(const g of groups){let end=-Infinity;for(const v of g)end=Math.max(end,v.z);const rim=g.filter(v=>v.z>=end-.035),b=new T.Box3().setFromPoints(rim),size=b.getSize(new T.Vector3());if(rim.length<3||size.x<.025||size.y<.025||size.x>.35||size.y>.35)continue;const direction=fitOutletDirection(rim);const position=b.getCenter(new T.Vector3());position.z=direction.z>.999?end:rim.reduce((sum,p)=>sum+p.z,0)/rim.length;position.addScaledVector(direction,.008);result.push({position,diameter:Math.max(.04,Math.min(.22,(size.x+size.y)/2)),direction});}
  return result.slice(0,4);
 }
 export function exhaustAnchors(body:T.Object3D,car:string){return exhaustOutlets(body,car).map(o=>o.position);}
