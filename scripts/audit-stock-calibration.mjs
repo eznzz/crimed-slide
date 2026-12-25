@@ -32,6 +32,20 @@ for(const [,id,file,lengthText] of entries){
  }
  console.log('STOCK_POPUP '+JSON.stringify({id,nodes:popup}));
  }
- const entry={id,file,rearLow,terminal,popup,coordinateSpace:'approximate aligned ground-relative; not rig CG coordinates',yaw,scale,candidates};report.push(entry);console.log('STOCK_CALIBRATION '+JSON.stringify(entry));
+ const popupComponents=[];
+ if(['stock-ae86','stock-fc3s'].includes(id)){
+ for(const p of parts){
+ if(!/hood|frontkit|light|lamp/i.test(p.node+' '+p.material)&&!(id==='stock-ae86'&&/^Object_(4[5-9]|5[0-9]|6[0-5])$/.test(p.node)))continue;
+ const prim=nodes.find(n=>n.node.getName()===p.node)?.node.getMesh()?.listPrimitives().find(q=>q.getAttribute('POSITION')===p.pos);if(!prim||prim.getMode()!==4)continue;
+ const count=p.pos.getCount(),parent=Array.from({length:count},(_,i)=>i),points=[],keys=new Map();
+ const find=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};const join=(a,b)=>{parent[find(a)]=find(b);};
+ for(let i=0;i<count;i++){const v=new T.Vector3().fromArray((()=>{const v=[];p.pos.getElement(i,v);return v;})()).applyMatrix4(p.matrix).applyMatrix4(rotation).sub(center);v.y+=center.y-aligned.min.y;v.multiplyScalar(scale);points.push(v);const key=v.toArray().map(x=>Math.round(x*100000)).join(',');if(keys.has(key))join(i,keys.get(key));else keys.set(key,i);}
+ const idx=prim.getIndices(),n=idx?.getCount()??count;for(let i=0;i+2<n;i+=3){const a=idx?idx.getScalar(i):i,b=idx?idx.getScalar(i+1):i+1,c=idx?idx.getScalar(i+2):i+2;join(a,b);join(a,c);}
+ const groups=new Map();for(let i=0;i<count;i++){const k=find(i),g=groups.get(k)??{n:0,box:new T.Box3()};g.n++;g.box.expandByPoint(points[i]);groups.set(k,g);}
+ for(const g of groups.values()){if(g.n<6||g.box.min.z> -length*.30||g.box.max.y<.35)continue;popupComponents.push({node:p.node,material:p.material,vertices:g.n,min:round(g.box.min),max:round(g.box.max)});}
+ }
+ console.log('STOCK_POPUP_COMPONENTS '+JSON.stringify({id,components:popupComponents}));
+ }
+ const entry={id,file,rearLow,terminal,popup,popupComponents,coordinateSpace:'approximate aligned ground-relative; not rig CG coordinates',yaw,scale,candidates};report.push(entry);console.log('STOCK_CALIBRATION '+JSON.stringify(entry));
 }
 await mkdir('artifacts',{recursive:true});await writeFile('artifacts/stock-calibration.json',JSON.stringify(report,null,2));

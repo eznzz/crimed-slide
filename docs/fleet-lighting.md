@@ -54,3 +54,5 @@ S44–S46 partial: source UV candidates used for trial front anchors S13/Evo6/S1
 S47–S49 partial: fixed front trials Z432 (mean adjacent cells), Abarth (upper candidate), BRZ (more forward candidate); FD rear trial uses rear-facing red cluster rather than strongest lateral cluster. FD/NSX animated geometry retained; stock AE86/FC3S lack popup binding and need separate source assembly audit. Visual acceptance pending.
 
 S50–S52 partial: stock calibration report includes popup assembly inventory for AE86/FC3S/NSX/FD. Local TRS and aligned origins are source data, not verified hinge axes. No animation changes until evidence is reviewed.
+
+S53–S55 partial: connected-component audit welds coincident source positions at 10 micrometer aligned quantization, unions triangle connectivity and reports front component bounds. Shared material meshes may contain fixed and moving parts; no runtime changes until component review.
