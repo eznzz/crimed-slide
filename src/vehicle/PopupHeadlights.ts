@@ -20,7 +20,7 @@ export class PopupHeadlights{
   if(car==='stock-ae86'){
    body.traverse(o=>{if(/^stock-ae86-popup-hinge-(-1|1)$/.test(o.name))nodes.push(o);});
    if(nodes.length!==2)return;
-   for(const node of nodes){const open=node.quaternion.clone();const closed=open.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/4));hinges.push({node,closed,open});}
+   for(const node of nodes){const closed=node.quaternion.clone();const open=closed.clone().multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),Math.PI/4));hinges.push({node,closed,open});}
   }else if(car==='stock-nsx'){
    body.traverse(o=>{if(/AnimatedHeadLight[LR]_SetA_(37|49)$/i.test(o.name))nodes.push(o);});
    if(nodes.length!==2)return;
