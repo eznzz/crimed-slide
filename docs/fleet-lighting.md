@@ -79,3 +79,5 @@ User confirmed all works after bafa4d7: geometry and lids, +45-degree opening, L
 S89–S91 trial: NSX moving reflector emission explicit, rear sprite normalized Y .193→.183; FD opening 60→45 degrees. User accepted NSX geometry; new settings pending visual review.
 
 S92–S94: NSX projector inverse-luminance emissive mask trial; FD opening 30 degrees. Visual acceptance pending.
+
+FD rear glint trial: normalized anchor [.137,.188,.4742], size .22×.12 m, moves from bumper toward circular lamps; screenshot-based estimate pending visual verification.
