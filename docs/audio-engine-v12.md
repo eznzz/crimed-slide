@@ -42,3 +42,8 @@ User requests all engine timbre and levels derived from approved coast. Restore 
 
 ## V14.1 distinct loaded timbre
 Keep V14 coast branch and gain unchanged. Under load excite broad damped modes 115/390/1050 Hz from actual travelling pressure and band differences; reduce dominant fundamental paths, add load-dependent growl and RPM-dependent metallic radiation. No separate periodic excitation. Active gain .85–1.07 and shared envelope target .12–.26; provisional, not hard ceiling. Coast additions fade to zero with existing 85 ms time constant. Backfire and tunnel unchanged. Verify spectrum, output levels and coast equivalence.
+
+## Permanent baseline: silent collisions
+Collision/impact audio is intentionally absent. Never restore it when restoring an older sound system. Keep DrivingAudio.impact as a no-op; CI regression test enforces this. Historical commits themselves remain immutable.
+## V15 recorded sprite pilot
+Use existing provisional shonen-bank recorded segments, full multi-cycle loops with 18 ms seam overlap, RPM crossfade and bounded playback rate. No single-cycle extraction. Active engine uses recorded bank; approved coast retains WASM source buses. Recorded composite routed from tailpipe position through existing distance, air filter, motor dry/wet tunnel path; no fake independent stems. Existing backfire unchanged. Bank anchors provisional, not verified SR20 recordings. No automatic active synth fallback. Pilot only; more RPM/load anchors and ground reflection for sprite needed.

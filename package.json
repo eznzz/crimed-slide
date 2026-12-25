@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run assets:environment && npm run assets:basis && npm run assets:optimize && npm run assets:profiles && npm run assets:fleet && npm run assets:optics && npm run assets:npc && tsc --noEmit && vite build",
-    "test": "vitest run --exclude 'src/audio/**'",
+    "test": "vitest run --exclude 'src/audio/EnvironmentAcoustics.test.ts'",
     "test:audio": "vitest run src/audio",
     "test:all": "vitest run",
     "preview": "vite preview",
