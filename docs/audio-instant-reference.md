@@ -26,3 +26,5 @@ Collision V1: boom + metalgong one-shot; tomb randomized overlapping grains duri
 Collision V2: triangle body resonance, filtered noise transient, damped gong and bass; continuous bandpass friction noise mixed with tomb. Existing collision gain retained. Road contact FX uses approximate boundary position.
 
 Collision V3: reduced scrape, impact ducking, boosted low/body and gong onset compensation. Road FX origin uses oriented vehicle collision footprint; height remains approximate. Line streaks replace square points.
+
+Collision V4: one composite PCM buffer per impact, speed-dependent modal decay and noise with onset-aligned gong; scrape gains .07/.05, 550ms ducking. Candidate only.
