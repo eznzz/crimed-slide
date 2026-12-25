@@ -70,6 +70,8 @@ struct Renderer {
         delay[cursor]=x;cursor=(cursor+1)%1024;
         const double u=std::clamp((rpm-3800.0)/2400.0,0.0,1.0);
         const double sport=u*u*(3-2*u)*(.25+.75*load);
+        const double u=std::clamp((rpm-3900.0)/2200.0,0.0,1.0);
+        const double sport=u*u*(3-2*u)*(.35+.65*load);
         double runnerMix=0;
         for(int i=0;i<4;i++){
             const double p=engine.exhaustPulse[i];
@@ -112,7 +114,11 @@ struct Renderer {
         sportSlow+=(propagated-sportSlow)*dt/(.0011+dt);
         const double edgePulse=sportFast-sportSlow;
         const double rasp=edgePulse*(1+.65*std::abs(edgePulse))/(1+.22*std::abs(edgePulse));
-        const double exhaust=1.6*(.95*outletLP+(.24+.24*load)*(shaped-outletDC-outletLP)+.30*radiationSlow+.12*(radiationFast-radiationSlow))+sport*(1.15*rasp+.35*(propagated-sportFast));
+        sportFast+=(propagated-sportFast)*dt/(.00009+dt);
+        sportSlow+=(propagated-sportSlow)*dt/(.00085+dt);
+        const double rasp=sportFast-sportSlow;
+        const double crack=rasp/(1+.35*std::abs(rasp));
+        const double exhaust=sport*(1.15*crack+.35*(runnerMix-radiationSlow))+1.6*(.95*outletLP+(.24+.24*load)*(shaped-outletDC-outletLP)+.30*radiationSlow+.12*(radiationFast-radiationSlow))+sport*(1.15*rasp+.35*(propagated-sportFast));
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
         const double noise=double(rng)/2147483648.0-1.0;
