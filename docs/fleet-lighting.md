@@ -72,3 +72,6 @@ S71–S73 partial: experimental ?popupTrial=30 (degrees clamped +/-45) previews 
 Stock AE86 trial: source pose treated as open; -45 degrees closed, 700ms interpolation via L. Two pivots built before CG shift; sequential partition permits empty fixed remainder. Painted lid/clearance and runtime acceptance pending. Savanna unchanged.
 
 AE86 geometry and beam zones visually accepted by user. Dedicated moving reflector/lens material binding added; front emission acceptance pending.
+
+## Approved stock AE86 optics baseline
+User confirmed all works after bafa4d7: geometry and lids, +45-degree opening, L animation, road beam zones, visible front emission. Preserve these settings; no further changes without regression evidence or explicit request. Savanna retains its earlier visual acceptance.

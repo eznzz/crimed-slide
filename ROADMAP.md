@@ -551,3 +551,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - AE86 index audit CI 51829660898 passed; lid clusters at x .3617–.6272 y .6434–.7541 z -1.97995–-1.7844. Trial paint partition selects complete triangles only inside narrow bounds, leaves crossing triangles fixed, attaches both paint pieces to existing hinges. Visual seam/clearance pending; no Savanna change.
 
 - AE86 user visual acceptance: popup geometry correct, beam zones correct, visible front emission missing. Bind only moving Object_63 MAT_Lights.191 emissive and moving Object_60 MAT_Glass.210 transparent lens; preserve beam anchors, hinges, Savanna. CI/visual pending.
+
+- Stock AE86 visual acceptance complete (user confirmed all works): popup lids, direction, animation, beam zones and visible reflector emission. Preserve implementation at bafa4d7 as approved optics baseline; Savanna prior visual acceptance retained. Documentation only.
