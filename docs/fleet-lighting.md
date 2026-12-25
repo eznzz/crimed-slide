@@ -50,3 +50,5 @@ S38–S40 partial: observed AE86 one and Abarth two terminal candidates in Alpha
 S41–S43 partial: catalog-driven stock optics audit includes FD and front neutral-color candidate sampling; report contains per-side front/rear clusters. Material and color heuristics can miss clear lenses or packed textures; no runtime calibration changes yet.
 
 S44–S46 partial: source UV candidates used for trial front anchors S13/Evo6/S15/R34/STI/M3, holder offset applied as for rear UV. Popup handling retained; no rear changes because dominant sample cells are not necessarily lamp centers. Diagnostics distinguish stock UV and fallback. Visual validation pending.
+
+S47–S49 partial: fixed front trials Z432 (mean adjacent cells), Abarth (upper candidate), BRZ (more forward candidate); FD rear trial uses rear-facing red cluster rather than strongest lateral cluster. FD/NSX animated geometry retained; stock AE86/FC3S lack popup binding and need separate source assembly audit. Visual acceptance pending.

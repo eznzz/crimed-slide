@@ -9,6 +9,9 @@ function rearGlintTexture(){if(glintTexture)return glintTexture;const n=64,data=
 // UV audit candidates in aligned model coordinates divided by catalog length.
 // Source UV audit: non-popup front candidates, normalized by catalog length.
 const stockFrontUV:Record<string,[number,number,number]>={
+ 'stock-z432':[.1572,.1652,-.4020],
+ 'stock-abarth':[.1647,.1965,-.4063],
+ 'stock-brz':[.1193,.1461,-.4152],
  'stock-s13':[.1486,.1374,-.4530],
  'stock-evo6':[.1041,.1354,-.4502],
  'stock-s15':[.1080,.1353,-.4542],
@@ -29,6 +32,7 @@ const stockRearUV:Record<string,[number,number,number]>={
  'stock-m3':[.118,.197,.467],
  'stock-abarth':[.154,.195,.453],
  'stock-brz':[.150,.178,.433],
+ 'stock-fd':[.1493,.1178,.4742],
 };
 export class VehicleLights{
  private glints:T.SpriteMaterial[]=[];
