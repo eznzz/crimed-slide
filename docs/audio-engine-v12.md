@@ -36,3 +36,6 @@ Backfire now uses bipolar pressure pulse, three damped pipe modes (65–85,145�
 
 ## V13.2.1 gain staging correction
 Playtest reports excessive level and distortion. V13 raw peak at 813/3000/7500 RPM .116/.539/.769 vs V12 .018/.148/.581. Active motor bus gain reduced from .85–1.50 to .28–.38 before dry/wet split, closed-throttle coast above 1800 RPM retains previous gain. Tunnel transfer, master and backfire unchanged. This is provisional headroom correction, not proof of clipping or natural timbre; final stereo peak and compressor reduction must be measured.
+
+## V14 coast-derived acoustic baseline
+User requests all engine timbre and levels derived from approved coast. Restore renderer from 9f7b2f19 (remove V13 independent excitation); retain its gas pressure, travelling-wave and radiation paths in every regime. Add small pressure-derived nonlinear texture only under drive, reduce secondary mechanical/intake layers, and use shared stem peak-envelope gain with 3 ms attack/250 ms release, blended out in coast. Active browser gain .85–.95, coast original. Backfire peak .30 instead of .82, natural distance attenuation, interval .22–.50 s. These are provisional settings; envelope is not a hard peak limiter. Coast steady-state equivalence and final mix require verification. Tunnel unchanged.
