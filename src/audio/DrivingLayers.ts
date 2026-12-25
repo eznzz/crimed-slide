@@ -1,3 +1,4 @@
+import {WheelAudio} from './WheelAudio';
 import {worldMix} from './WorldMix';
 import type {VehiclePhysics} from '../physics/VehiclePhysics';
 import type {SurfaceSample} from '../physics/SurfaceModel';
@@ -13,16 +14,15 @@ export function trafficGain(distance:number){return worldMix.traffic*clamp01(1-d
 export type TrafficVisitor=(fn:(id:number,x:number,z:number,speed:number,model:string)=>void)=>void;
 type Voice={gain:GainNode;pan:PannerNode;motor:OscillatorNode;harmonic:OscillatorNode;noise:AudioBufferSourceNode;filter:BiquadFilterNode;id?:number};
 export class DrivingLayers{
- private ambience:GainNode;private skid:GainNode;private voices:Voice[]=[];
+ private ambience:GainNode;private wheelAudio:WheelAudio;private voices:Voice[]=[];
  constructor(private ctx:AudioContext,private destination:AudioNode,base:string){
- this.ambience=ctx.createGain();this.skid=ctx.createGain();for(const g of [this.ambience,this.skid]){g.gain.value=0;g.connect(destination);}
+ this.ambience=ctx.createGain();this.ambience.gain.value=0;this.ambience.connect(destination);this.wheelAudio=new WheelAudio(ctx,destination);
  void this.loop(base+'audio/environment/nightstreet.mp3',this.ambience);
- void this.loop(base+'audio/tires/Screechingtires.wav',this.skid);
  for(let i=0;i<4;i++)this.voices.push(this.makeVoice(i));
  }
  private async load(url:string){try{const r=await fetch(url);if(!r.ok)throw Error(String(r.status));return await this.ctx.decodeAudioData(await r.arrayBuffer());}catch(e){console.warn('Audio recording unavailable',url,e);return undefined;}}
  private async loop(url:string,gain:GainNode){const b=await this.load(url);if(!b)return;const s=this.ctx.createBufferSource();s.buffer=b;s.loop=true;s.connect(gain);s.start();}
- update(p:VehiclePhysics,surface:SurfaceSample,active:boolean){const t=this.ctx.currentTime;this.ambience.gain.setTargetAtTime(worldMix.environment,t,.3);this.skid.gain.setTargetAtTime(worldMix.tires*drivingLayersTelemetry(p,surface,active).skid,t,.055);}
+ update(p:VehiclePhysics,surface:SurfaceSample,active:boolean){const t=this.ctx.currentTime;this.ambience.gain.setTargetAtTime(worldMix.environment,t,.3);this.wheelAudio.update(p,surface,active);}
  private makeVoice(i:number):Voice{
  const c=this.ctx,gain=c.createGain(),pan=c.createPanner(),motor=c.createOscillator(),harmonic=c.createOscillator(),noise=c.createBufferSource(),filter=c.createBiquadFilter();
  gain.gain.value=0;pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=4;pan.rolloffFactor=1;pan.maxDistance=60;gain.connect(pan).connect(this.destination);

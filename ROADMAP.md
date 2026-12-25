@@ -397,3 +397,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 ### World Audio V5 — accepted baseline
 - [x] User accepted environment and NPC passing audio; preserve current runtime and mix as baseline (26722fab).
 - [ ] Road & Tire Audio: continuous wheel-contact rolling noise driven by speed, surface and load; continuous slip tone driven by wheel slip, speed and load, with spatial wheel sources. Preserve Screechingtires.wav as reference; audition before acceptance. No changes to accepted ambience or traffic.
+
+- Road & Tire V1 candidate: four independent continuous wheel-contact voices; speed/load/roughness rolling noise and slip/load-dependent filtered noise plus tone; stereo left/right placement. Road gain .35, tire gain unchanged .35; no recorded skid loop. Accepted ambience/traffic untouched. CI and listening pending.
