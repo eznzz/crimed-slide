@@ -401,3 +401,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Road & Tire V1 candidate: four independent continuous wheel-contact voices; speed/load/roughness rolling noise and slip/load-dependent filtered noise plus tone; stereo left/right placement. Road gain .35, tire gain unchanged .35; no recorded skid loop. Accepted ambience/traffic untouched. CI and listening pending.
 
 - Road & Tire V2: road gain .35 -> .07, centered road bed independent of individual wheel load; skid removes sine oscillator and uses continuous shaped noise with spectral calibration from original tire WAV. No sample playback. Listening and CI pending; turn dropout cause not confirmed.
+
+- Road & Tire V3: single mono road bed duplicated to stereo, planar velocity magnitude instead of telemetry speed; traffic .30 -> .36 by user request, other accepted parameters unchanged. Original skid WAV restored as overlapping 180 ms grains selected from energetic windows, four independent wheel envelopes. CI/listening pending.
