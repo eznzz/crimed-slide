@@ -1,0 +1,17 @@
+# V12 — Physical acoustic rendering
+Status: implementation started; targets are provisional, not measured results.
+Baseline: baseline/audio-v11-1; V11 improved timbre, V11.1 introduced flatness, artifacts, excessive level and inaudible pops according to playtest.
+
+## Architecture
+Preserve SR20DET gas exchange, ignition and vehicle physics. Preserve approved tunnel impulse, RT60 4.2 s, wet 2.6, LP 6800 Hz and dry blend. No recorded engine loops.
+One pressure model drives eight logical sources: combustion, block, manifold, tailpipe, valve train, intake/turbo, backfire, body radiation. Sources are correlated by physical events, not eight arbitrary oscillators. Each has a causal transfer function, bounded event variation, material damping and radiation geometry. Use linear Float32 stems, no per-stem clipping; nonlinear pressure radiation only where justified.
+Spectral calibration bands: 25–60, 60–160, 160–400, 400–1200, 1200–3500, 3500–10000 Hz. Do not force equal energy; compare by RPM/load with reference recordings. Avoid continuous hiss and independent tonal whine.
+Backfire: independent bus, pressure transient, broadband body, decaying turbulent tail and spatial reflections; preserve audible 150–1500 Hz content on small speakers, avoid pure subbass and clicks. Trigger logic initially unchanged.
+Spatial: source positions in vehicle coordinates transformed to world coordinates, listener camera orientation, distance/directivity, stereo equal-power or HRTF mode, physically motivated early reflections. No arbitrary duplicated delay widening; keep bass coherent, verify mono downmix. Tunnel remains separate.
+Gain staging: target normal peaks -12 to -6 dBFS, final ceiling -1 dBFS, zero clipped samples; gentle 1.5–2:1 compression only when needed. Measure final mix, not just WASM. 48 kHz reference; support actual AudioContext rate.
+## Packages
+- V12.0: first linear gain-stage and transient repair, then eight-source ABI and pressure transfer functions.
+- V12.1: camera-relative source positions and stereo propagation; preserve tunnel.
+- V12.2: automated reference calibration, performance and listening tests; generalize engine profiles.
+## Acceptance
+Render idle 813/850, 1500, 3000, 4500, 6000, 7500 RPM at multiple loads, sweeps, lift-off, limiter and tunnel. Export individual stems and final stereo mix. Measure RMS, peak/true peak, crest factor, band energy, harmonic orders, autocorrelation, envelope variability, compression reduction, stereo correlation, mono fold-down, backfire audibility and render deadline. Compare with archive audio-import/good Car Sounds.zip (I4 bank_086/sound_002.wav idle). Match operating condition and level before comparison; reference is not playback material. Record results before claiming realism. Listening acceptance by user; no claim of measured fidelity before tests.
