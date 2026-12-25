@@ -88,3 +88,5 @@ All 21 player cars receive two white additive radial sprites at existing front a
 FC3S correction: default static +30-degree popup preview, isolated moving reflector/lens materials and explicit main lamp anchors. Dynamic closure is not implemented in this package; visual validation pending.
 
 Fleet glint correction: independent front-emissive mesh bounds per side, no beam-anchor fallback. Packed/unidentified optics intentionally omit new glints until calibrated; all 21 require visual verification.
+
+FC3S dynamic hinge trial and shared front beam/glint origin. Unidentified front optics retain fallback beam only; no fabricated glint. Painted FC3S lids and per-car positions still require visual verification.

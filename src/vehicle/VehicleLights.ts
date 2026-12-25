@@ -95,7 +95,7 @@ export class VehicleLights{
  if(this.car==='stock-ae86'&&this.popup&&/^object_60(?:_\d+)?-popup-moving$/.test(name)&&mat==='mat_glass.210'){
  const glass=o.material.clone();glass.metalness=0;glass.transparent=true;glass.opacity=Math.min(glass.opacity,.16);glass.depthWrite=false;if(glass instanceof T.MeshPhysicalMaterial)glass.transmission=0;glass.needsUpdate=true;o.material=glass;return;
  }
- if(this.car==='stock-fc3s'&&/popup-preview$/.test(name)){
+ if(this.car==='stock-fc3s'&&/popup-(preview|moving)$/.test(name)){
  if(mat==='fcmat_lights_150'){const copy=o.material.clone();copy.emissive.set(0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=this.enabled?(this.v14?1.5:2.5):0;o.material=copy;this.front.push(copy);visibleFront.push(o);}
  if(mat==='light_glass'){const glass=o.material.clone();glass.metalness=0;glass.transparent=true;glass.opacity=Math.min(glass.opacity,.16);glass.depthWrite=false;if(glass instanceof T.MeshPhysicalMaterial)glass.transmission=0;o.material=glass;}
  return;
@@ -160,12 +160,12 @@ export class VehicleLights{
  if(!frontOverride&&this.car==='stock-ae86'&&this.popup&&holder){frontAnchor.set(side*.495,.68,-1.89).add(holder.position);}
  if(!frontOverride&&this.car==='stock-fc3s'&&holder){frontAnchor.set(side*.527,.65,-1.84).add(holder.position);}
  const lamp=new T.SpotLight(0xffefd8,this.v14?480:950,65,.32,.55,2);lamp.position.copy(frontAnchor);lamp.position.z-=.06;lamp.target.position.set(frontAnchor.x,frontAnchor.y-.49,frontAnchor.z-22);this.body.add(lamp,lamp.target);this.beams.push(lamp);
- // Visible glints are independent of road beam anchors. Only explicitly
+ // Visible glints and beams share the same verified optical origin. Only explicitly
  // bound emissive front meshes qualify; never fall back to bumper/body bounds.
  const glintBox=new T.Box3(),glintV=new T.Vector3(),glintTransform=new T.Matrix4();
  for(const mesh of visibleFront){glintTransform.copy(this.body.matrixWorld).invert().multiply(mesh.matrixWorld);const pos=mesh.geometry.getAttribute('position');for(let i=0;i<pos.count;i++){glintV.fromBufferAttribute(pos,i).applyMatrix4(glintTransform);if((glintV.x-center.x)*side>width*.12&&glintV.z<center.z-Math.abs(rearZ-frontZ)*.25)glintBox.expandByPoint(glintV);}}
  if(!glintBox.isEmpty()){
- const glintAnchor=glintBox.getCenter(new T.Vector3());glintAnchor.z=glintBox.min.z-.015;
+ const glintAnchor=glintBox.getCenter(new T.Vector3());glintAnchor.z=glintBox.min.z-.015;if(frontOverride)glintAnchor.fromArray(frontOverride.position);lamp.position.copy(glintAnchor);lamp.target.position.set(glintAnchor.x,glintAnchor.y-.49,glintAnchor.z-22);
  const frontGlint=new T.SpriteMaterial({map:rearGlintTexture(),color:0xffffff,opacity:this.enabled&&(!this.popup||this.popup.ready)?.65:0,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});
  const frontSprite=new T.Sprite(frontGlint);frontSprite.name='player-front-glint';frontSprite.position.copy(glintAnchor);frontSprite.scale.set(.18,.13,1);this.body.add(frontSprite);this.frontGlints.push(frontGlint);}
 
