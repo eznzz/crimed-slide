@@ -6,3 +6,5 @@ V1 custom calibration: independent rear anchors, surface-depth placement, local 
 V2–V4 package: ?vehicleCal=1 reports selected lamp and outlet coordinates and sizes. Outlet clustering uses per-group terminal depth and material groups; diameter scales flame width, flash energy divided across outlets. Direction remains rear +Z, smoke remains primary. Actual model inspection and visual calibration pending.
 
 V5: run node scripts/audit-custom-calibration.mjs after npm install. CI uploads custom-calibration.json with eight original GLB candidate inventories. Bounds are approximate aligned ground-relative coordinates, not final rig-local attachment points; names are candidates, not verified emitters. Use report and runtime vehicleCal diagnostics together before authoring overrides.
+
+V6–V8 infrastructure: vehicleCal=1 adds cyan front, red rear, orange exhaust markers; magenta indicates fallback. VehicleCalibration.ts accepts verified body-local overrides, including outlet direction. Registry intentionally empty until actual audit and visual confirmation. Automatic direction remains +Z.

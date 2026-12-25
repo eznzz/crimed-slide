@@ -471,3 +471,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Vehicle Lighting & Exhaust V2–V4 package VERIFY: V1 CI/Alpha passed. Material-group-aware outlet detection, independent terminal depth, diameter-based flame width, distributed flash lights, measured rear glint dimensions and opt-in vehicleCal console diagnostics. Synthetic geometry tests added; actual eight-model audit and axis fitting pending. Audio untouched.
 
 - Custom Fleet Calibration V5 audit: CI enumerates eight original custom GLBs and exports named lamp/exhaust primitive bounds in approximate aligned ground-relative coordinates. Artifact custom-calibration; inspect before approving per-car overrides. V2–V4 CI was still running when started. No audio or runtime changes.
+
+- Custom Fleet Calibration V6–V8 infrastructure: body-local override schema, directional exhaust planes, opt-in colored attachment markers (magenta fallback). No unverified profiles populated. V2–V4 CI passed, V5 audit pending. Audio untouched.
