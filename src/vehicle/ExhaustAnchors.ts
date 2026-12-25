@@ -1,10 +1,12 @@
 import * as T from 'three';
+function materialsMatch(o:T.Mesh,name:string){return (Array.isArray(o.material)?o.material:[o.material]).some(m=>m.name.toLowerCase()===name);}
 export type ExhaustOutlet={position:T.Vector3;diameter:number;direction:T.Vector3};
 export function exhaustOutlets(body:T.Object3D,car:string):ExhaustOutlet[]{
  body.updateWorldMatrix(true,true);const inverse=body.matrixWorld.clone().invert(),bounds=new T.Box3(),candidates:T.Vector3[]=[];
  body.traverse(o=>{if(!(o instanceof T.Mesh))return;for(let p:T.Object3D|null=o;p;p=p.parent)if(p.name==='calibration-debug')return;const p=o.geometry.getAttribute('position');if(!p)return;const m=new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld),v=new T.Vector3();if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();if(o.geometry.boundingBox)bounds.union(o.geometry.boundingBox.clone().applyMatrix4(m));
- const named=(name:string)=>/^(exh1|exh2|exhw|exhaust|ext_exhaust|ae86mi_exhaust1|exh_hks)$/.test(name.toLowerCase());const node=/exhaust|muffler|tailpipe/.test(o.name.toLowerCase());if(car==='ae86'&&!node)return;
+ const named=(name:string)=>/^(exh1|exh2|exhw|exhaust|ext_exhaust|ae86mi_exhaust1|exh_hks)$/.test(name.toLowerCase());const node=/exhaust|muffler|tailpipe/.test(o.name.toLowerCase());if(car==='ae86'&&!/sk_exhaust_/i.test(o.name))return;
  const add=(start:number,count:number)=>{const index=o.geometry.index;for(let i=start;i<Math.min(start+count,index?.count??p.count);i++){v.fromBufferAttribute(p,index?index.getX(i):i).applyMatrix4(m);if(Number.isFinite(v.x+v.y+v.z))candidates.push(v.clone());}};
+ if(car==='911'&&!materialsMatch(o,'exhaust'))return;
  if(Array.isArray(o.material)){for(const g of o.geometry.groups)if(named(o.material[g.materialIndex??0]?.name??'')||node)add(g.start,g.count);}else if(named(o.material.name)||node)add(0,o.geometry.index?.count??p.count);
  });
  if(bounds.isEmpty())return [];

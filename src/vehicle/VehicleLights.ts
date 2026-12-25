@@ -81,16 +81,24 @@ export class VehicleLights{
  const nativeBox=nativeMap?new T.Box3().setFromObject(o):undefined;
  const nativeCenter=nativeBox?this.body.worldToLocal(nativeBox.getCenter(new T.Vector3())):undefined;
  const nativeEnd=nativeCenter&&Math.abs(nativeCenter.z-center.z)>Math.abs(rearZ-frontZ)*.25;
- const rear=(stockLamp&&/red_g$|red_glass|lightglass.*red/.test(mat))||(nativeEnd&&nativeCenter!.z>center.z)||(stock&&/tail.?light|rear.?lamp|brake.?light|stop.?lamp/.test(name+' '+mat))||name.includes('taillights_ok_tail')||mat==='tail'||(this.car==='ae86'&&mat==='ae86mi_light1'&&/sm_light_b/.test(name))||(this.car==='rx7'&&mat==='tailight')||(this.car==='r34'&&/taillights_brake|light_brake_center/.test(name))||(this.car==='gt3rs'&&/^(tailght_emissive|ext_tl_third_brake)$/.test(mat));
- const front=(stockLamp&&/^headlight_g$/.test(mat))||(nativeEnd&&nativeCenter!.z<center.z)||(stock&&/head.?light|head.?lamp|front.?lamp/.test(name+' '+mat))||name.includes('misc_a_240sx_headlight')||mat==='240sx_headlight__spec'||(this.car==='ae86'&&mat==='ae86mi_light1'&&/sk_light_f/.test(name))||(this.car==='rx7'&&/^headlight_[lr]$/.test(mat))||(this.car==='r34'&&/^(lamp_[ab]|lights_high)_/.test(name))||(this.car==='gt3rs'&&/^(headlight_led|frontlight)$/.test(mat));
+ let rear=(stockLamp&&/red_g$|red_glass|lightglass.*red/.test(mat))||(nativeEnd&&nativeCenter!.z>center.z)||(stock&&/tail.?light|rear.?lamp|brake.?light|stop.?lamp/.test(name+' '+mat))||name.includes('taillights_ok_tail')||mat==='tail'||(this.car==='ae86'&&mat==='ae86mi_light1'&&/sm_light_b/.test(name))||(this.car==='rx7'&&mat==='tailight')||(this.car==='r34'&&/taillights_brake|light_brake_center/.test(name))||(this.car==='gt3rs'&&/^(tailght_emissive|ext_tl_third_brake)$/.test(mat));
+ let front=(stockLamp&&/^headlight_g$/.test(mat))||(nativeEnd&&nativeCenter!.z<center.z)||(stock&&/head.?light|head.?lamp|front.?lamp/.test(name+' '+mat))||name.includes('misc_a_240sx_headlight')||mat==='240sx_headlight__spec'||(this.car==='ae86'&&mat==='ae86mi_light1'&&/sk_light_f/.test(name))||(this.car==='rx7'&&/^headlight_[lr]$/.test(mat))||(this.car==='r34'&&/^(lamp_[ab]|lights_high)_/.test(name))||(this.car==='gt3rs'&&/^(headlight_led|frontlight)$/.test(mat));
+ // Audit-confirmed mesh/material bindings; packed textures are not made emissive wholesale.
+ const custom=!stock;const packedRear=custom&&((this.car==='s15'&&mat==='lights_lod0')||(this.car==='911'&&name.includes('taillights_ok')&&mat==='lights_lod0')||(this.car==='r34'&&mat==='ext_lights'));
+ const packedFront=custom&&this.car==='911'&&/wing_[lr]f_ok/.test(name)&&mat==='comet_lights';
+ if(custom&&this.car==='s15'&&mat==='tail')rear=false;
+ if(packedRear)rear=true;if(packedFront)front=true;
  if(lens||(!rear&&!front))return;
- if(/spoiler|wing|badge|logo|license|plate|housing|reflector/.test(name+' '+mat))return;
+ if(!packedFront&&/spoiler|wing|badge|logo|license|plate|housing|reflector/.test(name+' '+mat))return;
  const box=new T.Box3().setFromObject(o);if(!stockLamp&&!box.isEmpty()){
  const a=this.body.worldToLocal(box.getCenter(new T.Vector3()));
- if(!stock){a.z=this.body.worldToLocal(new T.Vector3(box.min.x,box.min.y,rear?box.max.z:box.min.z)).z;}
+ if(!stock){const end=(a.z-center.z);if(rear&&end<Math.abs(rearZ-frontZ)*.25)return;if(front&&end>-Math.abs(rearZ-frontZ)*.25)return;const pos=o.geometry.getAttribute('position'),transform=new T.Matrix4().copy(this.body.matrixWorld).invert().multiply(o.matrixWorld),bins=[new T.Box3(),new T.Box3()],v=new T.Vector3();for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(transform);if(Math.abs(v.x-center.x)<width*.10)continue;bins[v.x<center.x?0:1].expandByPoint(v);}for(const b of bins){if(b.isEmpty())continue;const p=b.getCenter(new T.Vector3());p.z=rear?b.max.z:b.min.z;anchors[rear?'rear':'front'].push(p);if(rear){const s=b.getSize(new T.Vector3());customRearSizes.set(p,new T.Vector2(T.MathUtils.clamp(s.x*.8,.12,.38),T.MathUtils.clamp(s.y*.9,.09,.24)));}}}
+ else {
  if(front&&this.popup&&box.max.x-box.min.x>width*.5){for(const side of [-1,1]){const p=a.clone();p.x=center.x+side*(box.max.x-box.min.x)*.40;anchors.front.push(p);}}
  else {anchors[rear?'rear':'front'].push(a);if(rear&&!stock)customRearSizes.set(a,new T.Vector2(T.MathUtils.clamp((box.max.x-box.min.x)*.8,.12,.38),T.MathUtils.clamp((box.max.y-box.min.y)*.9,.09,.24)));}
  }
+ }
+ if(packedRear||packedFront)return;
  if(stock&&rear){if(nativeMap){const original=o.material.clone();original.emissiveIntensity=0;o.material=original;}return;}
  const copy=o.material.clone();copy.emissive.set(nativeMap?0xffffff:rear?0xff0803:0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=rear?(this.v14?.85:1.8):(this.v14?1.5:2.5);o.material=copy;
  (rear?this.rear:this.front).push(copy);
