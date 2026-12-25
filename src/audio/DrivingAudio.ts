@@ -10,6 +10,7 @@ export class DrivingAudio {
  constructor(_profile?:CarProfile){}
  muted=false; onBackfire?:()=>void;
  private ctx?:AudioContext;private master?:GainNode;private meter?:AnalyserNode;private compressor?:DynamicsCompressorNode;private stereoMeters:AnalyserNode[]=[];private tunnelGain?:GainNode;private tunnelSend?:GainNode;private dry?:GainNode;private layers?:DrivingLayers;private active=false;private collisions?:CollisionAudio;
+ private exhaustBuffer?:AudioBuffer;private exhaustBus?:GainNode;private exhaustVoices=0;
  private listener=new Vector3();private right=new Vector3();
  unlock(){if(this.ctx){void this.ctx.resume().catch(()=>{});return;}try{
  const c=this.ctx=new AudioContext(),master=this.master=c.createGain();master.gain.value=this.muted?0:worldMix.master;
@@ -18,8 +19,11 @@ export class DrivingAudio {
  const world=c.createGain(),dry=this.dry=c.createGain();world.connect(dry).connect(master);
  const conv=c.createConvolver(),wet=this.tunnelGain=c.createGain(),lp=c.createBiquadFilter(),imp=tunnelImpulse(c.sampleRate),buffer=c.createBuffer(2,imp[0].length,c.sampleRate);buffer.getChannelData(0).set(imp[0]);buffer.getChannelData(1).set(imp[1]);conv.normalize=false;conv.buffer=buffer;lp.type='lowpass';lp.frequency.value=acousticZones.tunnel.hz;wet.gain.value=0;const send=this.tunnelSend=c.createGain();send.gain.value=0;world.connect(send).connect(conv).connect(lp).connect(wet).connect(master);
 
+ this.exhaustBus=c.createGain();this.exhaustBus.gain.value=.35;this.exhaustBus.connect(world);
+ void fetch(import.meta.env.BASE_URL+'audio/exhaust/single-shot.mp3').then(r=>{if(!r.ok)throw Error(String(r.status));return r.arrayBuffer();}).then(b=>c.decodeAudioData(b)).then(b=>{this.exhaustBuffer=b;}).catch(e=>console.warn('Exhaust audio unavailable',e));
  this.collisions=new CollisionAudio(c,world,import.meta.env.BASE_URL);this.layers=new DrivingLayers(c,world,import.meta.env.BASE_URL);void c.resume().catch(()=>{});
  }catch(e){console.warn('World audio unavailable',e);this.muted=true;}}
+ backfire(row:number){const c=this.ctx,b=this.exhaustBuffer,out=this.exhaustBus;if(!c||!b||!out||!this.active||this.muted||c.state!=='running'||this.exhaustVoices>=6)return;const s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=row===2?.95+Math.random()*.2:.85+Math.random()*.2;g.gain.value=.75+Math.random()*.25;s.connect(g).connect(out);this.exhaustVoices++;s.onended=()=>{s.disconnect();g.disconnect();this.exhaustVoices--;};s.start();}
  readOutputLevel(){if(!this.meter||!this.ctx)return;const x=new Float32Array(this.meter.fftSize);this.meter.getFloatTimeDomainData(x);let e=0,peak=0;for(const v of x){e+=v*v;peak=Math.max(peak,Math.abs(v));}let stereo:Record<string,number>={};if(this.stereoMeters.length===2){const l=new Float32Array(x.length),r=new Float32Array(x.length);this.stereoMeters[0].getFloatTimeDomainData(l);this.stereoMeters[1].getFloatTimeDomainData(r);let ll=0,rr=0,lr=0,mono=0;for(let i=0;i<l.length;i++){ll+=l[i]*l[i];rr+=r[i]*r[i];lr+=l[i]*r[i];mono+=((l[i]+r[i])*.5)**2;}stereo={leftRms:Math.sqrt(ll/l.length),rightRms:Math.sqrt(rr/l.length),correlation:lr/Math.sqrt(Math.max(1e-20,ll*rr)),monoRms:Math.sqrt(mono/l.length)};}return {...stereo,rms:Math.sqrt(e/x.length),peak,compression:this.compressor?.reduction??0,windowMs:1000*x.length/this.ctx.sampleRate};}
 
  toggle(){this.muted=!this.muted;this.master?.gain.setTargetAtTime(this.muted?0:worldMix.master,this.ctx!.currentTime,.035);}

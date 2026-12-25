@@ -34,3 +34,5 @@ Collision FX V5 uses public/textures/collision-atlas.png, 4x4 UV tiles; audio un
 V6.0: recorded-only collision playback, optional impact_light_1..4.wav / impact_medium_1..4.wav / impact_heavy_1..4.wav under public/audio/collisions. Gong fallback until recordings supplied; tomb remains quiet granular playback. No per-impact PCM creation.
 
 Collision simplified: fixed-rate gong and quiet tomb loop with contact fade. Exhaust Flame V1 silent until source recording supplied.
+
+Exhaust uses single-shot.mp3 predecoded on unlock, triggered by ExhaustFlame.onFire; world bus gain .35, max six voices. No synthesis.

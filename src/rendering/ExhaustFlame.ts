@@ -1,5 +1,6 @@
 import * as T from 'three';
 export class ExhaustFlame{
+ onFire?:(row:number)=>void;
  private root=new T.Group();private light=new T.PointLight(0xff9a32,0,3,2);
  private atlas=new T.TextureLoader().load(import.meta.env.BASE_URL+'textures/exhaust-flame-atlas.png');
  private material=new T.MeshBasicMaterial({map:this.atlas,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false});
@@ -17,7 +18,7 @@ export class ExhaustFlame{
  this.root.position.copy(this.body.worldToLocal(p));this.body.add(this.root);}
 
  setWarmupLight(active:boolean){this.root.visible=active;this.planes.visible=false;this.light.intensity=0;}
- fire(row=0){this.row=row;this.duration=row===2?.09:.14;this.life=this.duration;this.root.visible=true;this.planes.visible=true;this.planes.scale.set(.42,.42,.32+Math.random()*.16);}
+ fire(row=0){this.row=row;this.duration=row===2?.09:.14;this.life=this.duration;this.root.visible=true;this.planes.visible=true;this.planes.scale.set(.42,.42,.32+Math.random()*.16);this.onFire?.(row);}
  update(dt:number,throttle=0,rpm=0,active=true){dt=Math.max(0,Math.min(.1,dt));this.cooldown-=dt;
  if(!active||this.car==='leaf'){this.previous=0;this.pops=0;this.life=0;this.cooldown=0;}else{
  if(this.previous>.65&&throttle<.2&&rpm>.65){this.pops=1+Math.floor(Math.random()*3);this.cooldown=0;}
