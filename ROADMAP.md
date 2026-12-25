@@ -465,3 +465,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Approved audio baseline: Audio Performance V6 at 1efa3eb7319630fffb97b5e1f751d917b081edf4. Remove legacy audio source, import duplicates, experimental recordings, archived audio docs and obsolete WASM deployment steps. Preserve vehicle physics and current runtime recordings. Cleanup CI pending; historical roadmap entries are not active alternatives.
 
 - Audio Reference V1.0 cleanup CI 51796290967: npm test passed; build failed TS2307 SpatialAudio legacy Synthesis import. Inline identical clamp helper without restoring legacy module. Revalidation pending.
+
+- Vehicle Lighting & Exhaust Calibration V1 VERIFY: custom rear glints use independent measured side anchors and lens surface depth; custom exhaust terminal vertex clustering in body-local space with multi-outlet flame planes and existing single audio event. Stock unchanged. Prior audio cleanup CI/Alpha passed. Per-model visual acceptance pending.

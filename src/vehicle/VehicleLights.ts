@@ -86,6 +86,7 @@ export class VehicleLights{
  if(/spoiler|wing|badge|logo|license|plate|housing|reflector/.test(name+' '+mat))return;
  const box=new T.Box3().setFromObject(o);if(!stockLamp&&!box.isEmpty()){
  const a=this.body.worldToLocal(box.getCenter(new T.Vector3()));
+ if(!stock){a.z=this.body.worldToLocal(new T.Vector3(box.min.x,box.min.y,rear?box.max.z:box.min.z)).z;}
  if(front&&this.popup&&box.max.x-box.min.x>width*.5){for(const side of [-1,1]){const p=a.clone();p.x=center.x+side*(box.max.x-box.min.x)*.40;anchors.front.push(p);}}
  else anchors[rear?'rear':'front'].push(a);
  }
@@ -103,6 +104,8 @@ export class VehicleLights{
  for(const side of [-1,1]){
  const x=center.x+side*width*.34;
  const anchor=(list:T.Vector3[],z:number)=>{const a=list.filter(p=>(p.x-center.x)*side>0).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];return a??new T.Vector3(x,.04,z);};const frontAnchor=anchor(anchors.front,frontZ),rearAnchor=new T.Vector3(center.x+side*mean.x,mean.y,mean.z);
+ // Custom lamps use their own measured side rather than a mirrored average.
+ const measured=paired[side<0?0:1];if(!this.car.startsWith('stock-')&&measured)rearAnchor.copy(measured);
  if(uv&&profile&&holder){const p=new T.Vector3(side*uv[0]*profile.length,uv[1]*profile.length,uv[2]*profile.length);p.add(holder.position);rearAnchor.copy(p);}
  const lamp=new T.SpotLight(0xffefd8,this.v14?480:950,65,.32,.55,2);lamp.position.copy(frontAnchor);lamp.position.z-=.06;lamp.target.position.set(frontAnchor.x,frontAnchor.y-.49,frontAnchor.z-22);this.body.add(lamp,lamp.target);this.beams.push(lamp);
  const tail=new T.PointLight(0xff1308,this.v14?.65:1.2,2.2,2);tail.position.copy(rearAnchor);tail.position.z+=.025;this.body.add(tail);this.tails.push(tail);
