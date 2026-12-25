@@ -34,3 +34,5 @@ Stock S14–S16 partial: trial AE86 Object_44 MAT_Details_Chassis_0000.035 and R
 Stock S17–S19 partial: integration test runs production exhaustOutlets against all 13 aligned source GLBs and logs STOCK_OUTLETS counts/positions/directions/diameters. This is source geometry validation, not optimized runtime or visual validation. Abarth remains fallback; stock UV unchanged.
 
 Stock S20–S22 partial: source audit found FC3S/R34/STI/BRZ four candidates each; restrict to measured lateral regions (2/1/1/2 respectively), normalized by model length. M3 four outlets confirmed in source test. Assert counts for 11 models; AE86 and Abarth unresolved. No UV or audio changes.
+
+S23–S25 partial: stock count assertions 11/11 passed. Custom source GLB integration audit added; reports raw extraction before runtime VeilSide mirror. AE86/Abarth stock unresolved; no new coordinates invented.
