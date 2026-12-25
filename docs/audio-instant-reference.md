@@ -24,3 +24,5 @@ Tire V5: randomized source spans 45–100% of up to 480 ms, recent-window exclus
 Collision V1: boom + metalgong one-shot; tomb randomized overlapping grains during contact. Road tangent speed and side; NPC approximate scrape; arena impacts only. Collision gain .32 provisional.
 
 Collision V2: triangle body resonance, filtered noise transient, damped gong and bass; continuous bandpass friction noise mixed with tomb. Existing collision gain retained. Road contact FX uses approximate boundary position.
+
+Collision V3: reduced scrape, impact ducking, boosted low/body and gong onset compensation. Road FX origin uses oriented vehicle collision footprint; height remains approximate. Line streaks replace square points.
