@@ -6,8 +6,8 @@ export const CAMERA_PRESETS=[
  {height:1.6,distance:4.7,lookY:.4,lookZ:-2,fov:60},
  {height:.65,distance:-1.35,lookY:.55,lookZ:-20,fov:75}
 ] as const;
-export const FRONT_INSPECTION_MODE=5;
 export class RaceCamera{
+ private frontView=false;setFrontView(enabled:boolean){this.frontView=enabled;}
  private free=false;private lag=new T.Vector3();private previous=new T.Vector3();private delta=new T.Vector3();private lagVelocity=new T.Vector3();setFree(enabled:boolean){this.free=enabled;}
  private pullbackEnabled=false;private pullback=0;private speedLens=0;private shakeTime=0;private roadTravel=0;private rpmShake=.25;
  setPullback(enabled:boolean){this.pullbackEnabled=enabled;}
@@ -22,7 +22,6 @@ export class RaceCamera{
  setObstacles(objects:T.Object3D[]){this.obstacles=objects;}
  reset(){this.lag.set(0,0,0);this.lagVelocity.set(0,0,0);this.pullback=0;this.speedLens=0;this.shakeTime=0;this.roadTravel=0;this.rpmShake=.25;this.initialized=false;this.offset=0;this.speed=0;this.acceleration=0;this.kick=0;}
  update(camera:T.PerspectiveCamera,root:T.Object3D,mode:number,dt:number,vx:number,vz:number,rpmFraction=1){
- if(mode===FRONT_INSPECTION_MODE){root.updateWorldMatrix(true,false);camera.position.copy(root.localToWorld(this.desired.set(0,.65,-this.length*1.05)));this.target.copy(root.localToWorld(this.look.set(0,.12,-this.length*.20)));camera.position.y=Math.max((this.ground?.(camera.position.x,camera.position.z)??0)+.22,camera.position.y);camera.up.set(0,1,0);camera.lookAt(this.target);if(camera.fov!==48){camera.fov=48;camera.updateProjectionMatrix();}return;}
  const p=CAMERA_PRESETS[mode]??CAMERA_PRESETS[1],speed=Math.hypot(vx,vz);
  root.updateWorldMatrix(true,false);root.getWorldQuaternion(this.q);
  this.velocity.set(vx,0,vz).applyQuaternion(this.q.invert());
@@ -36,8 +35,8 @@ export class RaceCamera{
  const pullTarget=this.pullbackEnabled&&this.wangan&&chase?T.MathUtils.clamp(.28*fast+.025*this.acceleration,-.12,.42):0;this.pullback+=(pullTarget-this.pullback)*(1-Math.exp(-3*safeDt));
  const distance=chase&&this.wangan?p.distance*this.length/4.6+this.pullback:chase?p.distance*this.length/4.6+Math.min(.65,speed*.016)+this.acceleration*.025:p.distance*this.length/4.6;
  this.rpmShake+=(.25+.75*T.MathUtils.smoothstep(rpmFraction,.25,.85)-this.rpmShake)*(1-Math.exp(-8*safeDt));this.shakeTime+=safeDt;this.roadTravel+=speed*safeDt;const shake=this.wangan&&chase?T.MathUtils.smoothstep(speed,15/3.6,220/3.6)*this.rpmShake:0;const phase=(this.roadTravel%16)/16;const seam=phase<.22?Math.exp(-phase*24)*Math.sin(phase*75):0;const hoodShake=this.wangan&&mode===4?T.MathUtils.smoothstep(speed,10/3.6,180/3.6)*this.rpmShake:0;const jitterX=hoodShake*.004*Math.sin(this.shakeTime*31);const jitterY=(shake+hoodShake*.65)*(.012*Math.sin(this.shakeTime*47)+.009*Math.sin(this.shakeTime*79)+.035*seam);
- this.desired.set(jitterX+this.offset*(this.wangan?.38:1),this.wangan&&chase?p.height*.60-.08*this.speedLens:p.height+(this.wangan?0:this.kick),distance);if(this.wangan&&chase)this.desired.y+=Math.tan(T.MathUtils.degToRad(2))*distance;root.localToWorld(this.desired);
- this.look.set(chase?-this.offset*.45:0,p.lookY,p.lookZ-(this.wangan&&chase?.45*this.speedLens:0));root.localToWorld(this.look);
+ this.desired.set(jitterX+this.offset*(this.wangan?.38:1),this.wangan&&chase?p.height*.60-.08*this.speedLens:p.height+(this.wangan?0:this.kick),distance);if(this.wangan&&chase)this.desired.y+=Math.tan(T.MathUtils.degToRad(2))*distance;if(this.frontView){this.desired.x*=-1;this.desired.z*=-1;}root.localToWorld(this.desired);
+ this.look.set(chase?-this.offset*.45:0,p.lookY,p.lookZ-(this.wangan&&chase?.45*this.speedLens:0));if(this.frontView){this.look.x*=-1;this.look.z*=-1;}root.localToWorld(this.look);
  // Follow fixed local poses exactly; only dynamic mode uses positional damping.
  const follow=this.wangan?1:chase?(this.initialized?1-Math.exp(-(this.wangan?22:9)*safeDt):1):1;
  if(this.free&&this.wangan&&chase){if(!this.initialized||this.previous.distanceTo(this.desired)>15){this.lag.set(0,0,0);this.lagVelocity.set(0,0,0);this.target.copy(this.look);}else{this.delta.subVectors(this.desired,this.previous).addScaledVector(new T.Vector3(vx,0,vz),-safeDt);this.lag.sub(this.delta);const decay=Math.exp(-10*safeDt);this.delta.copy(this.lagVelocity).addScaledVector(this.lag,10);this.lag.addScaledVector(this.delta,safeDt).multiplyScalar(decay).clampLength(0,1.15);this.lagVelocity.addScaledVector(this.delta,-10*safeDt).multiplyScalar(decay);}this.previous.copy(this.desired);camera.position.copy(this.desired).add(this.lag);this.target.copy(this.look).addScaledVector(this.lag,.25);}else{camera.position.lerp(this.desired,follow);this.target.lerp(this.look,follow);}

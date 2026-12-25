@@ -537,3 +537,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Camera inspection: B toggles fixed exterior front view and restores prior camera; C exits inspection and cycles normal presets. Front view uses 48-degree FOV, follows vehicle yaw, no speed shake; synthetic camera test. CI/visual verification pending.
 
 - Camera inspection correction: B is hold-to-view, keyup/blur/hidden restores previous mode; C ignored during hold. Replaces toggle behavior. CI and visual verification pending.
+
+- Camera B crash correction: keep existing camera mode index for HUD/audio; hold B rotates current camera local position and target by 180 degrees around Y, preserving preset height/distance/FOV. Release restores normal pose. Regression test added; CI pending.
