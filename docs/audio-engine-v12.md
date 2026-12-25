@@ -21,3 +21,6 @@ Seven continuous linear WASM sources plus independent WebAudio backfire bus. New
 
 ## V12.1 initial spatial implementation
 Camera-relative equal-power panning, bounded distance attenuation, source directionality and distance-dependent lowpass. Approximate front-engine source layout scaled by vehicle length; not measured mesh coordinates. Backfire follows tailpipe position at emission. Existing tunnel unchanged. No HRTF, explicit interaural delays or new early reflections yet.
+
+## V12.1 ground reflection and stereo metering
+One weak image-source ground path per continuous source, delay from excess geometric path / 343 m/s, band-limited 240–2400 Hz, suppressed inside tunnel. Local road height approximated from car root unless supplied. Stereo analyser reports L/R RMS, correlation and mono RMS. No claim of measured phase compatibility yet.

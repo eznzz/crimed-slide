@@ -59,3 +59,6 @@ export function tunnelImpulse(rate:number,zone:AcousticZone='tunnel'){
 // Approximate SR20 front-engine layout; local +Z is rear. Distances in metres.
 export function sourceLayout(length:number){return [{x:0,y:.25,z:-length*.30,direction:0},{x:-.30,y:.15,z:-length*.29,direction:0},{x:.32,y:-.12,z:-length*.22,direction:0},{x:-.45,y:-.25,z:length*.47,direction:1},{x:.23,y:.38,z:-length*.30,direction:0},{x:.42,y:.30,z:-length*.36,direction:-1},{x:0,y:-.12,z:0,direction:0}];}
 export function sourceTransfer(right:number,distance:number,facing:number,directional:boolean){const d=Math.max(.35,distance),pan=Math.max(-.85,Math.min(.85,right/d)),directivity=directional?.65+.35*Math.max(0,Math.min(1,facing)):1;return {pan,gain:Math.min(1,3.5/d)*directivity,hz:Math.max(3000,12000/(1+.055*d))};}
+
+// Image-source approximation over a locally flat road, relative to direct path.
+export function groundReflection(direct:number,sourceHeight:number,listenerHeight:number){const d=Math.max(.35,direct),reflected=Math.sqrt(d*d+4*sourceHeight*listenerHeight);return {delay:Math.min(.045,(reflected-d)/343),gain:.10*d/reflected};}
