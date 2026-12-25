@@ -1,0 +1,1 @@
+Local audition only. Original Race Driver GRID recordings, redistribution rights unverified. 18 impact samples, one scrape, three optional LFE references. Selection based on duration and measured signal levels, not listening. No processing applied.
