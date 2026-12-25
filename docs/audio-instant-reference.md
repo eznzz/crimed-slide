@@ -12,3 +12,5 @@ Traffic V4 supersedes V3: procedural triangle/sine motor and filtered broadband 
 V5: model-linked HRTF emitters in listener-relative coordinates, speed-driven source tone, two provisional vehicle classes, no artificial Doppler. Ambient gain .45 independent of driving-active gate; master mute still applies. Listening pending.
 
 Road & Tire V1: four wheel voices with stereo left/right pan (not full 3D), rolling noise and slip resonant noise/tone. No recorded skid playback. Surface roughness and wetness influence synthesis. Gains provisional; no audition yet.
+
+Road & Tire V2: centered road noise at .07, no wheel-load modulation of rolling bed; skid noise shaped by approximate six-band energy analysis of original recording, no pure tone or sample playback. Calibration fallback uses provisional EQ. Listening pending.

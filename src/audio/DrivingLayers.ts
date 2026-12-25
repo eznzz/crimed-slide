@@ -16,7 +16,7 @@ type Voice={gain:GainNode;pan:PannerNode;motor:OscillatorNode;harmonic:Oscillato
 export class DrivingLayers{
  private ambience:GainNode;private wheelAudio:WheelAudio;private voices:Voice[]=[];
  constructor(private ctx:AudioContext,private destination:AudioNode,base:string){
- this.ambience=ctx.createGain();this.ambience.gain.value=0;this.ambience.connect(destination);this.wheelAudio=new WheelAudio(ctx,destination);
+ this.ambience=ctx.createGain();this.ambience.gain.value=0;this.ambience.connect(destination);this.wheelAudio=new WheelAudio(ctx,destination,base);
  void this.loop(base+'audio/environment/nightstreet.mp3',this.ambience);
  for(let i=0;i<4;i++)this.voices.push(this.makeVoice(i));
  }
