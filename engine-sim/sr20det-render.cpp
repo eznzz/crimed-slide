@@ -29,6 +29,7 @@ struct Renderer {
     double pipeHistory[2048]={};unsigned pipeCursor=0;int pipeRoundTrip=1;
     double acousticHistory[2048]={};unsigned acousticCursor=0;int reflectionA=1,reflectionB=1,reflectionC=1;
     Resonator body, chest, shell, edge;
+    double pulseWidth[4]={1,1,1,1}, widthTarget[4]={1,1,1,1}, runnerTail[4]={};
     double runnerTone[4]={}, pulseGain[4]={1,1,1,1}, pulseTarget[4]={1,1,1,1}, previousPulse[4]={};
     uint32_t pulseRng=0x9e3779b9u;
     double stems[3]={};
@@ -72,13 +73,15 @@ struct Renderer {
             const double p=engine.exhaustPulse[i];
             runnerDC[i]+=(p-runnerDC[i])*dt/(.025+dt);
             // Acoustic variation only: one bounded gain target per exhaust event.
-            if(p>100 && previousPulse[i]<=100){pulseRng^=pulseRng<<13;pulseRng^=pulseRng>>17;pulseRng^=pulseRng<<5;pulseTarget[i]=.97+.06*(double(pulseRng)/4294967295.0);}
+            if(p>100 && previousPulse[i]<=100){pulseRng^=pulseRng<<13;pulseRng^=pulseRng>>17;pulseRng^=pulseRng<<5;pulseTarget[i]=.94+.12*(double(pulseRng)/4294967295.0);pulseRng^=pulseRng<<13;pulseRng^=pulseRng>>17;pulseRng^=pulseRng<<5;widthTarget[i]=.85+.30*(double(pulseRng)/4294967295.0);}
             previousPulse[i]=p;
             pulseGain[i]+=(pulseTarget[i]-pulseGain[i])*dt/(.004+dt);
             const double raw=(p-runnerDC[i])/180000.0;
-            const double tau=.00018+.000045*i;
+            pulseWidth[i]+=(widthTarget[i]-pulseWidth[i])*dt/(.003+dt);
+            const double tau=(.00018+.000045*i)*pulseWidth[i];
             runnerTone[i]+=(raw-runnerTone[i])*dt/(tau+dt);
-            runners[i][runnerCursor]=pulseGain[i]*(.72*raw+.28*runnerTone[i]);
+            runnerTail[i]+=(raw-runnerTail[i])*dt/(.0018*pulseWidth[i]+dt);
+            runners[i][runnerCursor]=pulseGain[i]*(.60*raw+.30*runnerTone[i]+.22*runnerTail[i]);
             runnerMix+=runners[i][(runnerCursor+256-runnerDelay[i])%256];
         }
         runnerCursor=(runnerCursor+1)%256;
@@ -103,7 +106,7 @@ struct Renderer {
         const double shaped=propagated/(1+.24*std::abs(propagated))+.12*propagated*std::abs(propagated)/(1+propagated*propagated);
         outletDC+=(shaped-outletDC)*dt/(.045+dt);
         outletLP+=(shaped-outletDC-outletLP)*dt/(.0012-.00075*load+dt);
-        const double exhaust=.85*outletLP+(.12+.18*load)*(shaped-outletDC-outletLP)+.20*radiationSlow;
+        const double exhaust=1.6*(.95*outletLP+(.24+.24*load)*(shaped-outletDC-outletLP)+.30*radiationSlow+.12*(radiationFast-radiationSlow));
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
         const double noise=double(rng)/2147483648.0-1.0;
@@ -117,9 +120,9 @@ struct Renderer {
             relief=std::max(relief,lastBoost);
         relief*=std::exp(-dt/.12);
         lastLoad=targetLoad;lastBoost=engine.boost;
-        const double turbo=.009*shaft*shaft*(std::sin(turboPhase)+.18*std::sin(2*turboPhase))+.008*shaft*air;
-        const double intake=.035*load*intakeMode.step(wave)+.004*load*air;
-        const double blowoff=.045*relief*air;
+        const double turbo=.00035*shaft*shaft*std::sin(turboPhase)+.0012*shaft*air;
+        const double intake=.003*load*intakeMode.step(wave)+.0006*load*air;
+        const double blowoff=.006*relief*air;
         // Camshaft/crankshaft orders and valve-train radiation, provisional levels.
         mechanicalPhase=std::fmod(mechanicalPhase+2*pi*rpm/120*dt,2*pi);
         const double valveTick=std::pow(std::max(0.0,std::cos(8*mechanicalPhase)),8);
