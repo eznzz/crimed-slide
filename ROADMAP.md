@@ -429,3 +429,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Collision FX V5 candidate: uploaded 4x4 RGBA atlas, pooled textured sprites, animated impact/scrape, debris/dust. Contact footprint unchanged. CI and visual audition pending.
 
 - Collision Sample Engine V6.0 candidate: removed runtime PCM synthesis and synthetic friction; preloads optional 12 impact recordings, gong fallback, tomb quiet scrape, max four impact events. V5 CI passed; Alpha pending at inspection. Missing impact recordings, contact identity, material routing and profiling remain open. V6 CI/audition pending.
+
+- Approved next package: Exhaust Backfire V1. Recorded predecoded limiter and throttle-lift pop/bang sprites; RPM/load-driven event timing; synchronized pooled exhaust flame atlas (4 rows x 8 frames), per-vehicle exhaust anchors. Preserve Collision Sample Engine V6.0 and approved world audio. Await source recording and atlas upload; implementation and verification pending.
