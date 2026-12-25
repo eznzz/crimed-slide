@@ -25,8 +25,8 @@ struct Renderer {
     Resonator pipe,mid,upper,intakeMode,mechanicalMode,metalLow,metalHigh;
     double mechanicalPhase=0,mechanicalNoise=0;
     double radiationFast=0,radiationSlow=0,cycleBody=0;
-    Resonator idleSecond,idleThird,idleFourth;
-    double idleTunedRpm=0;
+    double outletDC=0,outletLP=0,wallLoss=0;
+    double pipeHistory[2048]={};unsigned pipeCursor=0;int pipeRoundTrip=1;
     double acousticHistory[2048]={};unsigned acousticCursor=0;int reflectionA=1,reflectionB=1,reflectionC=1;
     Resonator body, chest, shell, edge;
     double runnerTone[4]={}, pulseGain[4]={1,1,1,1}, pulseTarget[4]={1,1,1,1}, previousPulse[4]={};
@@ -51,6 +51,7 @@ struct Renderer {
         const double lengths[4]={.36,.41,.39,.45};
         for(int i=0;i<4;i++)runnerDelay[i]=std::clamp(int(lengths[i]/440*rate+.5),1,255);
         echo=std::clamp(int(2*.62/440*rate),1,1023);
+        pipeRoundTrip=int(.0075*rate);
         reflectionA=int(.0027*rate);reflectionB=int(.0063*rate);reflectionC=int(.0111*rate);
     }
     float step(double targetRpm,double targetLoad,double cut) {
@@ -91,23 +92,18 @@ struct Renderer {
         radiationFast+=(coherent-radiationFast)*dt/(.00065+dt);
         radiationSlow+=(coherent-radiationSlow)*dt/(.0028+dt);
         cycleBody+=(coherent-cycleBody)*dt/(.009+dt);
-        // Parallel damped acoustic modes share the physical pressure excitation.
+        // V10: lossy travelling-wave approximation, no RPM-tracking resonators.
         const double idle=1.0-std::clamp((rpm-1000.0)/1800.0,0.0,1.0);
-        const double rich=body.step(wave)*(.18+.12*idle)+chest.step(wave)*.16+shell.step(wave)*(.075+.035*load)+edge.step(wave)*(.025+.025*load);
-        const double legacy=.55*wave+.26*pipe.step(wave)+.20*mid.step(wave)+.11*upper.step(wave)+rich;
-        // I4 reference: dominant second/third firing orders, not independent oscillators.
-        // Track the firing frequency while preserving the resonators' continuous state.
-        if(std::abs(rpm-idleTunedRpm)>2.0){
-            const double firing=rpm/30.0;
-            idleSecond.configure(2*firing,4.0,rate);
-            idleThird.configure(3*firing,4.0,rate);
-            idleFourth.configure(4*firing,3.0,rate);
-            idleTunedRpm=rpm;
-        }
-        const double lowOrders=.95*idleSecond.step(coherent)+.83*idleThird.step(coherent)+.52*idleFourth.step(coherent);
-        const double reconstructed=(1-.65*idle)*(.65*radiationFast+.42*radiationSlow-.22*cycleBody+.12*coherent+.24*rich)+idle*lowOrders;
-        const double blend=.25+.60*idle;
-        const double exhaust=(1-blend)*legacy+blend*reconstructed;
+        const double returning=pipeHistory[(pipeCursor+2048-pipeRoundTrip)%2048];
+        wallLoss+=(returning-wallLoss)*dt/(.0009+dt);
+        const double incident=.60*x+.85*runnerMix+.16*coherent;
+        const double propagated=incident-.38*wallLoss;
+        pipeHistory[pipeCursor]=propagated;pipeCursor=(pipeCursor+1)%2048;
+        // Smooth asymmetric pressure radiation, followed by DC removal.
+        const double shaped=propagated/(1+.24*std::abs(propagated))+.12*propagated*std::abs(propagated)/(1+propagated*propagated);
+        outletDC+=(shaped-outletDC)*dt/(.045+dt);
+        outletLP+=(shaped-outletDC-outletLP)*dt/(.0012-.00075*load+dt);
+        const double exhaust=.85*outletLP+(.12+.18*load)*(shaped-outletDC-outletLP)+.20*radiationSlow;
         // Deterministic turbulence, compressor tonal component and lift-off relief.
         rng^=rng<<13; rng^=rng>>17; rng^=rng<<5;
         const double noise=double(rng)/2147483648.0-1.0;
@@ -132,7 +128,7 @@ struct Renderer {
             +.009*std::sin(4*mechanicalPhase)
             +(.013+.019*rpm/8000)*(1-.35*idle)*mechanicalMode.step(valveTick-.137)
             +.003*(noise-mechanicalNoise)*rpm/8000+.009*metalLow.step(valveTick-.137)+.006*metalHigh.step(valveTick-.137);
-        stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical*(1-.94*idle);
+        stems[0]=exhaust;stems[1]=turbo+intake+blowoff;stems[2]=mechanical*(.08+.22*(1-idle)*load);
         const double acoustic=stems[0]+stems[1]+stems[2];
         return static_cast<float>(std::tanh(acoustic)*0.8);
     }
