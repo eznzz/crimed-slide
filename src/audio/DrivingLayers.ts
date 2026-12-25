@@ -26,6 +26,7 @@ export class DrivingLayers{
  for(let i=0;i<4;i++)this.voices.push(this.makeVoice(i));
  }
 
+ diagnostics(){const lod=[0,0,0];for(let i=0;i<this.count;i++){const d=this.nearest[i].d2;lod[d<625?0:d<2025?1:2]++;}return {npcAssigned:this.count,lod,wheel:this.wheelAudio.diagnostics()};}
  private async loop(url:string,gain:GainNode){const b=await loadAudio(this.ctx,url);if(!b)return;const s=this.ctx.createBufferSource();s.buffer=b;s.loop=true;s.connect(gain);s.start();}
  update(p:VehiclePhysics,surface:SurfaceSample,active:boolean){this.wheelAudio.update(p,surface,active);}
  private makeVoice(i:number):Voice{

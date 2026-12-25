@@ -58,3 +58,5 @@ Audio Performance V3: bounded nearest-four NPC selection preserves 60m HRTF rang
 Audio Performance V4: AudioAssetVersions.json maps runtime recordings to Git blob SHA; update this manifest whenever recordings change. PersistentAudioCache uses revisioned same-origin requests, Cache Storage fallback and per-path old revision cleanup. PCM remains mission-local. Browser storage eviction is possible.
 
 Audio Performance V5: trafficUpdateInterval selects nominal control cadence by squared distance; new voices and nearer-tier promotions update immediately. Actual cadence is bounded by the outer 30Hz scan and frame timing. No DSP voice reduction or HRTF downgrade.
+
+Audio Performance V6: append audioPerf=1 to mission URL; inspect console 'Audio performance' JSON every ~2s. Timing measures synchronous JS control work, not audio rendering thread. Cache bytes exclude generated noise/IR and graph overhead; wheel mono bytes reported separately. NPC counts represent assigned voices, not audibility. No mix changes.

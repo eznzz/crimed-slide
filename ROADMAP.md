@@ -459,3 +459,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Audio Performance V4: persistent Cache Storage for encoded audio, Git blob revision keys, network fallback, per-path obsolete revision cleanup and disk/network counters. Manifest must be refreshed when audio assets change. V4 validation pending.
 
 - Audio Performance V5: per-NPC control LOD 30/15/10Hz nominal at <25/25–45/45–60m, immediate assignment and promotion, nearest-four scan remains 30Hz. HRTF and gains unchanged. V4 CI/Alpha passed; V5 pending.
+
+- Audio Performance V6: opt-in ?audioPerf=1 console reports every 2s, preparation wall time, cache PCM and disk/network counts, main-thread update/traffic mean/max, assigned NPC LOD and transient voices. DSP CPU not measured. V5 CI/Alpha in progress at implementation; V6 pending.
