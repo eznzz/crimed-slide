@@ -42,3 +42,5 @@ Exhaust V1.2 supersedes previous MP3: single-shot_low.wav, unity playback rate, 
 Collision V7 supersedes simplified gong: six banks, thresholds 3/8 m/s, no immediate repeat per bank, gain .32, scrape .0224, no synthesis or LFE. NPC/arena direction unavailable, frontal fallback. Original assets retained.
 
 Latest audition balance: collision .20 (scrape .014), exhaust bus .55; supersedes prior gain values.
+
+Approved exhaust reference is single_shot_low.mp3, replacing all earlier exhaust recordings. Gain .55, unity rate and flame callback unchanged.

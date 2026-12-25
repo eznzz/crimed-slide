@@ -1,3 +1,3 @@
-# Exhaust backfire source recordings
+# Exhaust reference
 
-Upload original WAV recordings here: limiter.wav, pop.wav, bang.wav, or a single recording containing multiple distinct events. Preserve originals. Runtime sprite boundaries and gain will be calibrated after inspection.
+Approved reference: `single_shot_low.mp3`. Runtime copy: `public/audio/exhaust/single_shot_low.mp3`. Other exhaust recordings are retired.

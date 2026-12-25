@@ -443,3 +443,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Collision Audio V7: 18 recorded impacts, three per direction/severity, fixed rate, 4 voices, 250ms gate, recorded scrape, old assets fallback. Road direction uses local normal projection; NPC/arena default frontal. LFE excluded. CI/audition pending; asset redistribution rights must be verified before public release.
 
 - Audio audition balance: collision gain .32 -> .20; exhaust bus .35 -> .55. No event or sample changes. In-game audition pending.
+
+- Approved reference exhaust recording: single_shot_low.mp3 only; obsolete exhaust recordings removed from current tree. Existing gain and event synchronization retained. CI/audition pending.
