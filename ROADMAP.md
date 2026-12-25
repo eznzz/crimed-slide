@@ -403,3 +403,9 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - Road & Tire V2: road gain .35 -> .07, centered road bed independent of individual wheel load; skid removes sine oscillator and uses continuous shaped noise with spectral calibration from original tire WAV. No sample playback. Listening and CI pending; turn dropout cause not confirmed.
 
 - Road & Tire V3: single mono road bed duplicated to stereo, planar velocity magnitude instead of telemetry speed; traffic .30 -> .36 by user request, other accepted parameters unchanged. Original skid WAV restored as overlapping 180 ms grains selected from energetic windows, four independent wheel envelopes. CI/listening pending.
+
+### Tire Contact & Launch V1 — revised scope
+- [x] User accepted V3 gain staging: master .75, environment .45, traffic .36, tires .35, tunnel wet .30, road .07; preserve.
+- [ ] Remove audible periodicity from tire grains; support low-speed driven-wheel slip.
+- [ ] Burnout: longitudinal slip drives smoke, moving tire marks and audio; launch after stationary handbrake/full throttle release, grip recovery based on tire forces.
+- [ ] Moving clutch kick: handbrake + full throttle near limiter disengages clutch and brakes rear wheels; release handbrake with throttle held rapidly reengages clutch, transfers engine torque to driven wheels and permits traction breakaway according to available grip. No artificial yaw or velocity impulse. Shared tire slip drives audio/smoke/marks. Validate RWD/FWD/AWD, stationary launch, moving release, low throttle cancellation and normal handbrake behavior. Preserve accepted high-speed handling outside activation.
