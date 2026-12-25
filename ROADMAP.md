@@ -358,3 +358,11 @@ A targeted covered-road photometry candidate reduces underpass ceiling fixture r
 
 ## V19.15 / TUNNEL-16 (VERIFY) — historical lighting baseline
 Restore six PointLights and pre-V19.0 selection, color, intensity and attenuation from 80a6aaf, adapting anchors to current geometry. Disable additive fixture pools by default (opt-in fixturePools=1). Underpass spacing 16 m, one pier pair per row; geometry otherwise retained. Removes experimental tiering and slot fades; abrupt switching may recur. Audio test exclusion retained. CI and visual acceptance pending; no merge before review.
+
+
+### World Audio V1 — revised scope
+- [ ] Replace legacy audio runtime with a unified recording-based system; no procedural road noise or synthesized engine fallback.
+- [ ] Integrate uploaded environment and tire recordings, shared tunnel acoustics and mixer.
+- [ ] Traffic Audio: recorded NPC pass-by sounds, spatial positioning, distance attenuation, relative-speed Doppler where not baked into recordings, bounded voices. Sources: `audio-import/traffic/`.
+- [ ] Validate World Audio V1 by listening before building a single reference vehicle profile from replacement libraries in `audio-import/vehicles/`.
+- Legacy vehicle banks removed from working branch; runtime migration and CI verification pending.
