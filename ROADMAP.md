@@ -364,3 +364,19 @@ Expressway camera far plane 1000 m (other maps unchanged); existing forward stre
 
 ### V19.16.2 — expanded dynamic bank
 User requested 3x dynamic capacity: 18 PointLights (12 local, 6 forward in covered zones, fallback to nearest when pairs unavailable). Retain per-light photometry and fades, 800 m visible fixture target. Overlap and GPU cost may increase materially; validate exposure and frame times before merge. No new dependencies.
+
+
+### World Audio V1 — revised scope
+- [ ] Replace legacy audio runtime with a unified recording-based system; no procedural road noise or synthesized engine fallback.
+- [ ] Integrate uploaded environment and tire recordings, shared tunnel acoustics and mixer.
+- [ ] Traffic Audio: recorded NPC pass-by sounds, spatial positioning, distance attenuation, relative-speed Doppler where not baked into recordings, bounded voices. Sources: `audio-import/traffic/`.
+- [ ] Validate World Audio V1 by listening before building a single reference vehicle profile from replacement libraries in `audio-import/vehicles/`.
+- Legacy vehicle banks removed from working branch; runtime migration and CI verification pending.
+
+- World Audio V1 initial runtime: recorded ambience/skid loops and bounded NPC pass-by one-shots, shared tunnel send, no active vehicle engine or generated road noise. Pending CI, listening, sprite boundaries and continuous traffic tracking refinement.
+
+- World Audio V1: replace tire recording with `Screechingtires.wav`; remove previous source and runtime copies. Listening and loop validation pending.
+
+Initial World Audio mix (linear gains): master .75, environment .20, tires .35 (slip-modulated), traffic .30 per pass-by (recorded envelope), tunnel wet send .30 and dry .75 at full blend; road, engine, collisions and exhaust disabled. Environment loop enabled with .3 s gain time constant; no seam crossfade yet. Listening and level calibration pending.
+
+- AUD-INSTANT-01 VERIFY: supersedes earlier synthetic prototype; merge current main lighting changes into audio branch, preserve recorded-only runtime. CI and listening pending.
