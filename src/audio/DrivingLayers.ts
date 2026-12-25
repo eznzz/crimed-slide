@@ -1,81 +1,33 @@
 import type {VehiclePhysics} from '../physics/VehiclePhysics';
 import type {SurfaceSample} from '../physics/SurfaceModel';
-
-export const referenceAudioProfile = {
-  id: 'stock-s15',
-  label: 'Nissan Silvia S15 / SR20 (reference candidate)',
-  gain: {engine: 1, road: 0.13, tires: 0.30, environment: 0.12},
-  road: {onsetKmh: 8, fullKmh: 125, highpassHz: 120, lowpassHz: 1500},
-  skid: {onset: 0.10, full: 0.48, minKmh: 9},
-  // Explicit paths: source imports are never published automatically.
-  assets: {environment: 'audio/environment/night_city.ogg', skid: 'audio/tires/skid.ogg'},
-} as const;
-
-export const clamp01 = (x:number) => Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0;
-export function drivingLayersTelemetry(p:VehiclePhysics, surface:SurfaceSample, active:boolean) {
-  if (!active) return {road:0, skid:0};
-  const speed = Number.isFinite(p.telemetry.speedKmh) ? Math.max(0,p.telemetry.speedKmh) : 0;
-  const r=referenceAudioProfile;
-  const road = clamp01((speed-r.road.onsetKmh)/(r.road.fullKmh-r.road.onsetKmh))
-    * (0.65+0.35*clamp01(surface.roughness)) * (1-0.18*clamp01(surface.wetness));
-  const slip = Math.max(0,...Object.values(p.wheels).map(w=>
-    Math.max(Number.isFinite(w.slip)?Math.abs(w.slip):0,Number.isFinite(w.slipAngle)?Math.abs(w.slipAngle)*0.65:0)));
-  const skid = clamp01((slip-r.skid.onset)/(r.skid.full-r.skid.onset))
-    * clamp01(speed/r.skid.minKmh)
-    * (1-0.22*clamp01(surface.wetness));
-  return {road,skid};
+import type {Vector3} from 'three';
+export const clamp01=(x:number)=>Number.isFinite(x)?Math.max(0,Math.min(1,x)):0;
+export function drivingLayersTelemetry(p:VehiclePhysics,surface:SurfaceSample,active:boolean){
+ if(!active)return {skid:0};
+ const speed=Number.isFinite(p.telemetry.speedKmh)?Math.max(0,p.telemetry.speedKmh):0;
+ const slip=Math.max(0,...Object.values(p.wheels).map(w=>Math.max(Number.isFinite(w.slip)?Math.abs(w.slip):0,Number.isFinite(w.slipAngle)?Math.abs(w.slipAngle)*.65:0)));
+ return {skid:clamp01((slip-.10)/.38)*clamp01(speed/9)*(1-.22*clamp01(surface.wetness))};
 }
-
-export class DrivingLayers {
-  private ctx:AudioContext;
-  private roadGain:GainNode;
-  private skidGain:GainNode;
-  private ambienceGain:GainNode;
-  private roadSource:AudioBufferSourceNode;
-  private skidSource?:AudioBufferSourceNode;
-  private ambienceSource?:AudioBufferSourceNode;
-  private disposed=false;
-  constructor(ctx:AudioContext, destination:AudioNode, baseUrl:string) {
-    this.ctx=ctx;
-    const r=referenceAudioProfile;
-    this.roadGain=ctx.createGain();this.roadGain.gain.value=0;
-    this.skidGain=ctx.createGain();this.skidGain.gain.value=0;
-    this.ambienceGain=ctx.createGain();this.ambienceGain.gain.value=0;
-    this.roadGain.connect(destination);this.skidGain.connect(destination);this.ambienceGain.connect(destination);
-    // Stationary, seeded noise loop: playback never restarts with each physics update.
-    const length=ctx.sampleRate*2, buffer=ctx.createBuffer(1,length,ctx.sampleRate);
-    const samples=buffer.getChannelData(0);let seed=0x5f3759df;
-    for(let i=0;i<length;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;samples[i]=((seed>>>0)/2147483648-1)*0.5;}
-    const source=ctx.createBufferSource(),hp=ctx.createBiquadFilter(),lp=ctx.createBiquadFilter();
-    hp.type='highpass';hp.frequency.value=r.road.highpassHz;
-    lp.type='lowpass';lp.frequency.value=r.road.lowpassHz;
-    source.buffer=buffer;source.loop=true;source.connect(hp).connect(lp).connect(this.roadGain);
-    source.start();this.roadSource=source;
-    void this.loadLoop(baseUrl+r.assets.environment,this.ambienceGain).then(s=>{this.ambienceSource=s;});
-    void this.loadLoop(baseUrl+r.assets.skid,this.skidGain).then(s=>{this.skidSource=s;});
-  }
-  private async loadLoop(url:string,gain:GainNode):Promise<AudioBufferSourceNode|undefined>{
-    try {
-      const response=await fetch(url);
-      if(!response.ok||this.disposed)return undefined;
-      const bytes=await response.arrayBuffer();
-      if(this.disposed)return undefined;
-      const decoded=await this.ctx.decodeAudioData(bytes);
-      if(this.disposed)return undefined;
-      const source=this.ctx.createBufferSource();source.buffer=decoded;source.loop=true;source.connect(gain);source.start();
-      return source;
-    } catch {return undefined;} // Optional media never disables the engine.
-  }
-  update(p:VehiclePhysics,surface:SurfaceSample,active:boolean){
-    if(this.disposed)return;
-    const t=this.ctx.currentTime,r=referenceAudioProfile,{road,skid}=drivingLayersTelemetry(p,surface,active);
-    this.roadGain.gain.setTargetAtTime(r.gain.road*road,t,.09);
-    this.skidGain.gain.setTargetAtTime(r.gain.tires*skid,t,.055);
-    this.ambienceGain.gain.setTargetAtTime(active?r.gain.environment:0,t,.3);
-  }
-  dispose(){
-    if(this.disposed)return;this.disposed=true;
-    for(const s of [this.roadSource,this.skidSource,this.ambienceSource]){if(!s)continue;try{s.stop();}catch{}s.disconnect();}
-    this.roadGain.disconnect();this.skidGain.disconnect();this.ambienceGain.disconnect();
-  }
+export function trafficGain(distance:number){return .35*clamp01(1-distance/45)**2;}
+type Voice={gain:GainNode;pan:StereoPannerNode;source?:AudioBufferSourceNode;until:number};
+export class DrivingLayers{
+ private ambience:GainNode;private skid:GainNode;private passing?:AudioBuffer;private voices:Voice[]=[];private previous=new Map<number,number>();
+ constructor(private ctx:AudioContext,private destination:AudioNode,base:string){
+ this.ambience=ctx.createGain();this.skid=ctx.createGain();for(const g of [this.ambience,this.skid]){g.gain.value=0;g.connect(destination);}
+ void this.loop(base+'audio/environment/nightstreet.mp3',this.ambience);
+ void this.loop(base+'audio/tires/sound_025.wav',this.skid);
+ void this.load(base+'audio/traffic/passing.ogg').then(b=>{this.passing=b;});
+ for(let i=0;i<4;i++){const gain=ctx.createGain(),pan=ctx.createStereoPanner();gain.gain.value=0;gain.connect(pan).connect(destination);this.voices.push({gain,pan,until:0});}
+ }
+ private async load(url:string){try{const r=await fetch(url);if(!r.ok)throw Error(String(r.status));return await this.ctx.decodeAudioData(await r.arrayBuffer());}catch(e){console.warn('Audio recording unavailable',url,e);return undefined;}}
+ private async loop(url:string,gain:GainNode){const b=await this.load(url);if(!b)return;const s=this.ctx.createBufferSource();s.buffer=b;s.loop=true;s.connect(gain);s.start();}
+ update(p:VehiclePhysics,surface:SurfaceSample,active:boolean){const t=this.ctx.currentTime;this.ambience.gain.setTargetAtTime(active?.18:0,t,.3);this.skid.gain.setTargetAtTime(.30*drivingLayersTelemetry(p,surface,active).skid,t,.055);}
+ traffic(visit:((fn:(x:number,z:number,yaw:number,width:number,length:number)=>void)=>void)|undefined,listener:Vector3,right:Vector3){
+ const t=this.ctx.currentTime;const next=new Map<number,number>();let i=0;
+ if(!visit){this.previous.clear();for(const v of this.voices)v.gain.gain.setTargetAtTime(0,t,.05);return;}
+ visit((x,z)=>{const id=i++,dx=x-listener.x,dz=z-listener.z,d=Math.hypot(dx,dz),prev=this.previous.get(id);next.set(id,d);
+ if(!this.passing||prev===undefined||prev<35||d>=35||prev-d>15)return;
+ const v=this.voices.find(v=>v.until<=t);if(!v)return;const s=this.ctx.createBufferSource();s.buffer=this.passing;s.connect(v.gain);v.gain.gain.setTargetAtTime(trafficGain(d)*3,t,.08);v.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,(dx*right.x+dz*right.z)/Math.max(1,d))),t,.08);v.until=t+s.buffer.duration;v.source=s;s.onended=()=>{s.disconnect();if(v.source===s)v.source=undefined;};s.start();
+ });this.previous=next;
+ }
 }

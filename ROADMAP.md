@@ -366,3 +366,5 @@ Restore six PointLights and pre-V19.0 selection, color, intensity and attenuatio
 - [ ] Traffic Audio: recorded NPC pass-by sounds, spatial positioning, distance attenuation, relative-speed Doppler where not baked into recordings, bounded voices. Sources: `audio-import/traffic/`.
 - [ ] Validate World Audio V1 by listening before building a single reference vehicle profile from replacement libraries in `audio-import/vehicles/`.
 - Legacy vehicle banks removed from working branch; runtime migration and CI verification pending.
+
+- World Audio V1 initial runtime: recorded ambience/skid loops and bounded NPC pass-by one-shots, shared tunnel send, no active vehicle engine or generated road noise. Pending CI, listening, sprite boundaries and continuous traffic tracking refinement.
