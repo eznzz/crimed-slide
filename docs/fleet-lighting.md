@@ -123,3 +123,6 @@ Extract the existing L key predicate without changing browser behavior. Test sin
 
 ## FLEET-FRONT-11 — FD audit hierarchy repair
 FRONT-09 failed stock-fd readiness. Source audit confirms five named parent assemblies per side, each with a single mesh leaf. The test created an extra group for every leaf, causing ten candidates per side and rejection by the production binder. Reconstruct FD single-primitive leaves as direct Mesh objects, preserving local transforms. Keep strict lifecycle assertions and existing opening angle. CI pending; browser behavior not yet verified.
+
+## FLEET-FRONT-12 — emission lifecycle audit
+FRONT-11 CI and Alpha succeeded. Source fleet audit now records active warm-white/white emissive material counts and checks their on/off state throughout the existing toggle and popup reversal cycle. Zero emitters are reported rather than silently promoting packed atlases to emission. Source reconstruction lacks actual texture maps, so this is a material-state test, not a visual emission certification. New CI pending.

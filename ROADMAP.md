@@ -589,3 +589,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - FLEET-FRONT-10 VERIFY: extract existing KeyL guard into tested predicate, preserve repeat/modifier/editable filtering and main toggle dispatch. Node tests use an HTMLElement stub, not browser integration. FRONT-09 CI pending at check; no optics changes.
 
 - FLEET-FRONT-11 FIX: FRONT-09 CI failed on stock-fd popup gating (120/121 tests passed). Source reconstruction created extra named groups for single-primitive leaf meshes, doubling FD hinge candidates. Source audit confirms five actual parent assemblies per side. Reconstruct FD leaf meshes directly under their source parent as GLTFLoader does; retain strict seven-popup lifecycle assertions. No runtime changes; CI pending.
+
+- FLEET-FRONT-12 VERIFY: FRONT-11 CI and Alpha passed (51951686244/51951686260). Extend source lifecycle audit to track active warm-white/white emissive materials and assert their switching alongside beams/glints; report emitter counts, including zero for packed-only candidates. No speculative atlas emission or runtime changes. CI pending; textured visual acceptance remains open.
