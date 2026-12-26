@@ -114,3 +114,6 @@ FRONT-05 reported 20/21 paired glints and successful AE86/FC3S partition prepara
 
 ## FLEET-FRONT-08 — lock source coverage baseline
 FRONT-07 CI (51950961463) confirmed all 21 source models have two white glints with coincident beam origins. S15 now reports x approximately ±.6504, y .4766, z -1.911 m in aligned ground-relative source coordinates. Both stock partition preparations succeeded. Promote coverage, bilateral placement, unique pairing, forward/down aim and preparation success to regression assertions. No runtime optics changes. This does not certify texture emission, projector placement or in-game appearance. New CI pending.
+
+## FLEET-FRONT-09 — front switching lifecycle
+Source fleet test now exercises VehicleLights.toggle/update for all 21 cars with a mocked clock. Seven expected popup cars must remain dark until fully open, including reversal halfway through closing; fixed lights must switch immediately. Both glints and beams are checked at each stage. This tests the lighting controller, not browser keyboard dispatch or texture emission. CI pending.
