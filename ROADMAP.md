@@ -587,3 +587,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - FLEET-FRONT-09 VERIFY: extend all-21 source audit with deterministic toggle cycles, 700 ms popup readiness, midpoint darkness, and reversal during closing. Seven expected popup models must gate beam/glint; fixed lamps switch immediately. No runtime changes. CI pending; input key routing and textured emission still require separate verification.
 
 - FLEET-FRONT-10 VERIFY: extract existing KeyL guard into tested predicate, preserve repeat/modifier/editable filtering and main toggle dispatch. Node tests use an HTMLElement stub, not browser integration. FRONT-09 CI pending at check; no optics changes.
+
+- FLEET-FRONT-11 FIX: FRONT-09 CI failed on stock-fd popup gating (120/121 tests passed). Source reconstruction created extra named groups for single-primitive leaf meshes, doubling FD hinge candidates. Source audit confirms five actual parent assemblies per side. Reconstruct FD leaf meshes directly under their source parent as GLTFLoader does; retain strict seven-popup lifecycle assertions. No runtime changes; CI pending.

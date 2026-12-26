@@ -120,3 +120,6 @@ Source fleet test now exercises VehicleLights.toggle/update for all 21 cars with
 
 ## FLEET-FRONT-10 — keyboard guard
 Extract the existing L key predicate without changing browser behavior. Test single press, repeat, modifiers, other keys and editable target filtering using a stub. Actual browser dispatch and textured emission remain unverified. CI pending.
+
+## FLEET-FRONT-11 — FD audit hierarchy repair
+FRONT-09 failed stock-fd readiness. Source audit confirms five named parent assemblies per side, each with a single mesh leaf. The test created an extra group for every leaf, causing ten candidates per side and rejection by the production binder. Reconstruct FD single-primitive leaves as direct Mesh objects, preserving local transforms. Keep strict lifecycle assertions and existing opening angle. CI pending; browser behavior not yet verified.
