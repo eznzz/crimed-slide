@@ -117,3 +117,6 @@ FRONT-07 CI (51950961463) confirmed all 21 source models have two white glints w
 
 ## FLEET-FRONT-09 — front switching lifecycle
 Source fleet test now exercises VehicleLights.toggle/update for all 21 cars with a mocked clock. Seven expected popup cars must remain dark until fully open, including reversal halfway through closing; fixed lights must switch immediately. Both glints and beams are checked at each stage. This tests the lighting controller, not browser keyboard dispatch or texture emission. CI pending.
+
+## FLEET-FRONT-10 — keyboard guard
+Extract the existing L key predicate without changing browser behavior. Test single press, repeat, modifiers, other keys and editable target filtering using a stub. Actual browser dispatch and textured emission remain unverified. CI pending.

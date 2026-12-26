@@ -585,3 +585,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - FLEET-FRONT-08 VERIFY: FRONT-06 CI/Alpha passed (51950831621/51950831626); FRONT-07 CI passed (51950961463), source coverage 21/21, 42 white glints paired with 42 beams, AE86/FC3S preparation true. Promote source coverage to mandatory assertions: two glints per car, opposite sides, one-to-one origin, forward/down aim, successful prepared partitions. FRONT-07 Alpha waiting at check. Visual acceptance remains open; no runtime changes. New CI pending.
 
 - FLEET-FRONT-09 VERIFY: extend all-21 source audit with deterministic toggle cycles, 700 ms popup readiness, midpoint darkness, and reversal during closing. Seven expected popup models must gate beam/glint; fixed lamps switch immediately. No runtime changes. CI pending; input key routing and textured emission still require separate verification.
+
+- FLEET-FRONT-10 VERIFY: extract existing KeyL guard into tested predicate, preserve repeat/modifier/editable filtering and main toggle dispatch. Node tests use an HTMLElement stub, not browser integration. FRONT-09 CI pending at check; no optics changes.
