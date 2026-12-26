@@ -126,3 +126,6 @@ FRONT-09 failed stock-fd readiness. Source audit confirms five named parent asse
 
 ## FLEET-FRONT-12 — emission lifecycle audit
 FRONT-11 CI and Alpha succeeded. Source fleet audit now records active warm-white/white emissive material counts and checks their on/off state throughout the existing toggle and popup reversal cycle. Zero emitters are reported rather than silently promoting packed atlases to emission. Source reconstruction lacks actual texture maps, so this is a material-state test, not a visual emission certification. New CI pending.
+
+## FLEET-FRONT-13 — material metadata fidelity
+FRONT-12 CI passed: 10/21 models reported active white emitters. Zero-count models: custom S15, 911, R34; stock Z432, S13, S15, R34, STI, M3, Abarth, BRZ. Previous reconstruction omitted texture presence, alpha mode and emissive factors, which can suppress native-map classification. Preserve these source metadata using empty Three textures as presence markers, not decoded pixels. Re-run lifecycle audit before deciding on runtime changes. No visual acceptance or atlas-wide emission implied.
