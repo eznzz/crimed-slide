@@ -108,3 +108,6 @@ The source GLB test reconstructs hierarchy and indexed geometry, aligns each cat
 
 ## FLEET-FRONT-06 — build repair
 FRONT-04 runtime tests passed; TypeScript build rejected replacement of inferred BoxGeometry in the S15 test. Explicit BufferGeometry mesh type resolves the mismatch without changing production optics. New CI pending.
+
+## FLEET-FRONT-07 — source audit coordinate parity
+FRONT-05 reported 20/21 paired glints and successful AE86/FC3S partition preparation. S15 lacked glints in that reconstruction. The test placed normalization translation on the holder, whereas production uses an inner pivot and reserves holder translation for CG. Replace test alignment with production alignParkedVehicle and importedYawCorrection. No runtime calibration changes; rerun required to distinguish audit artifact from real missing coverage.

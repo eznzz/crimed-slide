@@ -579,3 +579,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - FLEET-FRONT-05 VERIFY: add all-21 source GLB front coverage audit with hierarchy and indexed geometry, stock popup preparation and production VehicleLights binding. Assert shared white glint/beam origins; report missing glints rather than claiming coverage. Source reconstruction omits textures and full rig/wheel processing; CI and visual acceptance pending.
 
 - FLEET-FRONT-06 VERIFY: FRONT-04 tests passed but build failed TS2741 (51950623567). Widen S15 synthetic mesh geometry type to BufferGeometry; no runtime changes. FRONT-05 source fleet audit results pending. CI pending.
+
+- FLEET-FRONT-07 VERIFY: FRONT-05 source audit reported 20/21 paired glints; custom S15 missing. Audit incorrectly stored alignment translation on holder instead of inner pivot, unlike production. Use production alignParkedVehicle and yaw correction; rerun all 21 before changing runtime calibration. CI pending.
