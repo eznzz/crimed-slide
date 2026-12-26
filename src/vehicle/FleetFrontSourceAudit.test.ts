@@ -20,7 +20,7 @@ it('reports shared front origins on all source player GLBs',async()=>{
  const popupPrepared=car.id==='stock-ae86'?prepareStockAE86Popup(holder):car.id==='stock-fc3s'?prepareStockFC3SPopup(holder):null;
  new VehicleLights(body,car.id).bind();
  const beams=body.children.filter((o):o is T.SpotLight=>o instanceof T.SpotLight),glints=body.children.filter((o):o is T.Sprite=>o instanceof T.Sprite&&o.name==='player-front-glint');
- expect(beams.length,car.id).toBe(2);for(const g of glints){expect(beams.some(b=>b.position.distanceTo(g.position)<1e-8),car.id).toBe(true);expect(g.material.color.getHex()).toBe(0xffffff);}
+ expect(beams.length,car.id).toBe(2);expect(glints.length,car.id).toBe(2);if(popupPrepared!==null)expect(popupPrepared,car.id).toBe(true);expect(glints[0].position.x*glints[1].position.x,car.id).toBeLessThan(0);for(const b of beams){expect(glints.filter(g=>b.position.distanceTo(g.position)<1e-8).length,car.id).toBe(1);expect(b.target.position.z,car.id).toBeLessThan(b.position.z);expect(b.target.position.y,car.id).toBeLessThan(b.position.y);}for(const g of glints){expect(beams.some(b=>b.position.distanceTo(g.position)<1e-8),car.id).toBe(true);expect(g.material.color.getHex()).toBe(0xffffff);}
  const entry={id:car.id,popupPrepared,glintCount:glints.length,beams:beams.map(b=>b.position.toArray()),glints:glints.map(g=>g.position.toArray())};report.push(entry);console.info('FLEET_FRONT_SOURCE '+JSON.stringify(entry));body.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();if(!Array.isArray(o.material))o.material.dispose();}else if(o instanceof T.Sprite)o.material.dispose();});
  }
  expect(report.length).toBe(21);await mkdir('artifacts',{recursive:true});await writeFile('artifacts/fleet-front-source.json',JSON.stringify(report,null,2));

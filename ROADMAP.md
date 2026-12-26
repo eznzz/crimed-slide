@@ -581,3 +581,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - FLEET-FRONT-06 VERIFY: FRONT-04 tests passed but build failed TS2741 (51950623567). Widen S15 synthetic mesh geometry type to BufferGeometry; no runtime changes. FRONT-05 source fleet audit results pending. CI pending.
 
 - FLEET-FRONT-07 VERIFY: FRONT-05 source audit reported 20/21 paired glints; custom S15 missing. Audit incorrectly stored alignment translation on holder instead of inner pivot, unlike production. Use production alignParkedVehicle and yaw correction; rerun all 21 before changing runtime calibration. CI pending.
+
+- FLEET-FRONT-08 VERIFY: FRONT-06 CI/Alpha passed (51950831621/51950831626); FRONT-07 CI passed (51950961463), source coverage 21/21, 42 white glints paired with 42 beams, AE86/FC3S preparation true. Promote source coverage to mandatory assertions: two glints per car, opposite sides, one-to-one origin, forward/down aim, successful prepared partitions. FRONT-07 Alpha waiting at check. Visual acceptance remains open; no runtime changes. New CI pending.

@@ -111,3 +111,6 @@ FRONT-04 runtime tests passed; TypeScript build rejected replacement of inferred
 
 ## FLEET-FRONT-07 — source audit coordinate parity
 FRONT-05 reported 20/21 paired glints and successful AE86/FC3S partition preparation. S15 lacked glints in that reconstruction. The test placed normalization translation on the holder, whereas production uses an inner pivot and reserves holder translation for CG. Replace test alignment with production alignParkedVehicle and importedYawCorrection. No runtime calibration changes; rerun required to distinguish audit artifact from real missing coverage.
+
+## FLEET-FRONT-08 — lock source coverage baseline
+FRONT-07 CI (51950961463) confirmed all 21 source models have two white glints with coincident beam origins. S15 now reports x approximately ±.6504, y .4766, z -1.911 m in aligned ground-relative source coordinates. Both stock partition preparations succeeded. Promote coverage, bilateral placement, unique pairing, forward/down aim and preparation success to regression assertions. No runtime optics changes. This does not certify texture emission, projector placement or in-game appearance. New CI pending.
