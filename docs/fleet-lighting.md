@@ -132,3 +132,6 @@ FRONT-12 CI passed: 10/21 models reported active white emitters. Zero-count mode
 
 ## FLEET-FRONT-14 — distinguish source emission from controlled emission
 FRONT-13 failed on custom AE86 after source emissive factors were restored. Snapshot material identities before binding and classify only newly created white emitter materials for lifecycle assertions. This excludes unchanged source emission without disabling the checks for controller-created emitters. Source emission itself remains a separate visual audit concern. CI pending.
+
+## FLEET-FRONT-15 — candidate localization
+FRONT-14 CI/Alpha passed. Controlled emission detected on 12/21 models. Remaining: custom S15, 911, R34; stock Z432, S13, S15, R34, M3, Abarth. For these models report mesh/material names, map presence and vertex counts within 18 cm of each beam origin. This is a geometric shortlist, not proof of optical surface identity; no atlas emission enabled. CI pending.
