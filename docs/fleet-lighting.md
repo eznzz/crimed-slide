@@ -129,3 +129,6 @@ FRONT-11 CI and Alpha succeeded. Source fleet audit now records active warm-whit
 
 ## FLEET-FRONT-13 — material metadata fidelity
 FRONT-12 CI passed: 10/21 models reported active white emitters. Zero-count models: custom S15, 911, R34; stock Z432, S13, S15, R34, STI, M3, Abarth, BRZ. Previous reconstruction omitted texture presence, alpha mode and emissive factors, which can suppress native-map classification. Preserve these source metadata using empty Three textures as presence markers, not decoded pixels. Re-run lifecycle audit before deciding on runtime changes. No visual acceptance or atlas-wide emission implied.
+
+## FLEET-FRONT-14 — distinguish source emission from controlled emission
+FRONT-13 failed on custom AE86 after source emissive factors were restored. Snapshot material identities before binding and classify only newly created white emitter materials for lifecycle assertions. This excludes unchanged source emission without disabling the checks for controller-created emitters. Source emission itself remains a separate visual audit concern. CI pending.
