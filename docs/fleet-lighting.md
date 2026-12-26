@@ -90,3 +90,6 @@ FC3S correction: default static +30-degree popup preview, isolated moving reflec
 Fleet glint correction: independent front-emissive mesh bounds per side, no beam-anchor fallback. Packed/unidentified optics intentionally omit new glints until calibrated; all 21 require visual verification.
 
 FC3S dynamic hinge trial and shared front beam/glint origin. Unidentified front optics retain fallback beam only; no fabricated glint. Painted FC3S lids and per-car positions still require visual verification.
+
+## FLEET-FRONT-01 — shared optical origin
+Priority: explicit body-local override, existing AE86/FC3S popup anchor, audited stock UV candidate, then side-specific emissive bounds. All qualified origins drive both sprite and beam exactly; generic fallback remains beam-only. UV and FC3S coordinates are trials, not visual acceptance. Diagnostics report actual beam coordinates, glint presence and source; front size overrides are honored. Popup open-pose binding and readiness gating unchanged. Preserve approved AE86 geometry and calibrated road-beam zone; verify visual parity. Packed custom optics still require source-specific calibration. CI and all 21 visual checks pending.
