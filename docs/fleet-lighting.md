@@ -99,3 +99,6 @@ RWB wing_LF/RF_ok + comet_lights and R34 Object_68 + EXT_Lights_Alfa.001 are exi
 
 ## FLEET-FRONT-03 — unresolved front geometry audit
 Custom audit now reports front terminal vertex cells (10 cm XYZ grid, lateral and height filters) for named and unnamed primitives. These are source-pose geometry candidates, not UV emitter identification or visual calibration. S15 Object_64 tail spans a broad front region; no guessed center assigned. FC3S explicit popup beam coordinates now require successful hinge binding, matching glint qualification. Regression test covers missing hinges. Previous package CI and Alpha passed; new package pending.
+
+## FLEET-FRONT-04 — custom S15 restricted front trial
+CI source audit found symmetric Object_64/tail cells at x .603–.698 m (absolute), y .453–.500 m, z -1.896–-1.840 m. Restrict candidate vertices to rounded enclosing bounds in aligned holder coordinates. Use shared beam/glint origin only when matching geometry exists; retain fallback otherwise. No whole-atlas emission. This is a geometric trial, not confirmation of the working projector UV. Synthetic test rejects unrelated vertices; actual model visual acceptance pending.

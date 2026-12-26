@@ -58,7 +58,7 @@ export class VehicleLights{
  const width=customBounds?customBounds.max.x-customBounds.min.x:bounds.max.x-bounds.min.x;
  const redAnchors:T.Vector3[]=[];const customRearSizes=new Map<T.Vector3,T.Vector2>();
  const anchors={front:[] as T.Vector3[],rear:[] as T.Vector3[]};
- const visibleFront:T.Mesh[]=[],packedFrontMeshes:T.Mesh[]=[];
+ const visibleFront:T.Mesh[]=[],packedFrontMeshes:T.Mesh[]=[],s15FrontMeshes:T.Mesh[]=[];
  this.body.traverse(o=>{
  if(!(o instanceof T.Mesh)||Array.isArray(o.material)||!(o.material instanceof T.MeshStandardMaterial))return;
  const name=o.name.toLowerCase(),mat=o.material.name.toLowerCase();
@@ -125,7 +125,7 @@ export class VehicleLights{
  // Audit-confirmed mesh/material bindings; packed textures are not made emissive wholesale.
  const custom=!stock;const packedRear=custom&&((this.car==='s15'&&mat==='lights_lod0')||(this.car==='911'&&name.includes('taillights_ok')&&mat==='lights_lod0')||(this.car==='r34'&&mat==='ext_lights'&&/^object_(78|84|88|90|92)$/.test(name)));
  const packedFront=custom&&((this.car==='911'&&/wing_[lr]f_ok/.test(name)&&mat==='comet_lights')||(this.car==='r34'&&name==='object_68'&&mat==='ext_lights_alfa.001'));
- if(custom&&this.car==='s15'&&mat==='tail')rear=false;
+ if(custom&&this.car==='s15'&&mat==='tail'){rear=false;if(/^object_64(?:_\d+)?$/.test(name))s15FrontMeshes.push(o);}
  if(packedRear)rear=true;if(packedFront)front=true;
  if(lens||(!rear&&!front))return;
  if(!packedFront&&/spoiler|wing|badge|logo|license|plate|housing|reflector/.test(name+' '+mat))return;
@@ -169,6 +169,8 @@ export class VehicleLights{
  const expandFront=(meshes:T.Mesh[])=>{for(const mesh of meshes){glintTransform.copy(this.body.matrixWorld).invert().multiply(mesh.matrixWorld);const pos=mesh.geometry.getAttribute('position');for(let i=0;i<pos.count;i++){glintV.fromBufferAttribute(pos,i).applyMatrix4(glintTransform);if((glintV.x-center.x)*side>width*.12&&glintV.z<center.z-Math.abs(rearZ-frontZ)*.25)glintBox.expandByPoint(glintV);}}};
  expandFront(visibleFront);
  const packedCandidate=glintBox.isEmpty();if(packedCandidate)expandFront(packedFrontMeshes);
+ // S15 atlas spans unrelated geometry: restrict the trial to audited lateral front cells.
+ if(glintBox.isEmpty()&&holder){for(const mesh of s15FrontMeshes){glintTransform.copy(this.body.matrixWorld).invert().multiply(mesh.matrixWorld);const pos=mesh.geometry.getAttribute('position');for(let i=0;i<pos.count;i++){glintV.fromBufferAttribute(pos,i).applyMatrix4(glintTransform);const x=(glintV.x-holder.position.x)*side,y=glintV.y-holder.position.y,z=glintV.z-holder.position.z;if(x>=.60&&x<=.70&&y>=.45&&y<=.50&&z>=-1.90&&z<=-1.84)glintBox.expandByPoint(glintV);}}}
  const frontSource=frontOverride?'override':fixedPopupAnchor?'popup-anchor':auditedUV?'stock-uv':!glintBox.isEmpty()?(packedCandidate?'packed-geometry':'emissive-geometry'):'fallback';
  const hasGlint=frontSource!=='fallback';
  if(hasGlint){
