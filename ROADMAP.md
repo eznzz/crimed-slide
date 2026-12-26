@@ -577,3 +577,5 @@ Mask radial color and radial-buffer glow together: zero radial contribution at |
 - FLEET-FRONT-04 VERIFY: FLEET-FRONT-03 CI passed (51950411779). Custom S15 Object_64/tail symmetric front cells support a restricted geometry trial (absolute x .60–.70, y .45–.50, z -1.90–-1.84 m relative to aligned holder). Shared glint/beam only on qualifying vertices; no atlas emission. Synthetic regression added. UV emitter identity and visual placement remain unverified; CI pending.
 
 - FLEET-FRONT-05 VERIFY: add all-21 source GLB front coverage audit with hierarchy and indexed geometry, stock popup preparation and production VehicleLights binding. Assert shared white glint/beam origins; report missing glints rather than claiming coverage. Source reconstruction omits textures and full rig/wheel processing; CI and visual acceptance pending.
+
+- FLEET-FRONT-06 VERIFY: FRONT-04 tests passed but build failed TS2741 (51950623567). Widen S15 synthetic mesh geometry type to BufferGeometry; no runtime changes. FRONT-05 source fleet audit results pending. CI pending.

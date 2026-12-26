@@ -50,5 +50,5 @@ it('does not use the FC3S popup calibration if hinge binding fails',()=>{
 });
 
 it('limits S15 packed glints to audited front cells without atlas emission',()=>{
- const {body,holder}=bodyWithHolder();const m=mesh(holder,'Object_64','tail',0);m.geometry.dispose();m.geometry=new T.BufferGeometry();m.geometry.setAttribute('position',new T.Float32BufferAttribute([-.65,.47,-1.87,-.66,.48,-1.86,.65,.47,-1.87,.66,.48,-1.86,0,.8,-1.9,.8,.7,-1.95],3));m.position.set(0,0,0);new VehicleLights(body,'s15').bind();const {beams}=expectShared(body);expect(Math.abs(beams[0].position.x)).toBeCloseTo(.655);expect(beams[0].position.y).toBeCloseTo(.475);expect(m.material.emissive.getHex()).toBe(0);
+ const {body,holder}=bodyWithHolder();const m:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>=mesh(holder,'Object_64','tail',0);m.geometry.dispose();m.geometry=new T.BufferGeometry();m.geometry.setAttribute('position',new T.Float32BufferAttribute([-.65,.47,-1.87,-.66,.48,-1.86,.65,.47,-1.87,.66,.48,-1.86,0,.8,-1.9,.8,.7,-1.95],3));m.position.set(0,0,0);new VehicleLights(body,'s15').bind();const {beams}=expectShared(body);expect(Math.abs(beams[0].position.x)).toBeCloseTo(.655);expect(beams[0].position.y).toBeCloseTo(.475);expect(m.material.emissive.getHex()).toBe(0);
 });

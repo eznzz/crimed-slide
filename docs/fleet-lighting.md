@@ -105,3 +105,6 @@ CI source audit found symmetric Object_64/tail cells at x .603–.698 m (absolut
 
 ## FLEET-FRONT-05 — source fleet coverage
 The source GLB test reconstructs hierarchy and indexed geometry, aligns each catalog model, prepares AE86/FC3S partitions and binds production VehicleLights. Reports per-car beam/glint counts and positions, asserts matching white glints. This is a geometry-only audit: texture maps, runtime loader naming, optimized assets and full rig CG/wheel processing are not reproduced. Missing glints are reported for follow-up, not treated as visual acceptance. CI pending.
+
+## FLEET-FRONT-06 — build repair
+FRONT-04 runtime tests passed; TypeScript build rejected replacement of inferred BoxGeometry in the S15 test. Explicit BufferGeometry mesh type resolves the mismatch without changing production optics. New CI pending.
