@@ -138,3 +138,6 @@ FRONT-14 CI/Alpha passed. Controlled emission detected on 12/21 models. Remainin
 
 ## FLEET-FRONT-16 — candidate extent qualification
 FRONT-15 CI passed. Stock S15 Object_152/160 and M3 Object_184/190 have side-specific front candidates. Custom R34 Object_60/70/74/76 chrome meshes have native emissive maps; their actual emitting texels remain unverified. RWB comet_lights is packed. Extend candidate report with total vertex count, full body-local XYZ bounds and UV bounds. Proximity alone does not qualify whole-mesh emission. No runtime change; CI pending.
+
+## FLEET-FRONT-17 — localized UV qualification
+FRONT-16 CI/Alpha passed. S15 Object_152/160 each spans approximately 0.48 m laterally and UV U 0.008–0.979; M3 Object_184/190 spans approximately 0.37 m and nearly full UV square. Separate front meshes do not establish that all texels are emitters. Report UV bounds within 10 cm of each optical origin, alongside full bounds. This is diagnostic only; no visual acceptance or runtime emission change.
