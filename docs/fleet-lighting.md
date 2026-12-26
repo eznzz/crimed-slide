@@ -135,3 +135,6 @@ FRONT-13 failed on custom AE86 after source emissive factors were restored. Snap
 
 ## FLEET-FRONT-15 — candidate localization
 FRONT-14 CI/Alpha passed. Controlled emission detected on 12/21 models. Remaining: custom S15, 911, R34; stock Z432, S13, S15, R34, M3, Abarth. For these models report mesh/material names, map presence and vertex counts within 18 cm of each beam origin. This is a geometric shortlist, not proof of optical surface identity; no atlas emission enabled. CI pending.
+
+## FLEET-FRONT-16 — candidate extent qualification
+FRONT-15 CI passed. Stock S15 Object_152/160 and M3 Object_184/190 have side-specific front candidates. Custom R34 Object_60/70/74/76 chrome meshes have native emissive maps; their actual emitting texels remain unverified. RWB comet_lights is packed. Extend candidate report with total vertex count, full body-local XYZ bounds and UV bounds. Proximity alone does not qualify whole-mesh emission. No runtime change; CI pending.
