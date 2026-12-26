@@ -102,3 +102,6 @@ Custom audit now reports front terminal vertex cells (10 cm XYZ grid, lateral an
 
 ## FLEET-FRONT-04 — custom S15 restricted front trial
 CI source audit found symmetric Object_64/tail cells at x .603–.698 m (absolute), y .453–.500 m, z -1.896–-1.840 m. Restrict candidate vertices to rounded enclosing bounds in aligned holder coordinates. Use shared beam/glint origin only when matching geometry exists; retain fallback otherwise. No whole-atlas emission. This is a geometric trial, not confirmation of the working projector UV. Synthetic test rejects unrelated vertices; actual model visual acceptance pending.
+
+## FLEET-FRONT-05 — source fleet coverage
+The source GLB test reconstructs hierarchy and indexed geometry, aligns each catalog model, prepares AE86/FC3S partitions and binds production VehicleLights. Reports per-car beam/glint counts and positions, asserts matching white glints. This is a geometry-only audit: texture maps, runtime loader naming, optimized assets and full rig CG/wheel processing are not reproduced. Missing glints are reported for follow-up, not treated as visual acceptance. CI pending.
