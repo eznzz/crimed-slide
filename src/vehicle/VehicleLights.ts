@@ -159,7 +159,7 @@ export class VehicleLights{
  if(!frontOverride&&frontUV&&profile&&holder&&!this.popup){frontAnchor.set(side*frontUV[0]*profile.length,frontUV[1]*profile.length,frontUV[2]*profile.length).add(holder.position);}
  if(!rearOverride&&uv&&profile&&holder){const p=new T.Vector3(side*uv[0]*profile.length,uv[1]*profile.length,uv[2]*profile.length);p.add(holder.position);rearAnchor.copy(p);}
  if(!frontOverride&&this.car==='stock-ae86'&&this.popup&&holder){frontAnchor.set(side*.495,.68,-1.89).add(holder.position);}
- if(!frontOverride&&this.car==='stock-fc3s'&&holder){frontAnchor.set(side*.527,.65,-1.84).add(holder.position);}
+ if(!frontOverride&&this.car==='stock-fc3s'&&this.popup&&holder){frontAnchor.set(side*.527,.65,-1.84).add(holder.position);}
  const fixedPopupAnchor=!!holder&&!!this.popup&&(this.car==='stock-ae86'||this.car==='stock-fc3s');
  const auditedUV=!!(frontUV&&profile&&holder&&!this.popup);
  const lamp=new T.SpotLight(0xffefd8,this.v14?480:950,65,.32,.55,2);lamp.position.copy(frontAnchor);lamp.position.z-=.06;lamp.target.position.set(frontAnchor.x,frontAnchor.y-.49,frontAnchor.z-22);this.body.add(lamp,lamp.target);this.beams.push(lamp);

@@ -96,3 +96,6 @@ Priority: explicit body-local override, existing AE86/FC3S popup anchor, audited
 
 ## FLEET-FRONT-02 — packed candidate trial and regression coverage
 RWB wing_LF/RF_ok + comet_lights and R34 Object_68 + EXT_Lights_Alfa.001 are existing audit bindings. Their front-side geometry can supply the shared origin when emissive geometry is absent; packed textures are not made emissive. These are geometry trials, not verified UV projector centers. FC3S explicit glint anchor requires a bound popup. Synthetic VehicleLights tests cover shared positions, calibrated size, packed rejection, L and popup readiness; actual model placement and CI pending. No new guessed coordinates for unresolved cars.
+
+## FLEET-FRONT-03 — unresolved front geometry audit
+Custom audit now reports front terminal vertex cells (10 cm XYZ grid, lateral and height filters) for named and unnamed primitives. These are source-pose geometry candidates, not UV emitter identification or visual calibration. S15 Object_64 tail spans a broad front region; no guessed center assigned. FC3S explicit popup beam coordinates now require successful hinge binding, matching glint qualification. Regression test covers missing hinges. Previous package CI and Alpha passed; new package pending.

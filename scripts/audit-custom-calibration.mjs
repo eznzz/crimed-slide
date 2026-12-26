@@ -23,6 +23,14 @@ for(const [,id,file,lengthText] of entries){
  const clusters=[...cells.values()].filter(c=>c.n>=6).map(c=>({n:c.n,min:round(c.box.min),max:round(c.box.max)})).sort((a,b)=>b.max[2]-a.max[2]).slice(0,12);
  if(clusters.length)terminal.push({node:p.node,material:p.material,clusters});
  }
- const entry={id,file,rearLow,terminal,coordinateSpace:'approximate aligned ground-relative; not rig CG coordinates',yaw,scale,candidates};report.push(entry);console.log('CUSTOM_CALIBRATION '+JSON.stringify(entry));
+ // Front terminal cells include unnamed/packed primitives, not just lamp names.
+ const frontTerminal=[];
+ for(const p of parts){if(/wheel|tire|rim|caliper|badge|plate/i.test(p.node+' '+p.material))continue;
+ const cells=new Map(),a=[],v=new T.Vector3();
+ for(let i=0;i<p.pos.getCount();i++){p.pos.getElement(i,a);v.fromArray(a).applyMatrix4(p.matrix).applyMatrix4(rotation).sub(center);v.y+=center.y-aligned.min.y;v.multiplyScalar(scale);if(v.z>-length*.32||v.y<.25||v.y>1.1||Math.abs(v.x)<.2)continue;const key=[Math.floor(v.x/.10),Math.floor(v.y/.10),Math.floor(v.z/.10)].join(',');const cell=cells.get(key)??{n:0,box:new T.Box3()};cell.n++;cell.box.expandByPoint(v);cells.set(key,cell);}
+ const clusters=[...cells.values()].filter(c=>c.n>=3).map(c=>({n:c.n,min:round(c.box.min),max:round(c.box.max)})).sort((a,b)=>b.n-a.n).slice(0,24);
+ if(clusters.length)frontTerminal.push({node:p.node,material:p.material,clusters});
+ }
+ const entry={id,file,rearLow,terminal,frontTerminal,coordinateSpace:'approximate aligned ground-relative; not rig CG coordinates',yaw,scale,candidates};report.push(entry);console.log('CUSTOM_CALIBRATION '+JSON.stringify(entry));
 }
 await mkdir('artifacts',{recursive:true});await writeFile('artifacts/custom-calibration.json',JSON.stringify(report,null,2));

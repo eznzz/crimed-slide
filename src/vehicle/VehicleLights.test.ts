@@ -44,3 +44,7 @@ it('gates FC3S calibrated optics until the popup is fully open',()=>{
  const clock=vi.spyOn(performance,'now').mockReturnValue(0);
  try{const lights=new VehicleLights(body,'stock-fc3s');lights.bind();const {beams,glints}=expectShared(body);lights.toggle();clock.mockReturnValue(700);lights.update(false);lights.toggle();clock.mockReturnValue(1050);lights.update(false);expect(beams.every(b=>b.intensity===0)).toBe(true);expect(glints.every(g=>g.material.opacity===0)).toBe(true);clock.mockReturnValue(1400);lights.update(false);expect(beams.every(b=>b.intensity>0)).toBe(true);expect(glints.every(g=>g.material.opacity>0)).toBe(true);}finally{clock.mockRestore();}
 });
+
+it('does not use the FC3S popup calibration if hinge binding fails',()=>{
+ const {body}=bodyWithHolder();new VehicleLights(body,'stock-fc3s').bind();const {beams,glints}=optics(body);expect(glints).toHaveLength(0);expect(beams).toHaveLength(2);expect(beams[0].position.y).toBeCloseTo(.04);
+});
