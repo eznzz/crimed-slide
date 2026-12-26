@@ -58,7 +58,7 @@ export class VehicleLights{
  const width=customBounds?customBounds.max.x-customBounds.min.x:bounds.max.x-bounds.min.x;
  const redAnchors:T.Vector3[]=[];const customRearSizes=new Map<T.Vector3,T.Vector2>();
  const anchors={front:[] as T.Vector3[],rear:[] as T.Vector3[]};
- const visibleFront:T.Mesh[]=[];
+ const visibleFront:T.Mesh[]=[],packedFrontMeshes:T.Mesh[]=[];
  this.body.traverse(o=>{
  if(!(o instanceof T.Mesh)||Array.isArray(o.material)||!(o.material instanceof T.MeshStandardMaterial))return;
  const name=o.name.toLowerCase(),mat=o.material.name.toLowerCase();
@@ -137,6 +137,7 @@ export class VehicleLights{
  else {anchors[rear?'rear':'front'].push(a);if(rear&&!stock)customRearSizes.set(a,new T.Vector2(T.MathUtils.clamp((box.max.x-box.min.x)*.8,.12,.38),T.MathUtils.clamp((box.max.y-box.min.y)*.9,.09,.24)));}
  }
  }
+ if(packedFront&&!rear)packedFrontMeshes.push(o);
  if(packedRear||packedFront)return;
  if(stock&&rear){if(nativeMap){const original=o.material.clone();original.emissiveIntensity=0;o.material=original;}return;}
  const copy=o.material.clone();copy.emissive.set(nativeMap?0xffffff:rear?0xff0803:0xfff0d8);copy.emissiveMap=copy.emissiveMap??copy.map;copy.emissiveIntensity=rear?(this.v14?.85:1.8):(this.v14?1.5:2.5);o.material=copy;
@@ -159,22 +160,24 @@ export class VehicleLights{
  if(!rearOverride&&uv&&profile&&holder){const p=new T.Vector3(side*uv[0]*profile.length,uv[1]*profile.length,uv[2]*profile.length);p.add(holder.position);rearAnchor.copy(p);}
  if(!frontOverride&&this.car==='stock-ae86'&&this.popup&&holder){frontAnchor.set(side*.495,.68,-1.89).add(holder.position);}
  if(!frontOverride&&this.car==='stock-fc3s'&&holder){frontAnchor.set(side*.527,.65,-1.84).add(holder.position);}
- const fixedPopupAnchor=!!holder&&((this.car==='stock-ae86'&&!!this.popup)||this.car==='stock-fc3s');
+ const fixedPopupAnchor=!!holder&&!!this.popup&&(this.car==='stock-ae86'||this.car==='stock-fc3s');
  const auditedUV=!!(frontUV&&profile&&holder&&!this.popup);
  const lamp=new T.SpotLight(0xffefd8,this.v14?480:950,65,.32,.55,2);lamp.position.copy(frontAnchor);lamp.position.z-=.06;lamp.target.position.set(frontAnchor.x,frontAnchor.y-.49,frontAnchor.z-22);this.body.add(lamp,lamp.target);this.beams.push(lamp);
  // Shared optical origin: explicit calibration, popup anchors and audited UV
  // candidates take precedence over emissive bounds. Never show a generic fallback glint.
  const glintBox=new T.Box3(),glintV=new T.Vector3(),glintTransform=new T.Matrix4();
- for(const mesh of visibleFront){glintTransform.copy(this.body.matrixWorld).invert().multiply(mesh.matrixWorld);const pos=mesh.geometry.getAttribute('position');for(let i=0;i<pos.count;i++){glintV.fromBufferAttribute(pos,i).applyMatrix4(glintTransform);if((glintV.x-center.x)*side>width*.12&&glintV.z<center.z-Math.abs(rearZ-frontZ)*.25)glintBox.expandByPoint(glintV);}}
- const frontSource=frontOverride?'override':fixedPopupAnchor?'popup-anchor':auditedUV?'stock-uv':!glintBox.isEmpty()?'emissive-geometry':'fallback';
+ const expandFront=(meshes:T.Mesh[])=>{for(const mesh of meshes){glintTransform.copy(this.body.matrixWorld).invert().multiply(mesh.matrixWorld);const pos=mesh.geometry.getAttribute('position');for(let i=0;i<pos.count;i++){glintV.fromBufferAttribute(pos,i).applyMatrix4(glintTransform);if((glintV.x-center.x)*side>width*.12&&glintV.z<center.z-Math.abs(rearZ-frontZ)*.25)glintBox.expandByPoint(glintV);}}};
+ expandFront(visibleFront);
+ const packedCandidate=glintBox.isEmpty();if(packedCandidate)expandFront(packedFrontMeshes);
+ const frontSource=frontOverride?'override':fixedPopupAnchor?'popup-anchor':auditedUV?'stock-uv':!glintBox.isEmpty()?(packedCandidate?'packed-geometry':'emissive-geometry'):'fallback';
  const hasGlint=frontSource!=='fallback';
  if(hasGlint){
- const glintAnchor=frontAnchor.clone();if(frontSource==='emissive-geometry'){glintBox.getCenter(glintAnchor);glintAnchor.z=glintBox.min.z-.015;}lamp.position.copy(glintAnchor);lamp.target.position.set(glintAnchor.x,glintAnchor.y-.49,glintAnchor.z-22);
+ const glintAnchor=frontAnchor.clone();if(frontSource==='emissive-geometry'||frontSource==='packed-geometry'){glintBox.getCenter(glintAnchor);glintAnchor.z=glintBox.min.z-.015;}lamp.position.copy(glintAnchor);lamp.target.position.set(glintAnchor.x,glintAnchor.y-.49,glintAnchor.z-22);
  const frontGlint=new T.SpriteMaterial({map:rearGlintTexture(),color:0xffffff,opacity:this.enabled&&(!this.popup||this.popup.ready)?.65:0,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});
  const frontSprite=new T.Sprite(frontGlint);frontSprite.name='player-front-glint';frontSprite.position.copy(glintAnchor);frontSprite.scale.set(frontOverride?.size?.[0]??.18,frontOverride?.size?.[1]??.13,1);this.body.add(frontSprite);this.frontGlints.push(frontGlint);}
 
  const tail=new T.PointLight(0xff1308,this.v14?.65:1.2,2.2,2);tail.position.copy(rearAnchor);tail.position.z+=.025;this.body.add(tail);this.tails.push(tail);
- const material=new T.SpriteMaterial({map:rearGlintTexture(),color:0xff1608,opacity:.75,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});const sprite=new T.Sprite(material);sprite.name='player-rear-glint';sprite.position.copy(rearAnchor);sprite.position.z+=this.car==='stock-s15'?.075:.035;const size=measured?customRearSizes.get(measured):undefined;sprite.scale.set(rearOverride?.size?.[0]??size?.x??(this.car==='stock-fd'?.22:.26),rearOverride?.size?.[1]??size?.y??(this.car==='stock-fd'?.12:.17),1);if(new URLSearchParams(location.search).get('vehicleCal')==='1')console.info('Lamp calibration',this.car,side,{front:lamp.position.toArray(),frontGlint:hasGlint,rear:sprite.position.toArray(),size:sprite.scale.toArray(),source:rearOverride?'override':uv&&profile&&holder?'stock-uv':measured&&!this.car.startsWith('stock-')?'geometry':'fallback',frontSource});this.body.add(sprite);this.glints.push(material);{calibrationMarker(this.body,lamp.position,new T.Vector3(0,0,-1),0x66ccff,hasGlint);calibrationMarker(this.body,sprite.position,new T.Vector3(0,0,1),0xff3020,!!rearOverride||(!this.car.startsWith('stock-')&&!!measured)||!!(uv&&profile&&holder));}
+ const material=new T.SpriteMaterial({map:rearGlintTexture(),color:0xff1608,opacity:.75,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});const sprite=new T.Sprite(material);sprite.name='player-rear-glint';sprite.position.copy(rearAnchor);sprite.position.z+=this.car==='stock-s15'?.075:.035;const size=measured?customRearSizes.get(measured):undefined;sprite.scale.set(rearOverride?.size?.[0]??size?.x??(this.car==='stock-fd'?.22:.26),rearOverride?.size?.[1]??size?.y??(this.car==='stock-fd'?.12:.17),1);if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('vehicleCal')==='1')console.info('Lamp calibration',this.car,side,{front:lamp.position.toArray(),frontGlint:hasGlint,rear:sprite.position.toArray(),size:sprite.scale.toArray(),source:rearOverride?'override':uv&&profile&&holder?'stock-uv':measured&&!this.car.startsWith('stock-')?'geometry':'fallback',frontSource});this.body.add(sprite);this.glints.push(material);{calibrationMarker(this.body,lamp.position,new T.Vector3(0,0,-1),0x66ccff,hasGlint);calibrationMarker(this.body,sprite.position,new T.Vector3(0,0,1),0xff3020,!!rearOverride||(!this.car.startsWith('stock-')&&!!measured)||!!(uv&&profile&&holder));}
  }
  }
  update(brake:boolean){if(this.popup?.update())this.applyFront();if(brake===this.brake)return;this.brake=brake;this.applyRear();}

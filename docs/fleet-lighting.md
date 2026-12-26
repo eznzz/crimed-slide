@@ -93,3 +93,6 @@ FC3S dynamic hinge trial and shared front beam/glint origin. Unidentified front 
 
 ## FLEET-FRONT-01 — shared optical origin
 Priority: explicit body-local override, existing AE86/FC3S popup anchor, audited stock UV candidate, then side-specific emissive bounds. All qualified origins drive both sprite and beam exactly; generic fallback remains beam-only. UV and FC3S coordinates are trials, not visual acceptance. Diagnostics report actual beam coordinates, glint presence and source; front size overrides are honored. Popup open-pose binding and readiness gating unchanged. Preserve approved AE86 geometry and calibrated road-beam zone; verify visual parity. Packed custom optics still require source-specific calibration. CI and all 21 visual checks pending.
+
+## FLEET-FRONT-02 — packed candidate trial and regression coverage
+RWB wing_LF/RF_ok + comet_lights and R34 Object_68 + EXT_Lights_Alfa.001 are existing audit bindings. Their front-side geometry can supply the shared origin when emissive geometry is absent; packed textures are not made emissive. These are geometry trials, not verified UV projector centers. FC3S explicit glint anchor requires a bound popup. Synthetic VehicleLights tests cover shared positions, calibrated size, packed rejection, L and popup readiness; actual model placement and CI pending. No new guessed coordinates for unresolved cars.
